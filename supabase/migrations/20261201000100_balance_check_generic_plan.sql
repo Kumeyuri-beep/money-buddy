@@ -1,5 +1,5 @@
 -- ตัวตรวจสมดุล (R16) ให้ใช้แผนคำสั่งแบบทั่วไปเสมอ (เจ้าของอนุมัติให้ "เตรียม" 1 ธ.ค. 2569 · docs/decisions/2026-12-01-balance-check-plan.md)
--- **ยังไม่ได้ใส่ฐานข้อมูล รอเจ้าของอนุมัติ** · ต้องใส่ก่อน 5 ธ.ค. 2026 (ก่อน 20261205000100_retire_legacy_rpc ใน PR #300)
+-- ใส่ฐานข้อมูลแล้ว 1 ธ.ค. 2569 (เจ้าของอนุมัติ) ก่อน 20261205000100_retire_legacy_rpc (PR #300) · เทสต์ SQL หลังใส่และผลวัด: docs/HANDOFF.md §132
 -- ข้อควรระวัง: ถ้า create or replace function private.assert_entry_balanced ในอนาคต ต้องใส่ set plan_cache_mode = 'force_generic_plan' ในนิยามด้วย ไม่งั้นค่านี้หาย (balance_check_plan_test.sql T1a จับได้)
 --
 -- ปัญหา: ผู้ใช้ที่ยังไม่มีสถิติ ฐานข้อมูลประเมินว่ามีบรรทัดเดียวต่อผู้ใช้ จึงเลือก lines_user_account_idx (ใช้ได้แค่ user_id)
