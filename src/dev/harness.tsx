@@ -119,6 +119,7 @@ function importRetryRepository(outcomes: string[]) {
   let failed = false;
   let saved = false;
   let reads = 0;
+  let confirms = 0;
   let breakVerify = 0;
   const step = () => {
     const outcome = outcomes.shift() ?? 'ok';
@@ -136,7 +137,12 @@ function importRetryRepository(outcomes: string[]) {
       breakVerify -= 1;
       return Promise.reject(new Error('จำลอง: อ่านไม่ได้'));
     },
-    confirmSameAccount: () => (params.get('verify') === 'account' ? Promise.reject(new AccountChangedError('บัญชีที่เข้าสู่ระบบเปลี่ยนไป (จำลอง)')) : Promise.resolve()),
+    confirmSameAccount: () => {
+      // accountAfter=N: ผ่าน N ครั้งแรกแล้วบัญชีเปลี่ยน
+      const after = params.get('accountAfter');
+      const changed = params.get('verify') === 'account' || (after !== null && confirms++ >= Number(after));
+      return changed ? Promise.reject(new AccountChangedError('บัญชีที่เข้าสู่ระบบเปลี่ยนไป (จำลอง)')) : Promise.resolve();
+    },
     countCategories: () => Promise.resolve(failed ? Number(params.get('importCategories') ?? 0) : 0),
     importBackup: async ({ investments, ...data }, onProgress) => {
       file = investments ?? emptyInvestments();
