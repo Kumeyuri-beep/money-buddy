@@ -75,8 +75,10 @@ begin
   if r is not null then raise exception 'FAIL: T3a เพิ่มบรรทัดรายการธรรมดาต้องผ่าน (%)', r; end if;
   r := pg_temp.fails('update public.lines set amount = amount * 2 where entry_id = ''m1''');
   if r is not null then raise exception 'FAIL: T3b แก้บรรทัดรายการธรรมดาต้องผ่าน (%)', r; end if;
+  r := pg_temp.fails('delete from public.lines where entry_id = ''m1'' and idx in (3, 4)');
+  if r is not null then raise exception 'FAIL: T3c ลบบรรทัดรายการธรรมดา (สมดุล) ต้องผ่าน (%)', r; end if;
 
-  -- T4 ด่านดูรายการของเจ้าของบรรทัดเท่านั้น: รหัสซ้ำกับรายการของอีกคนไม่เปลี่ยนผล
+  -- T4 รหัสรายการซ้ำกับของอีกคนไม่เปลี่ยนผล (ใต้สิทธิ์ผู้ใช้ RLS ซ่อนรายการของอีกคนอยู่แล้ว ข้อนี้จึงยืนยันพฤติกรรมรวม ไม่ได้พิสูจน์เงื่อนไข user_id ในด่านแยกจาก RLS)
   r := pg_temp.fails('update public.lines set amount = amount * 3 where entry_id = ''shared''');
   if r is not null then raise exception 'FAIL: T4a รายการธรรมดาของ A (B มีรหัสเดียวกันเป็น system) ต้องแก้ได้ (%)', r; end if;
   r := pg_temp.fails('update public.lines set amount = amount * 3 where entry_id = ''locked''');
