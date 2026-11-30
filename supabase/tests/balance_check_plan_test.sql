@@ -60,8 +60,9 @@ begin
   if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T3g ลบบรรทัดจนไม่สมดุลต้องถูกปฏิเสธ (%)', r; end if;
   r := pg_temp.fails(pg_temp.entry_sql(ua, 'bad6', array['food:100', 'w1:-100', 'usd:7', 'usd2:-6']));
   if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T3h อีกสกุลผิดหนึ่งหน่วยต้องถูกปฏิเสธ (%)', r; end if;
-  -- ย้ายบรรทัดข้ามรายการ: ต้องตรวจทั้งสองรายการ
-  r := pg_temp.fails(format('update public.lines set entry_id = ''ok2'', idx = 9 where user_id = %L and entry_id = ''ok3'' and idx = 2', ua));
+  -- ย้ายบรรทัดข้ามรายการ: ปลายทาง (ok2) ถูกทำให้สมดุลด้วยบรรทัดเสริม จึงเหลือแต่ต้นทาง (ok3) ที่ผิด ต้องถูกจับจากการตรวจรายการเดิมของบรรทัด
+  r := pg_temp.fails(format('update public.lines set entry_id = ''ok2'', idx = 9 where user_id = %L and entry_id = ''ok3'' and idx = 2; ', ua)
+    || format('insert into public.lines (user_id, entry_id, idx, account_id, amount) values (%L, ''ok2'', 10, ''w1'', -40)', ua));
   if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T3i ย้ายบรรทัดจนไม่สมดุลต้องถูกปฏิเสธ (%)', r; end if;
   -- ลบทั้งรายการ (บรรทัดตามไป) ต้องผ่าน
   r := pg_temp.fails(format('delete from public.entries where user_id = %L and id = ''ok4''', ua));
