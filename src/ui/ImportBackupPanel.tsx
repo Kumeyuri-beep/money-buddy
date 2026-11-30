@@ -26,6 +26,7 @@ const friendly = (e: unknown): string => (e instanceof StorageError ? e.message 
 
 const RETRY_CANCEL_NOTE = 'สมุดบัญชีนำเข้าแล้วและจะไม่ถูกแตะ กดยกเลิก จะยังไม่ทำอะไรต่อ';
 const LEDGER_SAVED = 'สมุดบัญชีนำเข้าแล้ว';
+const BACK_TO_ACCOUNT = 'กลับเข้าบัญชีที่ใช้นำเข้าก่อนกดลองใหม่';
 
 /** ไฟล์ไม่มีข้อมูลลงทุน = ขั้นที่ค้างมีแค่การลบหมวดเดิม ข้อความต้องไม่พูดเรื่องนำเข้าข้อมูลลงทุน */
 const onlyDeletes = (read: ReadyFile): boolean => isEmptyInvestments(read.data.investments);
@@ -114,8 +115,12 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
         if (state === 'different') stop();
         else if (state === 'not_imported') setStep({ name: 'error', message: friendly(e), retry: read });
         else await verifyRetried(read);
-      } catch {
-        setStep({ name: 'error', message: `${LEDGER_SAVED} · ยืนยันผลของการลองครั้งนี้ไม่ได้ (การเชื่อมต่อมีปัญหา)`, retry: read });
+      } catch (checkError) {
+        const message =
+          checkError instanceof AccountChangedError
+            ? `${LEDGER_SAVED} · บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงยืนยันผลของการลองครั้งนี้ไม่ได้ ${BACK_TO_ACCOUNT}`
+            : `${LEDGER_SAVED} · ยืนยันผลของการลองครั้งนี้ไม่ได้ (การเชื่อมต่อมีปัญหา)`;
+        setStep({ name: 'error', message, retry: read });
       }
       return;
     }
@@ -140,7 +145,7 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
       else if (e instanceof AccountChangedError) {
         // ขั้นลงทุนยังค้าง: คงปุ่มไว้ (ปุ่มยืนยันบัญชีก่อนทำอะไรเสมอ) และต้องบอกว่ายังค้าง
         const left = onlyDeletes(read) ? 'หมวดเดิมอาจยังไม่ได้ลบ' : 'ข้อมูลลงทุนอาจยังไม่เข้า';
-        setStep({ name: 'error', message: `${LEDGER_SAVED} · บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงยังไม่ได้ทำอะไร ${left} กลับเข้าบัญชีที่ใช้นำเข้าก่อนกดลองใหม่`, retry: read });
+        setStep({ name: 'error', message: `${LEDGER_SAVED} · บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงยังไม่ได้ทำอะไร ${left} ${BACK_TO_ACCOUNT}`, retry: read });
       } else setStep((prev) => ({
         name: 'error',
         message: `${LEDGER_SAVED} · อ่านข้อมูลออนไลน์ไม่ได้ จึงยังไม่ได้ทำอะไร (${friendly(e)})`,
@@ -160,8 +165,11 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
     let report: VerifyReport;
     try {
       report = await verifyOnline(read.data, repo);
-    } catch {
-      setStep({ name: 'error', message: original });
+    } catch (e) {
+      // บัญชีเปลี่ยน: ยังไม่รู้ว่าเข้าครบไหม ห้ามอ้างว่านำเข้าแล้ว และตรวจต่อในหน้านี้จะอ่านของบัญชีอื่น
+      if (e instanceof AccountChangedError)
+        setStep({ name: 'error', message: 'ยังยืนยันไม่ได้ว่านำเข้าครบหรือไม่ เพราะบัญชีที่เข้าสู่ระบบเปลี่ยนไป โหลดหน้าใหม่ เข้าสู่ระบบด้วยบัญชีที่ใช้นำเข้า แล้วเทียบยอดในหน้า "ภาพรวม"', stopped: true });
+      else setStep({ name: 'error', message: original });
       return;
     }
     // จำนวนฝั่งออนไลน์จริง (ไม่ใช่ของไฟล์)
@@ -181,7 +189,11 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
       }
     } catch (e) {
       // ปุ่มลองใหม่ตรวจสถานะก่อนทำอะไรเสมอ จึงเปิดให้ได้
-      setStep({ name: 'error', message: `${LEDGER_SAVED} · ตรวจแล้ว ยอดสมุดบัญชีตรงกับไฟล์ แต่อ่านข้อมูลลงทุนไม่ได้ (${friendly(e)})`, retry: read });
+      const why =
+        e instanceof AccountChangedError
+          ? `แต่บัญชีที่เข้าสู่ระบบเปลี่ยนไป ${onlyDeletes(read) ? 'หมวดเดิมอาจยังไม่ได้ลบ' : 'ข้อมูลลงทุนอาจยังไม่เข้า'} ${BACK_TO_ACCOUNT}`
+          : `แต่อ่านข้อมูลลงทุนไม่ได้ (${friendly(e)})`;
+      setStep({ name: 'error', message: `${LEDGER_SAVED} · ตรวจแล้ว ยอดสมุดบัญชีตรงกับไฟล์ ${why}`, retry: read });
     }
   };
 
