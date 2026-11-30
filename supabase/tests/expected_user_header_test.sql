@@ -159,7 +159,8 @@ begin
   select v.version into policy from private.policy_versions v where v.is_current;
   foreach call in array calls || array[
     format('select public.record_consent(%L)', policy),
-    'select public.delete_my_account_step_as(auth.uid(), ''new-password-1'')'] loop
+    'select public.delete_my_account_step_as(auth.uid(), ''new-password-1'')',
+    'select public.reset_my_ledger_step_as(auth.uid(), ''new-password-1'')'] loop
     perform pg_temp.login(ua);
     perform pg_temp.headers(null);
     r := pg_temp.fails(call);
@@ -179,12 +180,14 @@ begin
   if (select consented_version from public.profiles where user_id = ua) is distinct from policy or (select consented_at from public.profiles where user_id = ub) is not null then
     raise exception 'FAIL: T6e ต้องบันทึกเฉพาะของผู้ที่ตรงกัน';
   end if;
-  -- ระบบล็อกอินเปลี่ยนรหัสผ่าน (ไม่มี request.headers) ยังเขียน profiles ได้
+  -- ระบบล็อกอินเปลี่ยนรหัสผ่าน (ไม่มี request.headers แม้มีผู้ใช้ใน claims) ยังเขียน profiles ได้
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   update public.profiles set password_changed_at = now() - interval '3 days' where user_id = ua;
   update auth.users set encrypted_password = extensions.crypt('newer-password-1', extensions.gen_salt('bf')) where id = ua;
   if (select password_changed_at from public.profiles where user_id = ua) < now() - interval '1 minute' then raise exception 'FAIL: T6f การเปลี่ยนรหัสผ่านต้องบันทึกเวลาได้'; end if;
   update auth.users set encrypted_password = extensions.crypt('new-password-1', extensions.gen_salt('bf')) where id = ua;
   update public.profiles set password_changed_at = now() - interval '2 days' where user_id = ua;
+  perform set_config('request.jwt.claims', '', true);
 
   -- T4 หัวคำขอตรง = ทำงานเหมือนเดิม · และหัวคำขอไม่ใช่ทางข้าม RLS (A บอกว่าเป็น A ก็ยังแตะของ B ไม่ได้)
   perform pg_temp.login(ua);

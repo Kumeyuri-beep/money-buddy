@@ -9,7 +9,7 @@ import { StorageError } from '../../src/storage/repository';
 import type { LedgerRepository } from '../../src/storage/ledgerRepository';
 import { createSupabaseRepository } from '../../src/storage/supabaseRepository';
 import { loadAdmin } from '../../scripts/lib/admin.mjs';
-import { authErrorText, liveOptionsFor, wipeUserTables } from './liveHelpers';
+import { asWebClient, authErrorText, liveOptionsFor, wipeUserTables } from './liveHelpers';
 
 /**
  * หุ้นสหรัฐและการแลกเงิน (A3-2): ยืนยันกับ Supabase จริงว่า repository ใหม่ (addUsdCash, addUsdStock, recordFxExchange, recordTradeFx, saveFxRate, deleteFxExchange)
@@ -47,7 +47,7 @@ async function wipe(index: number): Promise<void> {
 
 async function repoFor(index: number): Promise<LedgerRepository> {
   const { client, id } = await signedIn(index);
-  return createSupabaseRepository(client, id, { getPasswordForReset: async () => live.users[index]!.password });
+  return createSupabaseRepository(asWebClient(client), id, { getPasswordForReset: async () => live.users[index]!.password });
 }
 
 const STOCK = { id: 'abc', name: 'ABC Corp', ticker: 'ABC', exchange: 'NASDAQ' };

@@ -9,7 +9,7 @@ import { AccountChangedError, type LedgerRepository } from '../../src/storage/le
 import { deleteMyAccount } from '../../src/app/account';
 import { describeRepositoryContract } from '../unit/repositoryContract';
 import { loadAdmin } from '../../scripts/lib/admin.mjs';
-import { authErrorText, liveClientOptions, liveOptionsFor, wipeUserTables } from './liveHelpers';
+import { asWebClient, authErrorText, liveClientOptions, liveOptionsFor, wipeUserTables } from './liveHelpers';
 
 /**
  * M2-C2/M2-F: เทสต์สัญญาชุดเดียวกับ Dexie รันกับ Supabase จริง + เทสต์แยกข้อมูลระหว่างผู้ใช้ 2 คน (RLS)
@@ -40,7 +40,7 @@ async function wipe(index: number): Promise<void> {
 
 async function repoFor(index: number): Promise<LedgerRepository> {
   const { client, id } = await signedIn(index);
-  return createSupabaseRepository(client, id, { getPasswordForReset: async () => live.users[index]!.password });
+  return createSupabaseRepository(asWebClient(client), id, { getPasswordForReset: async () => live.users[index]!.password });
 }
 
 // ผู้ใช้ A: ทุกเทสต์เริ่มจากสมุดว่าง
@@ -74,7 +74,7 @@ describe('PDPA (M2-E): ยอมรับนโยบาย · ลบบัญ�
 
   it('ลบบัญชี: รหัสผิดไม่ลบ · รหัสถูกลบข้อมูลทุกตารางหมด เข้าสู่ระบบอีกไม่ได้ · ของผู้ใช้อื่นไม่ถูกแตะ', async () => {
     const { client, id } = await signedIn(2);
-    const repo = createSupabaseRepository(client, id);
+    const repo = createSupabaseRepository(asWebClient(client), id);
     await repo.saveInitialLedger(buildInitialLedger([{ name: 'ของ C', opening: '10' }], '2026-11-01'));
     await repo.addBill({ id: 'bill-c', name: 'บิล C', amount: 1, dueDay: 1 }, '2026-11-04');
     await repo.saveSettings({ payDay: 5 });
@@ -99,7 +99,7 @@ describe('PDPA (M2-E): ยอมรับนโยบาย · ลบบัญ�
     expect(wrong.data).toBe('wrong');
     expect(await repo.isEmpty()).toBe(false);
     // ลบจริงด้วยทางที่เว็บใช้ (delete_my_account_step_as พร้อมผู้ใช้ของหน้าจอ)
-    expect(await deleteMyAccount(accountRpc(client), id, live.users[2]!.password)).toEqual({ ok: true });
+    expect(await deleteMyAccount(accountRpc(asWebClient(client)), id, live.users[2]!.password)).toEqual({ ok: true });
     for (const table of ['accounts', 'entries', 'lines', 'bills', 'settings', 'profiles', 'assets', 'trades', 'asset_prices']) {
       const left = await admin.from(table).select('*', { count: 'exact', head: true }).eq('user_id', id);
       expect(left.error, table).toBeNull();
@@ -333,7 +333,7 @@ describe('ฐานข้อมูลตรวจผู้ใช้ที่ต�
     });
     // ใช้รหัสผ่านที่ผิดโดยตั้งใจ: ถ้าวันหนึ่งด่านผู้ใช้หายไป เทสต์ต้องล้มโดยไม่ล้างหรือลบบัญชีทดสอบจริง · ด่านผู้ใช้ตรวจก่อนรหัสผ่าน จึงยังได้ PT412
     const wrongPassword = 'definitely-wrong-1A';
-    const staleRepo = createSupabaseRepository(stale, aId, { getPasswordForReset: async () => wrongPassword });
+    const staleRepo = createSupabaseRepository(asWebClient(stale), aId, { getPasswordForReset: async () => wrongPassword });
     const ledger = buildInitialLedger([{ name: 'ของหน้าจอ A', opening: '10' }], '2026-11-01');
     await expect(staleRepo.saveInitialLedger(ledger)).rejects.toBeInstanceOf(AccountChangedError);
     expect(await b.isEmpty()).toBe(true);
@@ -343,7 +343,7 @@ describe('ฐานข้อมูลตรวจผู้ใช้ที่ต�
     await b.saveInitialLedger(buildInitialLedger([{ name: 'ของ B', opening: '5' }], '2026-11-01'));
     await expect(staleRepo.resetAll()).rejects.toBeInstanceOf(AccountChangedError);
     expect((await b.loadLedger()).entries).toHaveLength(1);
-    const deleted = await deleteMyAccount(accountRpc(bc), aId, wrongPassword);
+    const deleted = await deleteMyAccount(accountRpc(asWebClient(bc)), aId, wrongPassword);
     expect(deleted.ok).toBe(false);
     if (!deleted.ok) expect(deleted.message).toMatch(/บัญชีที่เข้าสู่ระบบเปลี่ยนไป/);
     expect((await b.loadLedger()).entries).toHaveLength(1);
@@ -362,7 +362,7 @@ describe('ฐานข้อมูลตรวจผู้ใช้ที่ต�
         return typeof value === 'function' ? value.bind(target) : value;
       },
     });
-    const staleRepo = createSupabaseRepository(stale, aId);
+    const staleRepo = createSupabaseRepository(asWebClient(stale), aId);
     await b.saveInitialLedger(buildInitialLedger([{ name: 'ของ B', opening: '5' }], '2026-11-01'));
     await b.addBill({ id: 'bill-b', name: 'บิล B', amount: 100, dueDay: 1 }, '2026-11-04');
     await b.saveSettings({ payDay: 10 });
@@ -436,11 +436,14 @@ describe('ฐานข้อมูลตรวจผู้ใช้ที่ต�
       ['RPC ค่าตั้งค่า', () => old.rpc('merge_settings', { p_patch: { payDay: 3 } })],
       ['ยอมรับนโยบาย', () => old.rpc('record_consent', { p_version: PRIVACY_POLICY_VERSION })],
     ];
-    for (const [label, write] of writes) expect((await write()).error?.code, label).toBe('PT428');
-    // อ่านได้ตามเดิม
-    expect((await old.from('entries').select('id')).error).toBeNull();
-    expect({ ledger: await b.loadLedger(), bills: await b.loadBills(), settings: await b.loadSettings() }).toEqual(before);
-    await wipe(1);
+    try {
+      for (const [label, write] of writes) expect((await write()).error?.code, label).toBe('PT428');
+      // อ่านได้ตามเดิม
+      expect((await old.from('entries').select('id')).error).toBeNull();
+      expect({ ledger: await b.loadLedger(), bills: await b.loadBills(), settings: await b.loadSettings() }).toEqual(before);
+    } finally {
+      await wipe(1);
+    }
   });
 
   it('ไฟล์ใหญ่ 1,600 รายการพร้อมค่าตั้งค่า: นำเข้าแบบแบ่งก้อนสำเร็จครบ ค่าตั้งค่าเข้า ไม่มีเซสชันค้าง', async () => {
@@ -479,7 +482,7 @@ describe('merge_settings: ช่องแข่งเขียน settings (ส�
       const client = createClient(live.url, live.anonKey, liveOptionsFor(user.id));
       const { data, error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
       if (error || !data.user) throw new Error('ล็อกอินผู้ใช้ทดสอบไม่สำเร็จ: ' + authErrorText(error));
-      return createSupabaseRepository(client, data.user.id);
+      return createSupabaseRepository(asWebClient(client), data.user.id);
     };
     const tab1 = await makeTab();
     const tab2 = await makeTab();
@@ -507,7 +510,7 @@ describe('merge_settings: ช่องแข่งเขียน settings (ส�
       const client = createClient(live.url, live.anonKey, liveOptionsFor(user.id));
       const { data, error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
       if (error || !data.user) throw new Error('ล็อกอินผู้ใช้ทดสอบไม่สำเร็จ: ' + authErrorText(error));
-      return createSupabaseRepository(client, data.user.id);
+      return createSupabaseRepository(asWebClient(client), data.user.id);
     };
     const tab1 = await makeTab();
     const tab2 = await makeTab();

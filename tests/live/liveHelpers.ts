@@ -73,3 +73,22 @@ export async function wipeUserTables(admin: SupabaseClient, userId: string, tabl
     if (!done) throw new Error(`ล้างข้อมูลผู้ใช้ทดสอบไม่สำเร็จที่ตาราง ${table} (ลองแล้ว 4 ครั้ง): ${lastMessage}`);
   }
 }
+
+/**
+ * client สำหรับ "ทางของเว็บ" (createSupabaseRepository, accountRpc): ถอดหัวคำขอตั้งต้นออก
+ * โค้ดเว็บต้องใส่เอง ถ้าลืม ฐานข้อมูลตอบ PT428 และเทสต์ล้ม
+ */
+export function asWebClient(client: SupabaseClient): SupabaseClient {
+  const strip = <T>(builder: T): T => {
+    (builder as unknown as { headers: Headers }).headers.delete('x-expected-user');
+    return builder;
+  };
+  return new Proxy(client, {
+    get(target, key) {
+      if (key === 'from') return (table: string) => strip(target.from(table));
+      if (key === 'rpc') return (name: string, args?: Record<string, unknown>) => strip(target.rpc(name, args));
+      const value = Reflect.get(target, key) as unknown;
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+}

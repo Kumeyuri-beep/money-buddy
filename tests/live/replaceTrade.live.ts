@@ -5,7 +5,7 @@ import type { LedgerRepository } from '../../src/storage/ledgerRepository';
 import { createSupabaseRepository } from '../../src/storage/supabaseRepository';
 import { StorageError } from '../../src/storage/repository';
 import { loadAdmin } from '../../scripts/lib/admin.mjs';
-import { authErrorText, liveOptionsFor, wipeUserTables } from './liveHelpers';
+import { asWebClient, authErrorText, liveOptionsFor, wipeUserTables } from './liveHelpers';
 
 /**
  * แก้รายการที่บันทึกแล้ว + ลบสินทรัพย์ ผ่าน repository กับ Supabase จริง (replace_trade / delete_asset) · ข้อมูลสมมติทั้งหมด
@@ -34,7 +34,7 @@ describe('replaceTrade / deleteAsset ผ่าน Supabase จริง', () => 
   let a: LedgerRepository;
   beforeAll(async () => {
     const { client, id } = await signedIn();
-    a = createSupabaseRepository(client, id, { getPasswordForReset: async () => A.password });
+    a = createSupabaseRepository(asWebClient(client), id, { getPasswordForReset: async () => A.password });
     await wipe();
     await a.saveInitialLedger(buildInitialLedger([{ name: 'เงินสดบาท', opening: '1000000' }], '2026-11-01'));
   });

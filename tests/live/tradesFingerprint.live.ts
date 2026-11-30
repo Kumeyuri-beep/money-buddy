@@ -5,7 +5,7 @@ import { tradesFingerprint } from '../../src/domain/invest/tradesFingerprint';
 import type { LedgerRepository } from '../../src/storage/ledgerRepository';
 import { createSupabaseRepository, type TradeRow } from '../../src/storage/supabaseRepository';
 import { loadAdmin } from '../../scripts/lib/admin.mjs';
-import { authErrorText, liveOptionsFor, wipeUserTables } from './liveHelpers';
+import { asWebClient, authErrorText, liveOptionsFor, wipeUserTables } from './liveHelpers';
 
 /**
  * basedOn เป็นลายนิ้วมือรายการ: สูตรฝั่งเว็บ (tradesFingerprint) ต้องตรงกับ private.trades_fingerprint ในฐานข้อมูลจริง
@@ -35,7 +35,7 @@ describe('basedOn ลายนิ้วมือรายการผ่าน S
   let a: LedgerRepository;
   beforeAll(async () => {
     const { client, id } = await signedIn();
-    a = createSupabaseRepository(client, id, { getPasswordForReset: async () => A.password });
+    a = createSupabaseRepository(asWebClient(client), id, { getPasswordForReset: async () => A.password });
     await wipe();
     await a.saveInitialLedger(buildInitialLedger([{ name: 'เงินสดบาท', opening: '100000' }], '2026-11-01'));
   });

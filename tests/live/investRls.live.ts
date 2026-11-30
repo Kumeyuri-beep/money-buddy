@@ -11,7 +11,7 @@ import { StorageError } from '../../src/storage/repository';
 import { createSupabaseRepository } from '../../src/storage/supabaseRepository';
 import { InvestmentImportError, type LedgerRepository } from '../../src/storage/ledgerRepository';
 import { loadAdmin } from '../../scripts/lib/admin.mjs';
-import { authErrorText, liveClientOptions, liveOptionsFor, wipeUserTables } from './liveHelpers';
+import { asWebClient, authErrorText, liveClientOptions, liveOptionsFor, wipeUserTables } from './liveHelpers';
 
 /**
  * พอร์ตลงทุน P3: ยืนยันกับ Supabase จริงว่าตาราง assets / trades / asset_prices แยกข้อมูลต่อผู้ใช้ (RLS)
@@ -61,7 +61,7 @@ async function wipe(index: number): Promise<void> {
 
 async function repoFor(index: number): Promise<LedgerRepository> {
   const { client, id } = await signedIn(index);
-  return createSupabaseRepository(client, id, { getPasswordForReset: async () => live.users[index]!.password });
+  return createSupabaseRepository(asWebClient(client), id, { getPasswordForReset: async () => live.users[index]!.password });
 }
 
 /** บันทึกรายการลงทุนผ่าน record_trade ด้วยกระเป๋าเงินสดแรกของผู้ใช้ (ไม่มีกระเป๋า = ให้ repository แจ้งว่าไม่พบสินทรัพย์/กระเป๋า) */
