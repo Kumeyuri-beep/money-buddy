@@ -5,6 +5,8 @@ import { accountApi } from '../storage/supabase';
 import { PolicyText } from './PolicyText';
 
 interface Props {
+  /** ผู้ใช้ของหน้านี้ (ฐานข้อมูลตรวจว่าเซสชันยังเป็นคนนี้) */
+  userId: string;
   username: string;
   /** บันทึกการยอมรับสำเร็จแล้ว (ให้ด่านอ่านสถานะบัญชีใหม่) */
   onAccepted: () => void | Promise<void>;
@@ -12,7 +14,7 @@ interface Props {
 }
 
 /** หน้าขอความยินยอมก่อนใช้ข้อมูล (PDPA) · ไม่ยอมรับ = ออกจากระบบ · ฐานข้อมูลตั้งเวลาเอง และ RLS บล็อกข้อมูลจนกว่าจะเปลี่ยนรหัสผ่าน */
-export function ConsentPage({ username, onAccepted, onSignOut }: Props) {
+export function ConsentPage({ userId, username, onAccepted, onSignOut }: Props) {
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -26,7 +28,7 @@ export function ConsentPage({ username, onAccepted, onSignOut }: Props) {
     if (!agree || busy || !accountApi) return;
     setBusy(true);
     setError('');
-    const result = await recordConsent(accountApi);
+    const result = await recordConsent(accountApi, userId);
     if (!result.ok) {
       setBusy(false);
       setError(result.message);

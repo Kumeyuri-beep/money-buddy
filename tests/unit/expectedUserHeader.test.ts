@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { messageFor } from '../../src/domain/errors/coded';
 import { AccountChangedError } from '../../src/storage/ledgerRepository';
+import { accountRpc } from '../../src/storage/expectedUser';
 import { createSupabaseRepository, storageErrorFrom } from '../../src/storage/supabaseRepository';
 
 /**
@@ -84,6 +85,24 @@ describe('หัวคำขอ x-expected-user', () => {
     await run(repo.loadBills());
     await client.from('profiles').select('consented_at');
     expect(sent.at(-1)).toEqual({ method: 'GET', path: 'profiles', expected: null });
+  });
+});
+
+describe('คำสั่งบัญชีที่ไม่ผ่าน repository (ยอมรับนโยบาย ลบบัญชี)', () => {
+  it('accountRpc แนบผู้ใช้ที่ส่งมา · ไม่ส่ง = ไม่แนบ', async () => {
+    const { client, sent } = setup();
+    await accountRpc(client).rpc('record_consent', { p_version: 'v' }, ME);
+    await accountRpc(client).rpc('record_consent', { p_version: 'v' });
+    expect(sent.map((s) => [s.path, s.expected])).toEqual([['rpc/record_consent', ME], ['rpc/record_consent', null]]);
+  });
+});
+
+describe('PT428 = คำขอไม่ได้ส่งข้อมูลบัญชี (หน้าเว็บรุ่นเก่า)', () => {
+  it('บอกให้โหลดหน้าใหม่ มีรหัสและข้อความอังกฤษ', () => {
+    const e = storageErrorFrom({ code: 'PT428', message: 'x' }) as Error & { code?: string };
+    expect(e.code).toBe('store.reloadRequired');
+    expect(e.message).toBe('หน้าเว็บนี้ต้องโหลดใหม่ก่อน คำสั่งนี้ยังไม่ได้ทำ โหลดหน้าใหม่แล้วลองอีกครั้ง');
+    expect(messageFor('store.reloadRequired', {}, 'en')).toBe('This page needs to be reloaded. The action was not completed. Reload and try again.');
   });
 });
 

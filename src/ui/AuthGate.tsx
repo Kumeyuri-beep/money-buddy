@@ -135,7 +135,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         </main>
       );
     case 'needs-consent':
-      return <ConsentPage username={view.username} onAccepted={evaluate} onSignOut={signOut} />;
+      return <ConsentPage userId={view.userId} username={view.username} onAccepted={evaluate} onSignOut={signOut} />;
     case 'no-profile':
     case 'error':
       return (

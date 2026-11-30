@@ -6,23 +6,27 @@ import type { AuthResult } from './auth';
  * ฐานข้อมูลเป็นด่านจริง (RPC record_consent / delete_my_account_step_as ตรวจผู้เรียก รหัสผ่าน และจำกัดการลอง) ที่นี่แปลงผลเป็นข้อความไทย
  */
 export interface RpcApi {
-  rpc(name: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>;
+  /** expectedUser = ผู้ใช้ของหน้าจอ ส่งให้ฐานข้อมูลตรวจกับเซสชันในธุรกรรมเดียวกับการเขียน */
+  rpc(name: string, args?: Record<string, unknown>, expectedUser?: string): PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>;
 }
 
 const PARTIAL_DELETE = 'ข้อมูลบางส่วนถูกลบไปแล้ว และบัญชีอาจถูกลบเรียบร้อยแล้ว ลองเข้าสู่ระบบใหม่เพื่อตรวจ ถ้ายังเข้าได้ให้กดลบบัญชีอีกครั้ง';
 const CHANGED_NOT_DELETED = 'บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงยังไม่ได้ลบอะไร โหลดหน้าใหม่';
 const CHANGED_PARTIAL = 'บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงหยุดลบ ข้อมูลบางส่วนอาจถูกลบไปแล้ว เข้าสู่ระบบบัญชีเดิมแล้วกดลบบัญชีอีกครั้ง';
+const CONSENT_CHANGED = 'บัญชีที่เข้าสู่ระบบเปลี่ยนไป ยังไม่ได้บันทึกการยอมรับ โหลดหน้าใหม่';
 const NETWORK = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่';
 const UNKNOWN = 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
 const RATE_LIMITED = 'ลองรหัสผ่านผิดหลายครั้งเกินไป ลองใหม่ภายหลัง';
 export const COOLDOWN_MESSAGE = 'เพิ่งเปลี่ยนรหัสผ่านภายใน 24 ชั่วโมง จึงยังลบบัญชีไม่ได้ (มาตรการกันผู้อื่นที่ได้ session ไปเปลี่ยนรหัสแล้วลบข้อมูล) ลองใหม่ภายหลัง';
 
 /** บันทึกว่าผู้ใช้ยอมรับนโยบาย (เวลาตั้งที่เซิร์ฟเวอร์ ไม่รับเวลาจากเว็บ) · เรียกซ้ำได้ ไม่เปลี่ยนเวลาเดิม */
-export async function recordConsent(api: RpcApi): Promise<AuthResult> {
+export async function recordConsent(api: RpcApi, userId: string): Promise<AuthResult> {
+  if (typeof userId !== 'string' || userId === '') return { ok: false, message: UNKNOWN };
   try {
     // ส่งเวอร์ชันที่แสดงให้ผู้ใช้อ่านจริง (ฐานข้อมูลรับเฉพาะเวอร์ชันที่อยู่ในรายการอนุญาต ไม่รับข้อความอิสระ)
-    const { error } = await api.rpc('record_consent', { p_version: PRIVACY_POLICY_VERSION });
+    const { error } = await api.rpc('record_consent', { p_version: PRIVACY_POLICY_VERSION }, userId);
     if (!error) return { ok: true };
+    if (error.code === 'PT412') return { ok: false, message: CONSENT_CHANGED };
     return { ok: false, message: /fetch|network/i.test(String(error.message ?? '')) ? NETWORK : UNKNOWN };
   } catch {
     return { ok: false, message: NETWORK };
@@ -41,7 +45,7 @@ export async function deleteMyAccount(api: RpcApi, userId: string, password: str
     // ลบเป็นชุดละ ≤ 500 รายการ (ข้อมูลหนักมากลบในคำสั่งเดียวชนเพดานเวลา 8 วินาที) · ฐานข้อมูลตรวจรหัสผ่านและ cooldown ทุกชุด
     // more = ยังเหลือ เรียกซ้ำ · done = ลบบัญชีแล้ว · หยุดที่ 200 ชุดกันวนไม่รู้จบ · ค่าที่ไม่รู้จักไม่นับว่าลบ
     for (let i = 0; i < 200; i++) {
-      const { data, error } = await api.rpc('delete_my_account_step_as', { p_expected_user: userId, p_password: password });
+      const { data, error } = await api.rpc('delete_my_account_step_as', { p_expected_user: userId, p_password: password }, userId);
       if (error) {
         if (error.code === 'PT412') return { ok: false, message: i === 0 ? CHANGED_NOT_DELETED : CHANGED_PARTIAL };
         if (error.code === '53400') return { ok: false, message: RATE_LIMITED };
