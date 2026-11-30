@@ -112,6 +112,11 @@ export const storeMsg = defineMessages({
     th: () => 'บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงเพิ่มสินทรัพย์ไม่สำเร็จ โหลดหน้าใหม่ เข้าสู่ระบบบัญชีเดิมแล้วตรวจก่อนเพิ่มอีกครั้ง อาจมีบัญชีเงินสดว่างชื่อเดียวกับสินทรัพย์ค้างอยู่',
     en: () => 'The signed-in account has changed, so the asset was not added. Reload the page, sign in to the previous account and check before adding it again. An empty cash account with the same name may be left there.',
   },
+  // ฐานข้อมูลตอบ PT428: คำขอไม่ได้ส่งข้อมูลบัญชี (หน้าเว็บรุ่นเก่าค้างอยู่)
+  'store.reloadRequired': {
+    th: () => 'หน้าเว็บนี้ต้องโหลดใหม่ก่อน คำสั่งนี้ยังไม่ได้ทำ โหลดหน้าใหม่แล้วลองอีกครั้ง',
+    en: () => 'This page needs to be reloaded. The action was not completed. Reload and try again.',
+  },
   // ค่าตั้งค่า (ตั้งค่าพอร์ต / แผนซื้อประจำ) และที่เก็บในเครื่อง
   'store.settingsConflict': {
     th: () => 'ค่าตั้งค่าถูกแก้จากแท็บหรืออุปกรณ์อื่นแล้ว โหลดค่าล่าสุดแล้ว ลองบันทึกอีกครั้ง',

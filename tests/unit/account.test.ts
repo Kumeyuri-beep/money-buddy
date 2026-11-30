@@ -43,14 +43,37 @@ describe('ฐานข้อมูลรับเฉพาะเวอร์ช�
 describe('ยอมรับนโยบาย (record_consent)', () => {
   it('เรียก RPC ชื่อนี้พร้อมเวอร์ชันนโยบายที่แสดง โดยไม่ส่งเวลา (เวลาตั้งที่เซิร์ฟเวอร์) · สำเร็จ = ok', async () => {
     const { impl, calls } = api({});
-    expect(await recordConsent(impl)).toEqual({ ok: true });
+    expect(await recordConsent(impl, 'u')).toEqual({ ok: true });
     expect(calls).toEqual([{ name: 'record_consent', args: { p_version: PRIVACY_POLICY_VERSION } }]);
   });
+  it('ส่งผู้ใช้ของหน้าจอให้ฐานข้อมูลตรวจ (หัวคำขอ) ทั้งยอมรับนโยบายและลบบัญชี', async () => {
+    const users: (string | undefined)[] = [];
+    const impl: RpcApi = { rpc: (_name, _args, expectedUser) => { users.push(expectedUser); return Promise.resolve({ data: 'done', error: null }); } };
+    await recordConsent(impl, 'me');
+    await deleteMyAccount(impl, 'me', 'pw');
+    expect(users).toEqual(['me', 'me']);
+  });
+  it('บัญชีเปลี่ยน (PT412) = บอกให้โหลดใหม่ ไม่ใช่ข้อผิดพลาดทั่วไป', async () => {
+    const r = await recordConsent(api({ error: { message: 'x', code: 'PT412' } }).impl, 'u');
+    expect(r).toEqual({ ok: false, message: 'บัญชีที่เข้าสู่ระบบเปลี่ยนไป ยังไม่ได้บันทึกการยอมรับ โหลดหน้าใหม่' });
+  });
+  it('หน้าเว็บต้องโหลดใหม่ (PT428) = บอกให้โหลดใหม่ ทั้งยอมรับนโยบายและลบบัญชี', async () => {
+    const stale = api({ error: { message: 'x', code: 'PT428' } }).impl;
+    for (const r of [await recordConsent(stale, 'u'), await deleteMyAccount(stale, 'u', 'pw')]) {
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.message).toBe('หน้าเว็บนี้ต้องโหลดใหม่ก่อน คำสั่งนี้ยังไม่ได้ทำ โหลดหน้าใหม่แล้วลองอีกครั้ง');
+    }
+  });
+  it('ไม่มีรหัสผู้ใช้ = ไม่ยิงเซิร์ฟเวอร์', async () => {
+    const { impl, calls } = api({});
+    expect((await recordConsent(impl, '')).ok).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
   it('ล้มเหลว = ข้อความไทย ไม่รั่วรายละเอียดจากเซิร์ฟเวอร์', async () => {
-    const r = await recordConsent(api({ error: { message: 'relation "profiles" permission denied', code: '42501' } }).impl);
+    const r = await recordConsent(api({ error: { message: 'relation "profiles" permission denied', code: '42501' } }).impl, 'u');
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.message).not.toMatch(/relation|profiles|42501/);
-    const net = await recordConsent(api('throw').impl);
+    const net = await recordConsent(api('throw').impl, 'u');
     expect(net).toMatchObject({ ok: false });
   });
 });
