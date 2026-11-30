@@ -39,6 +39,7 @@ describe('PostgREST ไม่ยอมรับ Prefer: tx=rollback (กัน�
     const res = await fetch(`${live.url.replace(/\/+$/, '')}/rest/v1/settings`, {
       method: 'POST',
       headers: {
+        'x-expected-user': B.id,
         apikey: live.anonKey,
         Authorization: `Bearer ${data.session.access_token}`,
         'Content-Type': 'application/json',

@@ -47,6 +47,11 @@ export const liveClientOptions = {
   global: { fetch: resilientFetch },
 } as const;
 
+/** client ของผู้ใช้ทดสอบที่ล็อกอิน: ส่งข้อมูลบัญชีของตัวเองทุกคำขอ (ฐานข้อมูลบังคับ migration 20261210000100) · RLS ยังถูกทดสอบจริง */
+export function liveOptionsFor(userId: string) {
+  return { ...liveClientOptions, global: { ...liveClientOptions.global, headers: { 'x-expected-user': userId } } };
+}
+
 /**
  * ล้างข้อมูลของผู้ใช้ทดสอบด้วยสิทธิ์ผู้ดูแล: ลองใหม่เมื่อล้ม (การลบซ้ำปลอดภัย) และรายงานสาเหตุจริงของตารางที่ล้ม
  * ผู้เรียกต้องตรวจก่อนว่าเป็นผู้ใช้ทดสอบ livetest- เท่านั้น

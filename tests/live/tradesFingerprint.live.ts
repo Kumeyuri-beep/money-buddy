@@ -5,7 +5,7 @@ import { tradesFingerprint } from '../../src/domain/invest/tradesFingerprint';
 import type { LedgerRepository } from '../../src/storage/ledgerRepository';
 import { createSupabaseRepository, type TradeRow } from '../../src/storage/supabaseRepository';
 import { loadAdmin } from '../../scripts/lib/admin.mjs';
-import { authErrorText, liveClientOptions, wipeUserTables } from './liveHelpers';
+import { authErrorText, liveOptionsFor, wipeUserTables } from './liveHelpers';
 
 /**
  * basedOn เป็นลายนิ้วมือรายการ: สูตรฝั่งเว็บ (tradesFingerprint) ต้องตรงกับ private.trades_fingerprint ในฐานข้อมูลจริง
@@ -19,7 +19,7 @@ let session: { client: SupabaseClient; id: string } | undefined;
 
 async function signedIn(): Promise<{ client: SupabaseClient; id: string }> {
   if (session) return session;
-  const client = createClient(live.url, live.anonKey, liveClientOptions);
+  const client = createClient(live.url, live.anonKey, liveOptionsFor(A.id));
   const { data, error } = await client.auth.signInWithPassword({ email: A.email, password: A.password });
   if (error || !data.user) throw new Error('ล็อกอินผู้ใช้ทดสอบไม่สำเร็จ: ' + authErrorText(error));
   session = { client, id: data.user.id };

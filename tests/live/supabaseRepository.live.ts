@@ -8,7 +8,7 @@ import { AccountChangedError, type LedgerRepository } from '../../src/storage/le
 import { deleteMyAccount } from '../../src/app/account';
 import { describeRepositoryContract } from '../unit/repositoryContract';
 import { loadAdmin } from '../../scripts/lib/admin.mjs';
-import { authErrorText, liveClientOptions, wipeUserTables } from './liveHelpers';
+import { authErrorText, liveClientOptions, liveOptionsFor, wipeUserTables } from './liveHelpers';
 
 /**
  * M2-C2/M2-F: เทสต์สัญญาชุดเดียวกับ Dexie รันกับ Supabase จริง + เทสต์แยกข้อมูลระหว่างผู้ใช้ 2 คน (RLS)
@@ -21,7 +21,7 @@ async function signedIn(index: number): Promise<{ client: SupabaseClient; id: st
   const user = live.users[index]!;
   const cached = sessions.get(user.email);
   if (cached) return cached;
-  const client = createClient(live.url, live.anonKey, liveClientOptions);
+  const client = createClient(live.url, live.anonKey, liveOptionsFor(user.id));
   const { data, error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
   if (error || !data.user) throw new Error('ล็อกอินผู้ใช้ทดสอบไม่สำเร็จ: ' + authErrorText(error));
   const session = { client, id: data.user.id };
@@ -420,6 +420,28 @@ describe('ฐานข้อมูลตรวจผู้ใช้ที่ต�
     for (const [name, args] of calls) expect((await anon.rpc(name, args)).error?.code, name).toBe('PGRST202');
   });
 
+  it('ผู้ใช้ที่ล็อกอินแต่ไม่ส่งข้อมูลบัญชี (หน้าเว็บรุ่นเก่า): ทุกการเขียนได้ PT428 ข้อมูลไม่เปลี่ยน', async () => {
+    await wipe(1);
+    const b = await repoFor(1);
+    await b.saveInitialLedger(buildInitialLedger([{ name: 'ของ B', opening: '5' }], '2026-11-01'));
+    const before = { ledger: await b.loadLedger(), bills: await b.loadBills(), settings: await b.loadSettings() };
+    const old = createClient(live.url, live.anonKey, liveClientOptions);
+    const user = live.users[1]!;
+    const login = await old.auth.signInWithPassword({ email: user.email, password: user.password });
+    expect(login.error).toBeNull();
+    const writes: [string, () => PromiseLike<{ error: { code?: string } | null }>][] = [
+      ['insert ตรง', () => old.from('bills').insert({ id: 'old-bill', name: 'x', amount: 1, due_day: 1, start_month: '2026-11' })],
+      ['delete ตรง', () => old.from('entries').delete().eq('id', before.ledger.entries[0]!.id)],
+      ['RPC ค่าตั้งค่า', () => old.rpc('merge_settings', { p_patch: { payDay: 3 } })],
+      ['ยอมรับนโยบาย', () => old.rpc('record_consent', { p_version: PRIVACY_POLICY_VERSION })],
+    ];
+    for (const [label, write] of writes) expect((await write()).error?.code, label).toBe('PT428');
+    // อ่านได้ตามเดิม
+    expect((await old.from('entries').select('id')).error).toBeNull();
+    expect({ ledger: await b.loadLedger(), bills: await b.loadBills(), settings: await b.loadSettings() }).toEqual(before);
+    await wipe(1);
+  });
+
   it('ไฟล์ใหญ่ 1,600 รายการพร้อมค่าตั้งค่า: นำเข้าแบบแบ่งก้อนสำเร็จครบ ค่าตั้งค่าเข้า ไม่มีเซสชันค้าง', async () => {
     await wipe(1);
     const b = await repoFor(1);
@@ -453,7 +475,7 @@ describe('merge_settings: ช่องแข่งเขียน settings (ส�
     await wipe(0);
     const user = live.users[0]!;
     const makeTab = async (): Promise<LedgerRepository> => {
-      const client = createClient(live.url, live.anonKey, liveClientOptions);
+      const client = createClient(live.url, live.anonKey, liveOptionsFor(user.id));
       const { data, error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
       if (error || !data.user) throw new Error('ล็อกอินผู้ใช้ทดสอบไม่สำเร็จ: ' + authErrorText(error));
       return createSupabaseRepository(client, data.user.id);
@@ -481,7 +503,7 @@ describe('merge_settings: ช่องแข่งเขียน settings (ส�
     await wipe(0);
     const user = live.users[0]!;
     const makeTab = async (): Promise<LedgerRepository> => {
-      const client = createClient(live.url, live.anonKey, liveClientOptions);
+      const client = createClient(live.url, live.anonKey, liveOptionsFor(user.id));
       const { data, error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
       if (error || !data.user) throw new Error('ล็อกอินผู้ใช้ทดสอบไม่สำเร็จ: ' + authErrorText(error));
       return createSupabaseRepository(client, data.user.id);

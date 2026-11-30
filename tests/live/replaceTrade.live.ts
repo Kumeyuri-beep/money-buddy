@@ -5,7 +5,7 @@ import type { LedgerRepository } from '../../src/storage/ledgerRepository';
 import { createSupabaseRepository } from '../../src/storage/supabaseRepository';
 import { StorageError } from '../../src/storage/repository';
 import { loadAdmin } from '../../scripts/lib/admin.mjs';
-import { authErrorText, liveClientOptions, wipeUserTables } from './liveHelpers';
+import { authErrorText, liveOptionsFor, wipeUserTables } from './liveHelpers';
 
 /**
  * แก้รายการที่บันทึกแล้ว + ลบสินทรัพย์ ผ่าน repository กับ Supabase จริง (replace_trade / delete_asset) · ข้อมูลสมมติทั้งหมด
@@ -18,7 +18,7 @@ let session: { client: SupabaseClient; id: string } | undefined;
 
 async function signedIn(): Promise<{ client: SupabaseClient; id: string }> {
   if (session) return session;
-  const client = createClient(live.url, live.anonKey, liveClientOptions);
+  const client = createClient(live.url, live.anonKey, liveOptionsFor(A.id));
   const { data, error } = await client.auth.signInWithPassword({ email: A.email, password: A.password });
   if (error || !data.user) throw new Error('ล็อกอินผู้ใช้ทดสอบไม่สำเร็จ: ' + authErrorText(error));
   session = { client, id: data.user.id };
