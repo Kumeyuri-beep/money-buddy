@@ -30,7 +30,7 @@ begin
     insert into auth.users (id, email, encrypted_password, aud, role, instance_id)
     values (u, u::text || '-bcp@users.money-buddy.internal', 'x', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
     insert into public.accounts (user_id, id, type, name, currency) values (u, 'w1', 'asset', 'w1', 'THB'), (u, 'food', 'expense', 'food', 'THB'), (u, 'open', 'equity', 'open', 'THB');
-    insert into public.accounts (user_id, id, type, name, currency, kind) values (u, 'usd', 'asset', 'usd', 'USD', 'investment');
+    insert into public.accounts (user_id, id, type, name, currency, kind) values (u, 'usd', 'asset', 'usd', 'USD', 'investment'), (u, 'usd2', 'asset', 'usd2', 'USD', 'investment');
   end loop;
   perform pg_temp.settle();
 
@@ -40,27 +40,38 @@ begin
   r := pg_temp.fails(pg_temp.entry_sql(ua, 'ok3', array['food:60', 'open:40', 'w1:-100']));
   if r is not null then raise exception 'FAIL: T2b รายการสามบรรทัดต้องผ่าน (%)', r; end if;
 
-  -- T3 รายการผิดทุกแบบ = 23514
-  r := pg_temp.fails(pg_temp.entry_sql(ua, 'bad1', array['food:100', 'w1:-99']));
-  if coalesce(r, 'ผ่าน') not like '23514|%' then raise exception 'FAIL: T3a ผลรวมไม่เป็นศูนย์ต้องถูกปฏิเสธ (%)', r; end if;
-  r := pg_temp.fails(pg_temp.entry_sql(ua, 'bad2', array['food:100']));
-  if coalesce(r, 'ผ่าน') not like '23514|%' then raise exception 'FAIL: T3b บรรทัดเดียวต้องถูกปฏิเสธ (%)', r; end if;
-  r := pg_temp.fails(pg_temp.entry_sql(ua, 'bad3', array[]::text[]));
-  if coalesce(r, 'ผ่าน') not like '23514|%' then raise exception 'FAIL: T3c ไม่มีบรรทัดต้องถูกปฏิเสธ (%)', r; end if;
-  r := pg_temp.fails(pg_temp.entry_sql(ua, 'bad4', array['food:100', 'usd:-100']));
-  if coalesce(r, 'ผ่าน') not like '23514|%' then raise exception 'FAIL: T3d ต่างสกุลเงินหักกันไม่ได้ (%)', r; end if;
-  r := pg_temp.fails(pg_temp.entry_sql(ua, 'bad5', array['food:9007199254740991', 'open:1', 'w1:-9007199254740991', 'w1:-1']));
-  if coalesce(r, 'ผ่าน') not like '23514|%' then raise exception 'FAIL: T3e ยอดเกินช่วงปลอดภัยต้องถูกปฏิเสธ (%)', r; end if;
-  r := pg_temp.fails(format('update public.lines set amount = 101 where user_id = %L and entry_id = ''ok2'' and idx = 1', ua));
-  if coalesce(r, 'ผ่าน') not like '23514|%' then raise exception 'FAIL: T3f แก้บรรทัดจนไม่สมดุลต้องถูกปฏิเสธ (%)', r; end if;
-  r := pg_temp.fails(format('delete from public.lines where user_id = %L and entry_id = ''ok3'' and idx = 2', ua));
-  if coalesce(r, 'ผ่าน') not like '23514|%' then raise exception 'FAIL: T3g ลบบรรทัดจนไม่สมดุลต้องถูกปฏิเสธ (%)', r; end if;
+  r := pg_temp.fails(pg_temp.entry_sql(ua, 'ok4', array['food:100', 'w1:-100', 'usd:7', 'usd2:-7']));
+  if r is not null then raise exception 'FAIL: T2c สองสกุลที่สมดุลแยกกันต้องผ่าน (%)', r; end if;
 
-  -- T4 ตรวจแยกต่อผู้ใช้: รายการรหัสเดียวกันของอีกคนไม่ช่วยให้สมดุล
-  r := pg_temp.fails(pg_temp.entry_sql(ub, 'same', array['food:-100', 'w1:100']));
-  if r is not null then raise exception 'FAIL: T4a เตรียมรายการของ B ไม่สำเร็จ (%)', r; end if;
-  r := pg_temp.fails(pg_temp.entry_sql(ua, 'same', array['food:50', 'open:50']));
-  if coalesce(r, 'ผ่าน') not like '23514|%' then raise exception 'FAIL: T4b บรรทัดของผู้ใช้อื่นต้องไม่ถูกนำมารวม (%)', r; end if;
+  -- T3 รายการผิดทุกแบบ = 23514 จากตัวตรวจสมดุล (ข้อความขึ้นต้น Entry ไม่ใช่ check constraint ของตาราง)
+  r := pg_temp.fails(pg_temp.entry_sql(ua, 'bad1', array['food:100', 'w1:-99']));
+  if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T3a ผลรวมไม่เป็นศูนย์ต้องถูกปฏิเสธ (%)', r; end if;
+  r := pg_temp.fails(pg_temp.entry_sql(ua, 'bad2', array['food:100']));
+  if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T3b บรรทัดเดียวต้องถูกปฏิเสธ (%)', r; end if;
+  r := pg_temp.fails(pg_temp.entry_sql(ua, 'bad3', array[]::text[]));
+  if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T3c ไม่มีบรรทัดต้องถูกปฏิเสธ (%)', r; end if;
+  r := pg_temp.fails(pg_temp.entry_sql(ua, 'bad4', array['food:100', 'usd:-100']));
+  if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T3d ต่างสกุลเงินหักกันไม่ได้ (%)', r; end if;
+  r := pg_temp.fails(pg_temp.entry_sql(ua, 'bad5', array['food:9007199254740991', 'open:1', 'w1:-9007199254740991', 'w1:-1']));
+  if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T3e ยอดเกินช่วงปลอดภัยต้องถูกปฏิเสธ (%)', r; end if;
+  r := pg_temp.fails(format('update public.lines set amount = 101 where user_id = %L and entry_id = ''ok2'' and idx = 1', ua));
+  if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T3f แก้บรรทัดจนไม่สมดุลต้องถูกปฏิเสธ (%)', r; end if;
+  r := pg_temp.fails(format('delete from public.lines where user_id = %L and entry_id = ''ok3'' and idx = 2', ua));
+  if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T3g ลบบรรทัดจนไม่สมดุลต้องถูกปฏิเสธ (%)', r; end if;
+  r := pg_temp.fails(pg_temp.entry_sql(ua, 'bad6', array['food:100', 'w1:-100', 'usd:7', 'usd2:-6']));
+  if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T3h อีกสกุลผิดหนึ่งหน่วยต้องถูกปฏิเสธ (%)', r; end if;
+  -- ย้ายบรรทัดข้ามรายการ: ต้องตรวจทั้งสองรายการ
+  r := pg_temp.fails(format('update public.lines set entry_id = ''ok2'', idx = 9 where user_id = %L and entry_id = ''ok3'' and idx = 2', ua));
+  if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T3i ย้ายบรรทัดจนไม่สมดุลต้องถูกปฏิเสธ (%)', r; end if;
+  -- ลบทั้งรายการ (บรรทัดตามไป) ต้องผ่าน
+  r := pg_temp.fails(format('delete from public.entries where user_id = %L and id = ''ok4''', ua));
+  if r is not null then raise exception 'FAIL: T3j ลบทั้งรายการต้องผ่าน (%)', r; end if;
+
+  -- T4 ตรวจแยกต่อผู้ใช้และต่อรายการ: สองรายการที่ "รวมกันได้ศูนย์พอดี" ต้องยังถูกปฏิเสธ (ตัวตรวจที่ลืมกรอง user_id หรือ entry_id จะปล่อยผ่าน)
+  r := pg_temp.fails(pg_temp.entry_sql(ua, 'same', array['food:50', 'open:50']) || pg_temp.entry_sql(ub, 'same', array['food:-50', 'w1:-50']));
+  if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T4a บรรทัดของผู้ใช้อื่นต้องไม่ถูกนำมารวม (%)', r; end if;
+  r := pg_temp.fails(pg_temp.entry_sql(ua, 'p1', array['food:100', 'w1:-99']) || pg_temp.entry_sql(ua, 'p2', array['food:99', 'w1:-100']));
+  if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T4b บรรทัดของรายการอื่นต้องไม่ถูกนำมารวม (%)', r; end if;
 
   -- T5 ข้อมูลหลายบรรทัดของผู้ใช้เดียว: สมดุลทั้งชุดผ่าน · ผิดรายการเดียวท่ามกลางชุดใหญ่ยังถูกจับ
   insert into public.entries (user_id, id, date, memo, source) select ua, 'm' || i, date '2026-11-02', '', 'manual' from generate_series(1, 100) i;
@@ -69,7 +80,7 @@ begin
   r := pg_temp.fails('select 1');
   if r is not null then raise exception 'FAIL: T5a ชุดใหญ่ที่สมดุลต้องผ่าน (%)', r; end if;
   r := pg_temp.fails(format('update public.lines set amount = 2 where user_id = %L and entry_id = ''m50'' and idx = 1', ua));
-  if coalesce(r, 'ผ่าน') not like '23514|%' then raise exception 'FAIL: T5b รายการผิดในชุดใหญ่ต้องถูกจับ (%)', r; end if;
+  if coalesce(r, 'ผ่าน') not like '23514|Entry %' then raise exception 'FAIL: T5b รายการผิดในชุดใหญ่ต้องถูกจับ (%)', r; end if;
 
   raise exception 'TESTS_PASSED (rollback แล้ว ไม่มีข้อมูลทดสอบเหลือ)';
 end
