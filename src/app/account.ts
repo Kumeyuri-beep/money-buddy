@@ -7,13 +7,14 @@ import type { AuthResult } from './auth';
  */
 export interface RpcApi {
   /** expectedUser = ผู้ใช้ของหน้าจอ ส่งให้ฐานข้อมูลตรวจกับเซสชันในธุรกรรมเดียวกับการเขียน */
-  rpc(name: string, args?: Record<string, unknown>, expectedUser?: string): PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>;
+  rpc(name: string, args: Record<string, unknown>, expectedUser: string): PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>;
 }
 
 const PARTIAL_DELETE = 'ข้อมูลบางส่วนถูกลบไปแล้ว และบัญชีอาจถูกลบเรียบร้อยแล้ว ลองเข้าสู่ระบบใหม่เพื่อตรวจ ถ้ายังเข้าได้ให้กดลบบัญชีอีกครั้ง';
 const CHANGED_NOT_DELETED = 'บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงยังไม่ได้ลบอะไร โหลดหน้าใหม่';
 const CHANGED_PARTIAL = 'บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงหยุดลบ ข้อมูลบางส่วนอาจถูกลบไปแล้ว เข้าสู่ระบบบัญชีเดิมแล้วกดลบบัญชีอีกครั้ง';
 const CONSENT_CHANGED = 'บัญชีที่เข้าสู่ระบบเปลี่ยนไป ยังไม่ได้บันทึกการยอมรับ โหลดหน้าใหม่';
+const RELOAD = 'หน้าเว็บนี้ต้องโหลดใหม่ก่อน คำสั่งนี้ยังไม่ได้ทำ โหลดหน้าใหม่แล้วลองอีกครั้ง';
 const NETWORK = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่';
 const UNKNOWN = 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
 const RATE_LIMITED = 'ลองรหัสผ่านผิดหลายครั้งเกินไป ลองใหม่ภายหลัง';
@@ -27,6 +28,7 @@ export async function recordConsent(api: RpcApi, userId: string): Promise<AuthRe
     const { error } = await api.rpc('record_consent', { p_version: PRIVACY_POLICY_VERSION }, userId);
     if (!error) return { ok: true };
     if (error.code === 'PT412') return { ok: false, message: CONSENT_CHANGED };
+    if (error.code === 'PT428') return { ok: false, message: RELOAD };
     return { ok: false, message: /fetch|network/i.test(String(error.message ?? '')) ? NETWORK : UNKNOWN };
   } catch {
     return { ok: false, message: NETWORK };
@@ -48,6 +50,7 @@ export async function deleteMyAccount(api: RpcApi, userId: string, password: str
       const { data, error } = await api.rpc('delete_my_account_step_as', { p_expected_user: userId, p_password: password }, userId);
       if (error) {
         if (error.code === 'PT412') return { ok: false, message: i === 0 ? CHANGED_NOT_DELETED : CHANGED_PARTIAL };
+        if (error.code === 'PT428') return { ok: false, message: RELOAD };
         if (error.code === '53400') return { ok: false, message: RATE_LIMITED };
         if (error.code === '55000') return { ok: false, message: COOLDOWN_MESSAGE };
         // หลังลบไปแล้วบางชุด (i > 0) แล้วถูกปฏิเสธเพราะ session/บัญชีใช้ไม่ได้ (42501): บัญชีอาจถูกลบไปแล้วแต่คำตอบสุดท้ายหายระหว่างทาง ไม่นับว่าสำเร็จ แต่บอกให้ตรวจ

@@ -4,14 +4,9 @@ import type { RpcApi } from '../app/account';
 /** หัวคำขอที่ trigger ของฐานข้อมูลเทียบกับ auth.uid() (migration 20261129000100) · ไม่ตรง = PT412 ไม่เขียน */
 export const EXPECTED_USER_HEADER = 'x-expected-user';
 
-/** คำสั่งบัญชีที่ไม่ผ่าน repository (ยอมรับนโยบาย ลบบัญชี): แนบผู้ใช้ของหน้าจอเมื่อผู้เรียกส่งมา */
+/** คำสั่งบัญชีที่ไม่ผ่าน repository (ยอมรับนโยบาย ลบบัญชี): แนบผู้ใช้ของหน้าจอเสมอ */
 export function accountRpc(client: SupabaseClient): RpcApi {
-  return {
-    rpc: (name, args, expectedUser) => {
-      const request = client.rpc(name, args);
-      return expectedUser === undefined ? request : request.setHeader(EXPECTED_USER_HEADER, expectedUser);
-    },
-  };
+  return { rpc: (name, args, expectedUser) => client.rpc(name, args).setHeader(EXPECTED_USER_HEADER, expectedUser) };
 }
 
 /**

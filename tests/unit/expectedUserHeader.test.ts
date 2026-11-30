@@ -89,11 +89,10 @@ describe('หัวคำขอ x-expected-user', () => {
 });
 
 describe('คำสั่งบัญชีที่ไม่ผ่าน repository (ยอมรับนโยบาย ลบบัญชี)', () => {
-  it('accountRpc แนบผู้ใช้ที่ส่งมา · ไม่ส่ง = ไม่แนบ', async () => {
+  it('accountRpc แนบผู้ใช้ที่ส่งมา', async () => {
     const { client, sent } = setup();
     await accountRpc(client).rpc('record_consent', { p_version: 'v' }, ME);
-    await accountRpc(client).rpc('record_consent', { p_version: 'v' });
-    expect(sent.map((s) => [s.path, s.expected])).toEqual([['rpc/record_consent', ME], ['rpc/record_consent', null]]);
+    expect(sent.map((s) => [s.path, s.expected])).toEqual([['rpc/record_consent', ME]]);
   });
 });
 

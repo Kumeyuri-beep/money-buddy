@@ -57,6 +57,13 @@ describe('ยอมรับนโยบาย (record_consent)', () => {
     const r = await recordConsent(api({ error: { message: 'x', code: 'PT412' } }).impl, 'u');
     expect(r).toEqual({ ok: false, message: 'บัญชีที่เข้าสู่ระบบเปลี่ยนไป ยังไม่ได้บันทึกการยอมรับ โหลดหน้าใหม่' });
   });
+  it('หน้าเว็บต้องโหลดใหม่ (PT428) = บอกให้โหลดใหม่ ทั้งยอมรับนโยบายและลบบัญชี', async () => {
+    const stale = api({ error: { message: 'x', code: 'PT428' } }).impl;
+    for (const r of [await recordConsent(stale, 'u'), await deleteMyAccount(stale, 'u', 'pw')]) {
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.message).toBe('หน้าเว็บนี้ต้องโหลดใหม่ก่อน คำสั่งนี้ยังไม่ได้ทำ โหลดหน้าใหม่แล้วลองอีกครั้ง');
+    }
+  });
   it('ไม่มีรหัสผู้ใช้ = ไม่ยิงเซิร์ฟเวอร์', async () => {
     const { impl, calls } = api({});
     expect((await recordConsent(impl, '')).ok).toBe(false);
