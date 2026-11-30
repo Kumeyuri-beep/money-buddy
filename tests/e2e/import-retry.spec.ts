@@ -268,7 +268,8 @@ for (const width of [360, 390, 1280, 1440]) test.describe('ลองนำเข
     await startImport(page, 'importRetry=fail,fail&accountAfter=1');
     await page.getByRole('button', { name: RETRY }).click();
     await expect(page.getByRole('alert')).toContainText('บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงยืนยันผลของการลองครั้งนี้ไม่ได้');
-    await expect(page.getByRole('alert')).toContainText('กลับเข้าบัญชีที่ใช้นำเข้า');
+    await expect(page.getByRole('alert')).toContainText('กลับเข้าบัญชีที่ใช้นำเข้าก่อนกดลองใหม่ (อย่าโหลดหน้านี้ใหม่) ถ้าปุ่มหายไป ดูข้อมูลในบัญชีนั้นก่อนทำอย่างอื่น');
+    await expect(page.getByRole('alert')).toContainText('ข้อมูลลงทุนอาจยังไม่เข้า');
     await expect(page.getByRole('alert')).not.toContainText('การเชื่อมต่อมีปัญหา');
     await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
   });
@@ -278,14 +279,19 @@ for (const width of [360, 390, 1280, 1440]) test.describe('ลองนำเข
     await expect(page.getByRole('alert')).toContainText('ยังยืนยันไม่ได้ว่านำเข้าครบหรือไม่ เพราะบัญชีที่เข้าสู่ระบบเปลี่ยนไป');
     await expect(page.getByRole('alert')).not.toContainText('สมุดบัญชีนำเข้าแล้ว');
     await expect(page.getByRole('button', { name: RETRY })).toHaveCount(0);
+    await expect(page.getByRole('alert')).toContainText('ข้อมูลลงทุนในไฟล์ยังไม่ได้นำเข้า');
+    await expect(page.getByRole('alert')).toContainText('ถ้ายังไม่มีข้อมูล หรือแอปขอให้ล้างส่วนที่ค้าง');
     await expect(page.getByRole('button', { name: 'โหลดหน้าใหม่' })).toBeVisible();
+    await expect(page.getByRole('note', { name: 'ถ้าปุ่มลองใหม่หาย' })).toHaveCount(0);
   });
 
   test('ยืนยันผลนำเข้าไม่ได้ ยอดตรง แต่บัญชีเปลี่ยนตอนอ่านข้อมูลลงทุน: บอกว่าบัญชีเปลี่ยน ปุ่มลองใหม่ยังอยู่', async ({ page }) => {
     await startImport(page, 'importRetry=unconfirmed&accountAfter=1');
     await expect(page.getByRole('alert')).toContainText('ยอดสมุดบัญชีตรงกับไฟล์ แต่บัญชีที่เข้าสู่ระบบเปลี่ยนไป');
     await expect(page.getByRole('alert')).toContainText('กลับเข้าบัญชีที่ใช้นำเข้า');
+    await expect(page.getByRole('alert')).toContainText('ข้อมูลลงทุนยังไม่ได้นำเข้า');
     await expect(page.getByRole('alert')).not.toContainText('อ่านข้อมูลลงทุนไม่ได้');
+    await expect(page.getByRole('note', { name: 'ถ้าปุ่มลองใหม่หาย' })).toContainText('เข้าสู่ระบบด้วยบัญชีที่ใช้นำเข้า แล้วเปิด');
     await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
   });
 

@@ -26,7 +26,7 @@ const friendly = (e: unknown): string => (e instanceof StorageError ? e.message 
 
 const RETRY_CANCEL_NOTE = 'สมุดบัญชีนำเข้าแล้วและจะไม่ถูกแตะ กดยกเลิก จะยังไม่ทำอะไรต่อ';
 const LEDGER_SAVED = 'สมุดบัญชีนำเข้าแล้ว';
-const BACK_TO_ACCOUNT = 'กลับเข้าบัญชีที่ใช้นำเข้าก่อนกดลองใหม่';
+const BACK_TO_ACCOUNT = 'กลับเข้าบัญชีที่ใช้นำเข้าก่อนกดลองใหม่ (อย่าโหลดหน้านี้ใหม่) ถ้าปุ่มหายไป ดูข้อมูลในบัญชีนั้นก่อนทำอย่างอื่น';
 
 /** ไฟล์ไม่มีข้อมูลลงทุน = ขั้นที่ค้างมีแค่การลบหมวดเดิม ข้อความต้องไม่พูดเรื่องนำเข้าข้อมูลลงทุน */
 const onlyDeletes = (read: ReadyFile): boolean => isEmptyInvestments(read.data.investments);
@@ -118,7 +118,7 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
       } catch (checkError) {
         const message =
           checkError instanceof AccountChangedError
-            ? `${LEDGER_SAVED} · บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงยืนยันผลของการลองครั้งนี้ไม่ได้ ${BACK_TO_ACCOUNT}`
+            ? `${LEDGER_SAVED} · บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงยืนยันผลของการลองครั้งนี้ไม่ได้ ${onlyDeletes(read) ? 'หมวดเดิมอาจยังไม่ได้ลบ' : 'ข้อมูลลงทุนอาจยังไม่เข้า'} · ${BACK_TO_ACCOUNT}`
             : `${LEDGER_SAVED} · ยืนยันผลของการลองครั้งนี้ไม่ได้ (การเชื่อมต่อมีปัญหา)`;
         setStep({ name: 'error', message, retry: read });
       }
@@ -167,9 +167,12 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
       report = await verifyOnline(read.data, repo);
     } catch (e) {
       // บัญชีเปลี่ยน: ยังไม่รู้ว่าเข้าครบไหม ห้ามอ้างว่านำเข้าแล้ว และตรวจต่อในหน้านี้จะอ่านของบัญชีอื่น
-      if (e instanceof AccountChangedError)
-        setStep({ name: 'error', message: 'ยังยืนยันไม่ได้ว่านำเข้าครบหรือไม่ เพราะบัญชีที่เข้าสู่ระบบเปลี่ยนไป โหลดหน้าใหม่ เข้าสู่ระบบด้วยบัญชีที่ใช้นำเข้า แล้วเทียบยอดในหน้า "ภาพรวม"', stopped: true });
-      else setStep({ name: 'error', message: original });
+      if (e instanceof AccountChangedError) {
+        // ขั้นข้อมูลลงทุนยังไม่ถูกเรียกในทางนี้แน่นอน
+        const invest = onlyDeletes(read) ? '' : ' · ข้อมูลลงทุนในไฟล์ยังไม่ได้นำเข้า เก็บไฟล์สำรองไว้และแจ้งผู้ดูแลระบบ';
+        const message = `ยังยืนยันไม่ได้ว่านำเข้าครบหรือไม่ เพราะบัญชีที่เข้าสู่ระบบเปลี่ยนไป โหลดหน้าใหม่ เข้าสู่ระบบด้วยบัญชีที่ใช้นำเข้า (ออกจากระบบก่อนถ้าเป็นบัญชีอื่น) ถ้าเห็นข้อมูลแล้ว เทียบยอดในหน้า "ภาพรวม" ถ้ายังไม่มีข้อมูล หรือแอปขอให้ล้างส่วนที่ค้าง ทำตามแล้วนำเข้าไฟล์เดิมอีกครั้ง${invest}`;
+        setStep({ name: 'error', message, stopped: true });
+      } else setStep({ name: 'error', message: original });
       return;
     }
     // จำนวนฝั่งออนไลน์จริง (ไม่ใช่ของไฟล์)
@@ -191,7 +194,7 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
       // ปุ่มลองใหม่ตรวจสถานะก่อนทำอะไรเสมอ จึงเปิดให้ได้
       const why =
         e instanceof AccountChangedError
-          ? `แต่บัญชีที่เข้าสู่ระบบเปลี่ยนไป ${onlyDeletes(read) ? 'หมวดเดิมอาจยังไม่ได้ลบ' : 'ข้อมูลลงทุนอาจยังไม่เข้า'} ${BACK_TO_ACCOUNT}`
+          ? `แต่บัญชีที่เข้าสู่ระบบเปลี่ยนไป ${onlyDeletes(read) ? 'หมวดเดิมยังไม่ได้ลบ' : 'ข้อมูลลงทุนยังไม่ได้นำเข้า'} · ${BACK_TO_ACCOUNT}`
           : `แต่อ่านข้อมูลลงทุนไม่ได้ (${friendly(e)})`;
       setStep({ name: 'error', message: `${LEDGER_SAVED} · ตรวจแล้ว ยอดสมุดบัญชีตรงกับไฟล์ ${why}`, retry: read });
     }
@@ -425,7 +428,7 @@ function RetryGoneHelp({ read, verifyOnly }: { read: ReadyFile; verifyOnly: bool
   if (onlyDeletes(read)) {
     return (
       <p>
-        {safe} ไฟล์นี้ไม่มีข้อมูลลงทุน จึงไม่มีอะไรขาด เทียบยอดในหน้า "ภาพรวม" กับที่คุณเคยเห็น ถ้าหมวดเก่าในพอร์ตยังอยู่ ไม่กระทบยอดเงิน ลบได้ที่ พอร์ตการลงทุน &gt; Portfolio &gt; Categories &gt; Change แล้วกด Delete และ Save
+        {safe} ไฟล์นี้ไม่มีข้อมูลลงทุน จึงไม่มีอะไรขาด เข้าสู่ระบบด้วยบัญชีที่ใช้นำเข้า แล้วเทียบยอดในหน้า "ภาพรวม" กับที่คุณเคยเห็น ถ้าหมวดเก่าในพอร์ตยังอยู่ ไม่กระทบยอดเงิน ลบได้ที่ พอร์ตการลงทุน &gt; Portfolio &gt; Categories &gt; Change แล้วกด Delete และ Save
       </p>
     );
   }
@@ -437,7 +440,7 @@ function RetryGoneHelp({ read, verifyOnly }: { read: ReadyFile; verifyOnly: bool
     <>
       <p>{safe}</p>
       <ol className="migrate-list">
-        <li>เปิด "พอร์ตการลงทุน" &gt; Portfolio &gt; Holdings ตรวจว่าสินทรัพย์จากไฟล์เข้าแล้วหรือยัง ถ้าเข้าแล้ว เทียบยอดในหน้า "ภาพรวม" กับที่คุณเคยเห็น ไม่ต้องนำเข้าใหม่</li>
+        <li>เข้าสู่ระบบด้วยบัญชีที่ใช้นำเข้า แล้วเปิด "พอร์ตการลงทุน" &gt; Portfolio &gt; Holdings ตรวจว่าสินทรัพย์จากไฟล์เข้าแล้วหรือยัง ถ้าเข้าแล้ว เทียบยอดในหน้า "ภาพรวม" กับที่คุณเคยเห็น ไม่ต้องนำเข้าใหม่</li>
         <li>ถ้ายังไม่เข้าและไม่แน่ใจ แจ้งผู้ดูแลระบบก่อน</li>
         <li>
           ถ้าจะทำเอง: ตรวจก่อนว่าเข้าสู่ระบบด้วยบัญชีที่ใช้นำเข้า การล้างย้อนกลับไม่ได้ และรายการที่เพิ่มหลังนำเข้าจะหายด้วย ใช้ไฟล์สำรองเดิม (ไฟล์ที่ดาวน์โหลดใหม่ตอนนี้ไม่มีข้อมูลลงทุนที่ขาด) เปิดหน้าโปรไฟล์ (บนคอม: ไอคอน "บัญชีของฉัน" ล่างเมนูซ้าย &gt; "โปรไฟล์และตั้งค่า") กด "ล้างข้อมูลและเริ่มใหม่" แล้วนำเข้าไฟล์เดิมอีกครั้ง
