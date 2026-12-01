@@ -67,7 +67,7 @@ begin
   -- ข้อมูลตั้งต้นของทั้งสองคน (ไม่มีหัวคำขอ = เว็บรุ่นเก่าใช้ได้เหมือนเดิม)
   foreach t in array array[ua::text, ub::text] loop
     perform pg_temp.login(t::uuid);
-    perform public.setup_ledger(acc, ent);
+    perform private.setup_ledger(acc, ent);
     perform pg_temp.settle();
     perform pg_temp.logout();
   end loop;
