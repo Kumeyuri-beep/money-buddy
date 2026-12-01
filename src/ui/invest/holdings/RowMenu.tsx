@@ -92,6 +92,7 @@ export function RowMenu({ label, onPick, deleteAsset }: { label: string; onPick:
               title={it.hint}
               onClick={() => {
                 setOpen(null);
+                btn.current?.focus({ preventScroll: true }); // รายการในเมนูกำลังจะหาย: ให้ฟอร์มที่เปิดต่อรู้ว่าต้องคืนโฟกัสที่ไหน
                 onPick(it.id, btn.current as HTMLElement);
               }}
             >
