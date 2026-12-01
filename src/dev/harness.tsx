@@ -284,8 +284,17 @@ function makeCashDemoRepository(negative: boolean) {
   const base = localLedgerRepository();
   const demo = demoCashLedger(negative);
   const entries = [...demo.entries];
+  // ?priceSave=ok|fail|ratefail จำลองการบันทึกราคา/อัตรา (หน่วง 300ms · ok หน่วง 1000ms ให้ตรวจสถานะกำลังบันทึกได้) · ไม่ส่ง = พฤติกรรมเดิมของที่เก็บในเครื่อง
+  const priceSave = new URLSearchParams(window.location.search).get('priceSave');
+  const priceStep = async (step: 'price' | 'rate') => {
+    const w = window as unknown as { __priceCalls?: string[] };
+    (w.__priceCalls ??= []).push(step);
+    await new Promise((resolve) => window.setTimeout(resolve, priceSave === 'ok' ? 1000 : 300));
+    if ((priceSave === 'fail' && step === 'price') || (priceSave === 'ratefail' && step === 'rate')) throw new TypeError('Failed to fetch');
+  };
   return {
     ...base,
+    ...(priceSave ? { savePrice: () => priceStep('price'), saveFxRate: () => priceStep('rate') } : {}),
     loadLedger: async () => {
       const l = await base.loadLedger();
       return { accounts: [...l.accounts, ...demo.accounts], entries: [...l.entries, ...entries] };

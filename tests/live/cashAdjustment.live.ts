@@ -6,7 +6,7 @@ import { runIntegrityCheck } from '../../src/domain/ledger/integrity';
 import type { LedgerRepository } from '../../src/storage/ledgerRepository';
 import { createSupabaseRepository } from '../../src/storage/supabaseRepository';
 import { loadAdmin } from '../../scripts/lib/admin.mjs';
-import { authErrorText, liveClientOptions, wipeUserTables } from './liveHelpers';
+import { asWebClient, authErrorText, liveOptionsFor, wipeUserTables } from './liveHelpers';
 
 /**
  * ปรับยอดเงินสดของพอร์ต (Invest v2 หน้า Cash): repository → RPC record_cash_adjustment ผ่าน Supabase จริง
@@ -22,7 +22,7 @@ async function signedIn(index: number): Promise<{ client: SupabaseClient; id: st
   const user = live.users[index]!;
   const cached = sessions.get(user.email);
   if (cached) return cached;
-  const client = createClient(live.url, live.anonKey, liveClientOptions);
+  const client = createClient(live.url, live.anonKey, liveOptionsFor(user.id));
   const { data, error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
   if (error || !data.user) throw new Error('ล็อกอินผู้ใช้ทดสอบไม่สำเร็จ: ' + authErrorText(error));
   const session = { client, id: data.user.id };
@@ -37,7 +37,7 @@ async function wipe(index: number): Promise<void> {
 }
 async function repoFor(index: number): Promise<LedgerRepository> {
   const { client, id } = await signedIn(index);
-  return createSupabaseRepository(client, id, { getPasswordForReset: async () => live.users[index]!.password });
+  return createSupabaseRepository(asWebClient(client), id, { getPasswordForReset: async () => live.users[index]!.password });
 }
 
 describe('ปรับยอดเงินสดของพอร์ตผ่าน Supabase จริง', () => {

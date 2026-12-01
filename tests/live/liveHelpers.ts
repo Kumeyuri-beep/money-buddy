@@ -47,6 +47,11 @@ export const liveClientOptions = {
   global: { fetch: resilientFetch },
 } as const;
 
+/** client ของผู้ใช้ทดสอบที่ล็อกอิน: ส่งข้อมูลบัญชีของตัวเองทุกคำขอ (ฐานข้อมูลบังคับ migration 20261210000100) · RLS ยังถูกทดสอบจริง */
+export function liveOptionsFor(userId: string) {
+  return { ...liveClientOptions, global: { ...liveClientOptions.global, headers: { 'x-expected-user': userId } } };
+}
+
 /**
  * ล้างข้อมูลของผู้ใช้ทดสอบด้วยสิทธิ์ผู้ดูแล: ลองใหม่เมื่อล้ม (การลบซ้ำปลอดภัย) และรายงานสาเหตุจริงของตารางที่ล้ม
  * ผู้เรียกต้องตรวจก่อนว่าเป็นผู้ใช้ทดสอบ livetest- เท่านั้น
@@ -67,4 +72,23 @@ export async function wipeUserTables(admin: SupabaseClient, userId: string, tabl
     }
     if (!done) throw new Error(`ล้างข้อมูลผู้ใช้ทดสอบไม่สำเร็จที่ตาราง ${table} (ลองแล้ว 4 ครั้ง): ${lastMessage}`);
   }
+}
+
+/**
+ * client สำหรับ "ทางของเว็บ" (createSupabaseRepository, accountRpc): ถอดหัวคำขอตั้งต้นออก
+ * โค้ดเว็บต้องใส่เอง ถ้าลืม ฐานข้อมูลตอบ PT428 และเทสต์ล้ม
+ */
+export function asWebClient(client: SupabaseClient): SupabaseClient {
+  const strip = <T>(builder: T): T => {
+    (builder as unknown as { headers: Headers }).headers.delete('x-expected-user');
+    return builder;
+  };
+  return new Proxy(client, {
+    get(target, key) {
+      if (key === 'from') return (table: string) => strip(target.from(table));
+      if (key === 'rpc') return (name: string, args?: Record<string, unknown>) => strip(target.rpc(name, args));
+      const value = Reflect.get(target, key) as unknown;
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
 }

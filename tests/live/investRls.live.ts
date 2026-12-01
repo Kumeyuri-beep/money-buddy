@@ -11,7 +11,7 @@ import { StorageError } from '../../src/storage/repository';
 import { createSupabaseRepository } from '../../src/storage/supabaseRepository';
 import { InvestmentImportError, type LedgerRepository } from '../../src/storage/ledgerRepository';
 import { loadAdmin } from '../../scripts/lib/admin.mjs';
-import { authErrorText, liveClientOptions, wipeUserTables } from './liveHelpers';
+import { asWebClient, authErrorText, liveClientOptions, liveOptionsFor, wipeUserTables } from './liveHelpers';
 
 /**
  * พอร์ตลงทุน P3: ยืนยันกับ Supabase จริงว่าตาราง assets / trades / asset_prices แยกข้อมูลต่อผู้ใช้ (RLS)
@@ -29,7 +29,7 @@ async function signedIn(index: number): Promise<{ client: SupabaseClient; id: st
   const user = live.users[index]!;
   const cached = sessions.get(user.email);
   if (cached) return cached;
-  const client = createClient(live.url, live.anonKey, liveClientOptions);
+  const client = createClient(live.url, live.anonKey, liveOptionsFor(user.id));
   const { data, error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
   if (error || !data.user) throw new Error('ล็อกอินผู้ใช้ทดสอบไม่สำเร็จ: ' + authErrorText(error));
   const session = { client, id: data.user.id };
@@ -61,7 +61,7 @@ async function wipe(index: number): Promise<void> {
 
 async function repoFor(index: number): Promise<LedgerRepository> {
   const { client, id } = await signedIn(index);
-  return createSupabaseRepository(client, id, { getPasswordForReset: async () => live.users[index]!.password });
+  return createSupabaseRepository(asWebClient(client), id, { getPasswordForReset: async () => live.users[index]!.password });
 }
 
 /** บันทึกรายการลงทุนผ่าน record_trade ด้วยกระเป๋าเงินสดแรกของผู้ใช้ (ไม่มีกระเป๋า = ให้ repository แจ้งว่าไม่พบสินทรัพย์/กระเป๋า) */
@@ -359,10 +359,10 @@ describe('พอร์ตลงทุน: แยกข้อมูลต่อ�
     expect(parseBackup(JSON.stringify(broken), '2026-11-12').ok).toBe(false);
     // ส่งตรงเข้า RPC (ข้ามตัวตรวจฝั่งเว็บ): ฐานข้อมูลต้องปฏิเสธทั้งก้อน
     await wipe(1);
-    const { client } = await signedIn(1);
-    const begin = await client.rpc('import_ledger', { p_data: { accounts: snapshot.accounts, entries: snapshot.entries } });
+    const { client, id } = await signedIn(1);
+    const begin = await client.rpc('import_ledger_as', { p_expected_user: id, p_data: { accounts: snapshot.accounts, entries: snapshot.entries } });
     expect(begin.error).toBeNull();
-    const bad = await client.rpc('import_ledger_investments', { p_data: broken.investments });
+    const bad = await client.rpc('import_ledger_investments_as', { p_expected_user: id, p_data: broken.investments });
     expect(bad.error).not.toBeNull();
     const inv = await b.loadInvestments();
     expect(inv).toEqual({ assets: [], trades: [], prices: [] });
