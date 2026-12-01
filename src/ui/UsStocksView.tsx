@@ -776,7 +776,8 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
               <button type="button" className="btn btn-ghost btn-small" onClick={close}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
+              {/* aria-disabled ไม่ใช่ disabled: โฟกัสคีย์บอร์ดต้องอยู่ในฟอร์มระหว่างและหลังบันทึกล้ม (Esc ใช้ได้) · กดซ้ำถูกกันใน submitPrice */}
+              <button type="submit" className="btn btn-primary btn-small" aria-disabled={busy || undefined}>
                 {busy ? 'Saving…' : 'Save'}
               </button>
             </div>
