@@ -9,7 +9,7 @@ import { AccountChangedError, type LedgerRepository } from '../../src/storage/le
 import { deleteMyAccount } from '../../src/app/account';
 import { describeRepositoryContract } from '../unit/repositoryContract';
 import { loadAdmin } from '../../scripts/lib/admin.mjs';
-import { authErrorText, liveClientOptions, wipeUserTables } from './liveHelpers';
+import { asWebClient, authErrorText, liveClientOptions, liveOptionsFor, wipeUserTables } from './liveHelpers';
 
 /**
  * M2-C2/M2-F: เทสต์สัญญาชุดเดียวกับ Dexie รันกับ Supabase จริง + เทสต์แยกข้อมูลระหว่างผู้ใช้ 2 คน (RLS)
@@ -22,7 +22,7 @@ async function signedIn(index: number): Promise<{ client: SupabaseClient; id: st
   const user = live.users[index]!;
   const cached = sessions.get(user.email);
   if (cached) return cached;
-  const client = createClient(live.url, live.anonKey, liveClientOptions);
+  const client = createClient(live.url, live.anonKey, liveOptionsFor(user.id));
   const { data, error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
   if (error || !data.user) throw new Error('ล็อกอินผู้ใช้ทดสอบไม่สำเร็จ: ' + authErrorText(error));
   const session = { client, id: data.user.id };
@@ -40,7 +40,7 @@ async function wipe(index: number): Promise<void> {
 
 async function repoFor(index: number): Promise<LedgerRepository> {
   const { client, id } = await signedIn(index);
-  return createSupabaseRepository(client, id, { getPasswordForReset: async () => live.users[index]!.password });
+  return createSupabaseRepository(asWebClient(client), id, { getPasswordForReset: async () => live.users[index]!.password });
 }
 
 // ผู้ใช้ A: ทุกเทสต์เริ่มจากสมุดว่าง
@@ -74,7 +74,7 @@ describe('PDPA (M2-E): ยอมรับนโยบาย · ลบบัญ�
 
   it('ลบบัญชี: รหัสผิดไม่ลบ · รหัสถูกลบข้อมูลทุกตารางหมด เข้าสู่ระบบอีกไม่ได้ · ของผู้ใช้อื่นไม่ถูกแตะ', async () => {
     const { client, id } = await signedIn(2);
-    const repo = createSupabaseRepository(client, id);
+    const repo = createSupabaseRepository(asWebClient(client), id);
     await repo.saveInitialLedger(buildInitialLedger([{ name: 'ของ C', opening: '10' }], '2026-11-01'));
     await repo.addBill({ id: 'bill-c', name: 'บิล C', amount: 1, dueDay: 1 }, '2026-11-04');
     await repo.saveSettings({ payDay: 5 });
@@ -89,17 +89,17 @@ describe('PDPA (M2-E): ยอมรับนโยบาย · ลบบัญ�
     }
     const aBefore = (await (await repoFor(0)).loadLedger()).entries.length;
     // cooldown 24 ชม. หลังเปลี่ยนรหัส (M2-F): แม้รหัสถูก ลบบัญชี/ล้างข้อมูลไม่ได้ จนกว่าจะพ้นเวลา
-    const cooling = await client.rpc('delete_my_account_step', { p_password: live.users[2]!.password });
+    const cooling = await client.rpc('delete_my_account_step_as', { p_expected_user: id, p_password: live.users[2]!.password });
     expect(cooling.error?.message ?? '').toMatch(/24 ชั่วโมง/);
     expect(await repo.isEmpty()).toBe(false);
     const aged = await admin.from('profiles').update({ password_changed_at: new Date(Date.now() - 2 * 86_400_000).toISOString() }).eq('user_id', id);
     expect(aged.error).toBeNull();
-    const wrong = await client.rpc('delete_my_account_step', { p_password: 'definitely-wrong-1A' });
+    const wrong = await client.rpc('delete_my_account_step_as', { p_expected_user: id, p_password: 'definitely-wrong-1A' });
     expect(wrong.error).toBeNull();
     expect(wrong.data).toBe('wrong');
     expect(await repo.isEmpty()).toBe(false);
     // ลบจริงด้วยทางที่เว็บใช้ (delete_my_account_step_as พร้อมผู้ใช้ของหน้าจอ)
-    expect(await deleteMyAccount(accountRpc(client), id, live.users[2]!.password)).toEqual({ ok: true });
+    expect(await deleteMyAccount(accountRpc(asWebClient(client)), id, live.users[2]!.password)).toEqual({ ok: true });
     for (const table of ['accounts', 'entries', 'lines', 'bills', 'settings', 'profiles', 'assets', 'trades', 'asset_prices']) {
       const left = await admin.from(table).select('*', { count: 'exact', head: true }).eq('user_id', id);
       expect(left.error, table).toBeNull();
@@ -164,21 +164,21 @@ describe('แยกข้อมูลระหว่างผู้ใช้ (RL
 
   it('นำเข้าข้อมูลเสียที่ส่งตรงเข้า RPC (ข้ามการตรวจฝั่งเว็บ) ถูกฐานข้อมูลปฏิเสธทั้งก้อน ไม่เหลือแถวค้าง · นำเข้าซ้ำถูกปฏิเสธ', async () => {
     await wipe(1);
-    const { client } = await signedIn(1);
+    const { client, id } = await signedIn(1);
     const accounts = [
       { id: 'w1', type: 'asset', name: 'w1', currency: 'THB' },
       { id: 'open', type: 'equity', name: 'open', currency: 'THB' },
     ];
-    const bad = await client.rpc('import_ledger', {
+    const bad = await client.rpc('import_ledger_as', { p_expected_user: id,
       p_data: { accounts, bills: [], entries: [{ id: 'x', date: '2026-11-01', memo: '', source: 'manual', lines: [{ accountId: 'w1', amount: 100 }, { accountId: 'open', amount: -99 }] }] },
     });
     expect(bad.error).not.toBeNull();
     expect(await b.isEmpty()).toBe(true);
-    const good = await client.rpc('import_ledger', {
+    const good = await client.rpc('import_ledger_as', { p_expected_user: id,
       p_data: { accounts, bills: [], entries: [{ id: 'x', date: '2026-11-01', memo: '', source: 'system', lines: [{ accountId: 'w1', amount: 100 }, { accountId: 'open', amount: -100 }] }] },
     });
     expect(good.error).toBeNull();
-    const again = await client.rpc('import_ledger', { p_data: { accounts, bills: [], entries: [] } });
+    const again = await client.rpc('import_ledger_as', { p_expected_user: id, p_data: { accounts, bills: [], entries: [] } });
     expect(again.error?.message ?? '').toMatch(/มีข้อมูลอยู่แล้ว/);
     // GUC ของการนำเข้าไม่ค้างหลังจบ: สร้างรายการ system ด้วย create_entry ต้องถูกปฏิเสธ
     const sys = await client.rpc('create_entry', {
@@ -190,9 +190,9 @@ describe('แยกข้อมูลระหว่างผู้ใช้ (RL
 
   it('payload ที่ใส่ user_id ของคนอื่นมา ถูกมองข้าม แถวเป็นของผู้เรียกเสมอ · อ้างบัญชีของอีกคนไม่ได้', async () => {
     await wipe(1);
-    const { client } = await signedIn(1);
+    const { client, id } = await signedIn(1);
     const other = live.users[0]!;
-    const ok = await client.rpc('import_ledger', {
+    const ok = await client.rpc('import_ledger_as', { p_expected_user: id,
       p_data: {
         accounts: [
           { id: 'w1', type: 'asset', name: 'w1', currency: 'THB', user_id: other.id },
@@ -206,7 +206,7 @@ describe('แยกข้อมูลระหว่างผู้ใช้ (RL
     expect((await a.loadLedger()).accounts.some((x) => x.id === 'w1' && x.name === 'w1')).toBe(false);
     expect((await b.loadLedger()).entries.map((e) => e.id)).toEqual(['u1']);
     await wipe(1);
-    const cross = await client.rpc('import_ledger', {
+    const cross = await client.rpc('import_ledger_as', { p_expected_user: id,
       p_data: { accounts: [], bills: [], entries: [{ id: 'z', date: '2026-11-01', memo: '', source: 'manual', lines: [{ accountId: 'wallet-of-A', amount: 1 }, { accountId: 'x', amount: -1 }] }] },
     });
     expect(cross.error).not.toBeNull();
@@ -305,12 +305,11 @@ describe('แยกข้อมูลระหว่างผู้ใช้ (RL
     const anon = createClient(live.url, live.anonKey, liveClientOptions);
     const read = await anon.from('entries').select('id');
     expect(read.error !== null || (read.data ?? []).length === 0).toBe(true);
-    const rpc = await anon.rpc('reset_my_ledger', { p_password: 'x' });
+    const someone = '00000000-0000-0000-0000-000000000000';
+    const rpc = await anon.rpc('reset_my_ledger_step_as', { p_expected_user: someone, p_password: 'x' });
     expect(rpc.error).not.toBeNull();
-    for (const name of ['reset_my_ledger_step', 'delete_my_account_step']) {
-      expect((await anon.rpc(name, { p_password: 'x' })).error, name).not.toBeNull();
-    }
-    const imp = await anon.rpc('import_ledger', { p_data: { accounts: [], bills: [], entries: [] } });
+    expect((await anon.rpc('delete_my_account_step_as', { p_expected_user: someone, p_password: 'x' })).error).not.toBeNull();
+    const imp = await anon.rpc('import_ledger_as', { p_expected_user: someone, p_data: { accounts: [], bills: [], entries: [] } });
     expect(imp.error).not.toBeNull();
     expect((await a.loadLedger()).entries.length).toBeGreaterThan(0);
   });
@@ -334,7 +333,7 @@ describe('ฐานข้อมูลตรวจผู้ใช้ที่ต�
     });
     // ใช้รหัสผ่านที่ผิดโดยตั้งใจ: ถ้าวันหนึ่งด่านผู้ใช้หายไป เทสต์ต้องล้มโดยไม่ล้างหรือลบบัญชีทดสอบจริง · ด่านผู้ใช้ตรวจก่อนรหัสผ่าน จึงยังได้ PT412
     const wrongPassword = 'definitely-wrong-1A';
-    const staleRepo = createSupabaseRepository(stale, aId, { getPasswordForReset: async () => wrongPassword });
+    const staleRepo = createSupabaseRepository(asWebClient(stale), aId, { getPasswordForReset: async () => wrongPassword });
     const ledger = buildInitialLedger([{ name: 'ของหน้าจอ A', opening: '10' }], '2026-11-01');
     await expect(staleRepo.saveInitialLedger(ledger)).rejects.toBeInstanceOf(AccountChangedError);
     expect(await b.isEmpty()).toBe(true);
@@ -344,7 +343,7 @@ describe('ฐานข้อมูลตรวจผู้ใช้ที่ต�
     await b.saveInitialLedger(buildInitialLedger([{ name: 'ของ B', opening: '5' }], '2026-11-01'));
     await expect(staleRepo.resetAll()).rejects.toBeInstanceOf(AccountChangedError);
     expect((await b.loadLedger()).entries).toHaveLength(1);
-    const deleted = await deleteMyAccount(accountRpc(bc), aId, wrongPassword);
+    const deleted = await deleteMyAccount(accountRpc(asWebClient(bc)), aId, wrongPassword);
     expect(deleted.ok).toBe(false);
     if (!deleted.ok) expect(deleted.message).toMatch(/บัญชีที่เข้าสู่ระบบเปลี่ยนไป/);
     expect((await b.loadLedger()).entries).toHaveLength(1);
@@ -363,7 +362,7 @@ describe('ฐานข้อมูลตรวจผู้ใช้ที่ต�
         return typeof value === 'function' ? value.bind(target) : value;
       },
     });
-    const staleRepo = createSupabaseRepository(stale, aId);
+    const staleRepo = createSupabaseRepository(asWebClient(stale), aId);
     await b.saveInitialLedger(buildInitialLedger([{ name: 'ของ B', opening: '5' }], '2026-11-01'));
     await b.addBill({ id: 'bill-b', name: 'บิล B', amount: 100, dueDay: 1 }, '2026-11-04');
     await b.saveSettings({ payDay: 10 });
@@ -403,6 +402,50 @@ describe('ฐานข้อมูลตรวจผู้ใช้ที่ต�
     expect(allowed === '*' || allowed.split(',').map((h) => h.trim()).includes('x-expected-user')).toBe(true);
   });
 
+  it('ฟังก์ชันรุ่นเก่า (ไม่ตรวจผู้ใช้ที่ตั้งใจ) เรียกผ่าน API ไม่ได้', async () => {
+    // เรียกแบบไม่ล็อกอินโดยตั้งใจ: ถ้ายังไม่ได้ย้าย จะได้ 42501 (ไม่มีสิทธิ์) ไม่มีฟังก์ชันไหนทำงานและไม่นับรหัสผิด · ย้ายแล้ว = PGRST202
+    const anon = createClient(live.url, live.anonKey, liveClientOptions);
+    const calls: [string, Record<string, unknown>][] = [
+      ['setup_ledger', { p_accounts: [], p_entries: [] }],
+      ['import_ledger', { p_data: {} }],
+      ['import_ledger_begin', { p_data: {}, p_total_entries: 0 }],
+      ['import_ledger_append', { p_entries: [] }],
+      ['import_ledger_abort', {}],
+      ['import_ledger_investments', { p_data: {} }],
+      ['import_ledger_investments_replacing_categories', { p_data: {}, p_expected_categories: -1 }],
+      ['reset_my_ledger_step', { p_password: 'definitely-wrong-1A' }],
+      ['delete_my_account_step', { p_password: 'definitely-wrong-1A' }],
+      ['reset_my_ledger', { p_password: 'definitely-wrong-1A' }],
+      ['delete_my_account', { p_password: 'definitely-wrong-1A' }],
+    ];
+    for (const [name, args] of calls) expect((await anon.rpc(name, args)).error?.code, name).toBe('PGRST202');
+  });
+
+  it('ผู้ใช้ที่ล็อกอินแต่ไม่ส่งข้อมูลบัญชี (หน้าเว็บรุ่นเก่า): ทุกการเขียนได้ PT428 ข้อมูลไม่เปลี่ยน', async () => {
+    await wipe(1);
+    const b = await repoFor(1);
+    await b.saveInitialLedger(buildInitialLedger([{ name: 'ของ B', opening: '5' }], '2026-11-01'));
+    const before = { ledger: await b.loadLedger(), bills: await b.loadBills(), settings: await b.loadSettings() };
+    const old = createClient(live.url, live.anonKey, liveClientOptions);
+    const user = live.users[1]!;
+    const login = await old.auth.signInWithPassword({ email: user.email, password: user.password });
+    expect(login.error).toBeNull();
+    const writes: [string, () => PromiseLike<{ error: { code?: string } | null }>][] = [
+      ['insert ตรง', () => old.from('bills').insert({ id: 'old-bill', name: 'x', amount: 1, due_day: 1, start_month: '2026-11' })],
+      ['delete ตรง', () => old.from('entries').delete().eq('id', before.ledger.entries[0]!.id)],
+      ['RPC ค่าตั้งค่า', () => old.rpc('merge_settings', { p_patch: { payDay: 3 } })],
+      ['ยอมรับนโยบาย', () => old.rpc('record_consent', { p_version: PRIVACY_POLICY_VERSION })],
+    ];
+    try {
+      for (const [label, write] of writes) expect((await write()).error?.code, label).toBe('PT428');
+      // อ่านได้ตามเดิม
+      expect((await old.from('entries').select('id')).error).toBeNull();
+      expect({ ledger: await b.loadLedger(), bills: await b.loadBills(), settings: await b.loadSettings() }).toEqual(before);
+    } finally {
+      await wipe(1);
+    }
+  });
+
   it('ไฟล์ใหญ่ 1,600 รายการพร้อมค่าตั้งค่า: นำเข้าแบบแบ่งก้อนสำเร็จครบ ค่าตั้งค่าเข้า ไม่มีเซสชันค้าง', async () => {
     await wipe(1);
     const b = await repoFor(1);
@@ -436,10 +479,10 @@ describe('merge_settings: ช่องแข่งเขียน settings (ส�
     await wipe(0);
     const user = live.users[0]!;
     const makeTab = async (): Promise<LedgerRepository> => {
-      const client = createClient(live.url, live.anonKey, liveClientOptions);
+      const client = createClient(live.url, live.anonKey, liveOptionsFor(user.id));
       const { data, error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
       if (error || !data.user) throw new Error('ล็อกอินผู้ใช้ทดสอบไม่สำเร็จ: ' + authErrorText(error));
-      return createSupabaseRepository(client, data.user.id);
+      return createSupabaseRepository(asWebClient(client), data.user.id);
     };
     const tab1 = await makeTab();
     const tab2 = await makeTab();
@@ -464,10 +507,10 @@ describe('merge_settings: ช่องแข่งเขียน settings (ส�
     await wipe(0);
     const user = live.users[0]!;
     const makeTab = async (): Promise<LedgerRepository> => {
-      const client = createClient(live.url, live.anonKey, liveClientOptions);
+      const client = createClient(live.url, live.anonKey, liveOptionsFor(user.id));
       const { data, error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
       if (error || !data.user) throw new Error('ล็อกอินผู้ใช้ทดสอบไม่สำเร็จ: ' + authErrorText(error));
-      return createSupabaseRepository(client, data.user.id);
+      return createSupabaseRepository(asWebClient(client), data.user.id);
     };
     const tab1 = await makeTab();
     const tab2 = await makeTab();
