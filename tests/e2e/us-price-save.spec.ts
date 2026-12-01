@@ -4,7 +4,7 @@ import { obscured, overflowing, watch } from './helpers/layoutChecks';
 /**
  * ฟอร์มบันทึกราคา/อัตราของหุ้นสหรัฐ (?investDemo=cash&priceSave=…): บันทึกล้มแล้วโฟกัสคีย์บอร์ดต้องยังอยู่ในฟอร์ม (Esc ปิดได้)
  * และกรณีราคาเข้าแล้วแต่อัตราไม่เข้าต้องบอกตามจริง · ข้อมูลสมมติ ไม่ต่อฐานข้อมูล
- * priceSave: ratefail = อัตราล้ม · fail = ราคาล้ม · ok = สำเร็จ (ทุกแบบหน่วง 300ms ให้เห็นสถานะกำลังบันทึก)
+ * priceSave: ratefail = อัตราล้ม · fail = ราคาล้ม · ok = สำเร็จ (หน่วง 300ms · ok หน่วง 1000ms ให้ตรวจสถานะกำลังบันทึกได้)
  */
 const WIDTHS = [360, 390, 1280, 1440] as const;
 
@@ -47,6 +47,7 @@ for (const width of WIDTHS) {
       expect(await obscured(page), 'ถูกบัง').toEqual([]);
       await page.keyboard.press('Escape');
       await expect(page.getByRole('heading', { name: /^Update price\/rate/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^Actions for / }).first()).toBeFocused(); // กลับปุ่มของแถวที่เปิดฟอร์ม
       expect(seen.errors, 'error ใน console').toEqual([]);
     });
 
@@ -65,9 +66,39 @@ for (const width of WIDTHS) {
       await expect(save(page)).toHaveText('Saving…');
       await expect(save(page)).toHaveAttribute('aria-disabled', 'true');
       await page.keyboard.press('Enter');
+      await page.getByLabel('Latest stock price (USD per share)').press('Enter'); // Enter ในช่องกรอกก็ต้องไม่บันทึกซ้ำ
+      // ปิดฟอร์มระหว่างบันทึกไม่ได้ ผลการบันทึกจึงไม่หาย
+      const cancel = page.getByRole('button', { name: 'Cancel', exact: true });
+      await expect(cancel).toHaveAttribute('aria-disabled', 'true');
+      await cancel.click({ force: true });
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('heading', { name: /^Update price\/rate/ })).toBeVisible();
       await expect(page.getByText('Price/rate saved')).toBeVisible();
       await expect(page.getByRole('heading', { name: /^Update price\/rate/ })).toHaveCount(0);
       expect(await calls(page)).toEqual(['price', 'rate']);
+      await expect(page.getByRole('button', { name: /^Actions for / }).first()).toBeFocused();
+    });
+
+    test('กด Esc ระหว่างรอแล้วบันทึกล้ม: ฟอร์มยังเปิดและเห็นข้อความ · จบแล้วปิดด้วย Cancel ได้', async ({ page }) => {
+      await openPriceForm(page, 'fail');
+      await pressSave(page);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('alert').filter({ hasText: 'Cannot connect' })).toBeVisible();
+      const cancel = page.getByRole('button', { name: 'Cancel', exact: true });
+      await expect(cancel).not.toHaveAttribute('aria-disabled', 'true');
+      await cancel.click();
+      await expect(page.getByRole('heading', { name: /^Update price\/rate/ })).toHaveCount(0);
+    });
+
+    test('ระหว่างบันทึก เปิดฟอร์มของแถวอื่นไม่ได้ (ฟอร์มเดิมและค่าที่กรอกยังอยู่)', async ({ page }) => {
+      await openPriceForm(page, 'ratefail');
+      const title = await page.getByRole('heading', { name: /^Update price\/rate/ }).innerText();
+      await pressSave(page);
+      await page.getByRole('button', { name: /^Actions for / }).nth(1).click();
+      await page.getByRole('menuitem', { name: 'Edit' }).click();
+      await expect(page.getByRole('alert').filter({ hasText: 'Price saved' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /^Update price\/rate/ })).toHaveText(title);
+      await expect(page.getByLabel('Latest stock price (USD per share)')).toHaveValue('150');
     });
   });
 }
