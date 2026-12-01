@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, inject, it } from 'vitest';
 import { buildInitialLedger } from '../../src/app/setup';
 import { PRIVACY_POLICY_VERSION } from '../../src/domain/privacy/policy';
 import { SettingsConflictError, StorageError } from '../../src/storage/repository';
+import { accountRpc } from '../../src/storage/expectedUser';
 import { createSupabaseRepository } from '../../src/storage/supabaseRepository';
 import { AccountChangedError, type LedgerRepository } from '../../src/storage/ledgerRepository';
 import { deleteMyAccount } from '../../src/app/account';
@@ -98,7 +99,7 @@ describe('PDPA (M2-E): ยอมรับนโยบาย · ลบบัญ�
     expect(wrong.data).toBe('wrong');
     expect(await repo.isEmpty()).toBe(false);
     // ลบจริงด้วยทางที่เว็บใช้ (delete_my_account_step_as พร้อมผู้ใช้ของหน้าจอ)
-    expect(await deleteMyAccount({ rpc: (name, args) => client.rpc(name, args) }, id, live.users[2]!.password)).toEqual({ ok: true });
+    expect(await deleteMyAccount(accountRpc(client), id, live.users[2]!.password)).toEqual({ ok: true });
     for (const table of ['accounts', 'entries', 'lines', 'bills', 'settings', 'profiles', 'assets', 'trades', 'asset_prices']) {
       const left = await admin.from(table).select('*', { count: 'exact', head: true }).eq('user_id', id);
       expect(left.error, table).toBeNull();
@@ -342,7 +343,7 @@ describe('ฐานข้อมูลตรวจผู้ใช้ที่ต�
     await b.saveInitialLedger(buildInitialLedger([{ name: 'ของ B', opening: '5' }], '2026-11-01'));
     await expect(staleRepo.resetAll()).rejects.toBeInstanceOf(AccountChangedError);
     expect((await b.loadLedger()).entries).toHaveLength(1);
-    const deleted = await deleteMyAccount({ rpc: (name, args) => bc.rpc(name, args) }, aId, wrongPassword);
+    const deleted = await deleteMyAccount(accountRpc(bc), aId, wrongPassword);
     expect(deleted.ok).toBe(false);
     if (!deleted.ok) expect(deleted.message).toMatch(/บัญชีที่เข้าสู่ระบบเปลี่ยนไป/);
     expect((await b.loadLedger()).entries).toHaveLength(1);

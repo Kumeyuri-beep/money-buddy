@@ -1,7 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { RpcApi } from '../app/account';
 
 /** หัวคำขอที่ trigger ของฐานข้อมูลเทียบกับ auth.uid() (migration 20261129000100) · ไม่ตรง = PT412 ไม่เขียน */
 export const EXPECTED_USER_HEADER = 'x-expected-user';
+
+/** คำสั่งบัญชีที่ไม่ผ่าน repository (ยอมรับนโยบาย ลบบัญชี): แนบผู้ใช้ของหน้าจอเสมอ */
+export function accountRpc(client: SupabaseClient): RpcApi {
+  return { rpc: (name, args, expectedUser) => client.rpc(name, args).setHeader(EXPECTED_USER_HEADER, expectedUser) };
+}
 
 /**
  * client ของ repository: ทุกคำขอ (ตารางและ RPC) บอกฐานข้อมูลว่าหน้าจอนี้ตั้งใจทำกับผู้ใช้คนไหน

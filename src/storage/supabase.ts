@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { RpcApi } from '../app/account';
 import type { AuthApi, ProfileRow } from '../app/auth';
+import { accountRpc } from './expectedUser';
 
 /**
  * ตัวต่อ Supabase ฝั่งเว็บ (M2-B) · ใช้เฉพาะ publishable (anon) key ผ่าน VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY
@@ -28,7 +29,7 @@ export const authApi: AuthApi | null = supabase
   : null;
 
 /** ส่วน RPC ที่ use case บัญชีใช้ (ยอมรับนโยบาย / ลบบัญชี) */
-export const accountApi: RpcApi | null = supabase ? { rpc: (name, args) => supabase.rpc(name, args) } : null;
+export const accountApi: RpcApi | null = supabase ? accountRpc(supabase) : null;
 
 /** เวลาที่เปลี่ยนรหัสผ่านล่าสุดของตัวเอง (ใช้แสดง cooldown เท่านั้น · null = ไม่มี/อ่านไม่ได้) */
 export async function loadPasswordChangedAt(client: SupabaseClient): Promise<string | null> {

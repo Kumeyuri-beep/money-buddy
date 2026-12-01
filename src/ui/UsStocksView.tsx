@@ -192,7 +192,10 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
     if (panel) headingRef.current?.focus();
   }, [panel, desktop]);
 
+  // ระหว่างบันทึกราคา/อัตรา ห้ามปิดหรือเปลี่ยนฟอร์ม: ข้อความผลการบันทึกอยู่ในฟอร์มนี้ ปิดไปผู้ใช้จะไม่รู้ผล
+  const savingPrice = busy && panel?.type === 'price';
   const open = (next: Panel, opener?: HTMLElement) => {
+    if (savingPrice) return headingRef.current?.focus();
     openerRef.current = opener ?? null;
     setMessage(null);
     setPanel(next);
@@ -204,8 +207,11 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
     const el = openerRef.current;
     if (el && el.isConnected) window.setTimeout(() => el.focus(), 0);
   };
+  const dismiss = () => {
+    if (!savingPrice) close();
+  };
   const closeOnEscape = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && !e.defaultPrevented && !(e.target instanceof HTMLSelectElement)) close();
+    if (e.key === 'Escape' && !e.defaultPrevented && !(e.target instanceof HTMLSelectElement)) dismiss();
   };
   const finish = async (text: string) => {
     await load();
@@ -411,6 +417,10 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
   useEffect(() => {
     if (!request || !requestReady || handledRequest.current === request.nonce) return;
     handledRequest.current = request.nonce;
+    if (savingPrice) {
+      headingRef.current?.focus(); // ฟอร์มเดิมกำลังบันทึก: ไม่รับคำสั่งเปิดใหม่ และไม่ล้างค่าที่กรอก
+      return;
+    }
     if (request.panel === 'stock' || request.panel === 'exchange' || request.panel === 'cash') {
       open({ type: request.panel });
       return;
@@ -426,7 +436,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
     } else {
       setPriceForm({ date: today, price: '', fxRate: '' });
       setPriceError('');
-      open({ type: 'price', assetId: row.assetId });
+      open({ type: 'price', assetId: row.assetId }, document.activeElement instanceof HTMLElement ? document.activeElement : undefined);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request, requestReady]);
@@ -773,10 +783,11 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
               </p>
             )}
             <div className="dialog-actions">
-              <button type="button" className="btn btn-ghost btn-small" onClick={close}>
+              <button type="button" className="btn btn-ghost btn-small" onClick={dismiss} aria-disabled={busy || undefined}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
+              {/* aria-disabled ไม่ใช่ disabled: โฟกัสคีย์บอร์ดต้องอยู่ในฟอร์มระหว่างและหลังบันทึกล้ม (Esc ใช้ได้) · กดซ้ำถูกกันใน submitPrice */}
+              <button type="submit" className="btn btn-primary btn-small" aria-disabled={busy || undefined}>
                 {busy ? 'Saving…' : 'Save'}
               </button>
             </div>
@@ -833,6 +844,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                             type="button"
                             className="btn btn-ghost btn-small"
                             onClick={(e) => {
+                              if (savingPrice) return headingRef.current?.focus();
                               setPriceForm({ date: today, price: '', fxRate: '' });
                               setPriceError('');
                               open({ type: 'price', assetId: r.assetId }, e.currentTarget);
