@@ -284,8 +284,17 @@ for (const width of [360, 390, 1280, 1440]) test.describe('ลองนำเข
     await expect(page.getByRole('button', { name: 'โหลดหน้าใหม่' })).toBeVisible();
     await expect(page.getByRole('note', { name: 'ถ้าปุ่มลองใหม่หาย' })).toHaveCount(0);
     // แจ้งผู้ดูแลเฉพาะกรณีที่ข้อมูลเข้าแล้วแต่ข้อมูลลงทุนขาด (ทางที่นำเข้าใหม่ได้ไม่ต้องแจ้ง)
-    await expect(page.getByRole('alert')).toContainText('ถ้าเห็นข้อมูลแล้วแต่ข้อมูลลงทุนขาด แจ้งผู้ดูแลระบบ');
+    await expect(page.getByRole('alert')).toContainText('ถ้าเห็นข้อมูลแล้ว ตรวจที่ "พอร์ตการลงทุน" > Portfolio > Holdings ด้วย ถ้าข้อมูลลงทุนขาด แจ้งผู้ดูแลระบบ');
     await expect(page.getByRole('heading', { name: 'นำเข้าจากไฟล์สำรอง' })).toBeFocused();
+  });
+
+  test('ไฟล์มีข้อมูลพอร์ตแต่ไม่มีสินทรัพย์ ยืนยันผลไม่ได้และบัญชีเปลี่ยน: ไม่พาไปตรวจ Holdings', async ({ page }) => {
+    await page.goto('/harness.html?reset=1&online=empty&importRetry=unconfirmed&accountAfter=0');
+    await page.getByRole('button', { name: 'นำเข้าจากไฟล์สำรอง' }).click();
+    await page.getByLabel('ไฟล์สำรอง', { exact: true }).setInputFiles('tests/fixtures/import-categories-only-backup.json');
+    await page.getByRole('button', { name: 'นำเข้า', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('ข้อมูลลงทุนในไฟล์ยังไม่ได้นำเข้า เก็บไฟล์สำรองไว้ ถ้าเห็นข้อมูลแล้ว แจ้งผู้ดูแลระบบ');
+    await expect(page.getByRole('alert')).not.toContainText('Holdings');
   });
 
   test('ไฟล์ที่ไม่มีข้อมูลลงทุน ยืนยันผลไม่ได้ ยอดตรง แต่บัญชีเปลี่ยน: ใช้คำว่า "อาจยังไม่ได้ลบ" ไม่พูดเรื่องข้อมูลลงทุน', async ({ page }) => {
