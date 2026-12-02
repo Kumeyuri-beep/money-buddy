@@ -188,6 +188,11 @@ export function App() {
     const focusTitle = () => {
       // ถ้ามี dialog เปิดอยู่ หรือหน้าล้ม (กล่อง role=alert ย้ายโฟกัสของตัวเองแล้ว) ไม่แย่งโฟกัส
       if (document.querySelector('dialog[open]') || document.querySelector('main [role="alert"]')) return;
+      // ผู้ใช้โฟกัสบางอย่างในเนื้อหาหน้าไปแล้ว (เช่น Tab ไปที่แถวระหว่างรอหน้า lazy): ไม่แย่งคืน
+      // (โฟกัสนอก main เช่นปุ่มเมนูมือถือที่คืนโฟกัสด้วย setTimeout 0 ยังถูกย้ายตามเดิม)
+      const main = document.getElementById('main');
+      const now = document.activeElement;
+      if (main && now instanceof HTMLElement && now !== main && main.contains(now)) return;
       const title = document.querySelector<HTMLElement>('main h2.page-title');
       // หน้าที่โหลดทีหลัง (lazy) ยังไม่มีหัวข้อ: รอแล้วลองใหม่ ครบเวลาแล้วค่อยไปที่เนื้อหาหลัก
       if (!title && attempt++ < 30) {

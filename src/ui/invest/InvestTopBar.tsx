@@ -189,8 +189,11 @@ function MainNav({ page, onNavigate, hrefFor }: Pick<Props, 'page' | 'onNavigate
   const skipFocusOpen = useRef(false); // ตอนคืนโฟกัสให้ปุ่มหลังกด Esc ห้ามเปิดเมนูซ้ำ
   // ตำแหน่งเมาส์ล่าสุดที่อยู่ในแถบ · pointerleave ที่ตำแหน่งเดียวกันคือเหตุการณ์สังเคราะห์ (หน้าเลื่อน/เลย์เอาต์ขยับใต้เมาส์ที่นิ่ง) ไม่ใช่ผู้ใช้ขยับออก จึงไม่ปิดเมนู
   const lastPointer = useRef<{ x: number; y: number } | null>(null);
+  // ข้ามเหตุการณ์ออกแบบสังเคราะห์ไปแล้ว: เมาส์อาจไม่อยู่ในเมนูแล้ว จึงจะไม่มี pointerleave อีก ต้องปิดเมื่อเมาส์ขยับจริงนอกเมนูครั้งถัดไป
+  const skippedLeave = useRef(false);
   const remember = (e: ReactPointerEvent) => {
     lastPointer.current = { x: e.clientX, y: e.clientY };
+    skippedLeave.current = false;
   };
   const activeGroup = groupOfPage(page);
 
@@ -200,6 +203,7 @@ function MainNav({ page, onNavigate, hrefFor }: Pick<Props, 'page' | 'onNavigate
   const close = (returnFocusTo?: string) => {
     setOpen(null);
     openedByHover.current = false;
+    skippedLeave.current = false;
     if (returnFocusTo) {
       skipFocusOpen.current = true;
       triggerOf(returnFocusTo)?.focus();
@@ -221,11 +225,24 @@ function MainNav({ page, onNavigate, hrefFor }: Pick<Props, 'page' | 'onNavigate
       setOpen(null);
       openedByHover.current = false;
     };
+    // เฉพาะหลังข้ามเหตุการณ์ออกแบบสังเคราะห์ (เมนูที่เปิดด้วยคีย์บอร์ดไม่ปิดเพราะเมาส์ขยับที่อื่น)
+    const onMove = (e: PointerEvent) => {
+      if (!skippedLeave.current || e.pointerType !== 'mouse') return;
+      const item = triggerOf(open)?.closest('.iv-nav-item');
+      if (item && item.contains(e.target as Node)) return;
+      const last = lastPointer.current;
+      if (last !== null && last.x === e.clientX && last.y === e.clientY) return;
+      skippedLeave.current = false;
+      setOpen(null);
+      openedByHover.current = false;
+    };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onEsc);
+    document.addEventListener('pointermove', onMove);
     return () => {
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onEsc);
+      document.removeEventListener('pointermove', onMove);
     };
   }, [open]);
 
@@ -321,7 +338,10 @@ function MainNav({ page, onNavigate, hrefFor }: Pick<Props, 'page' | 'onNavigate
             onPointerLeave={(e) => {
               if (e.pointerType !== 'mouse' || open !== g.id) return;
               const last = lastPointer.current;
-              if (last !== null && last.x === e.clientX && last.y === e.clientY) return; // เมาส์ไม่ได้ขยับ (หน้าเลื่อนใต้เมาส์) = ไม่ปิด
+              if (last !== null && last.x === e.clientX && last.y === e.clientY) {
+                skippedLeave.current = true; // เมาส์ไม่ได้ขยับ (หน้าเลื่อนใต้เมาส์) = ไม่ปิด แต่ให้ปิดเมื่อขยับจริงครั้งถัดไป
+                return;
+              }
               close();
             }}
             onFocus={(e) => {
