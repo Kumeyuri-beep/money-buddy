@@ -126,8 +126,9 @@ try {
   // 4) ด่าน RLS ด้วย token จริงตอนยังไม่เปลี่ยนรหัส
   const readBefore = await user.from('accounts').select('id');
   check('ยังไม่เปลี่ยนรหัส: อ่านตาราง accounts ไม่ได้ (ว่างหรือ error)', !readBefore.error ? (readBefore.data ?? []).length === 0 : true);
-  const writeBefore = await user.from('accounts').insert({ id: 'spike-acc', type: 'asset', name: 'spike', currency: 'THB' });
-  check('ยังไม่เปลี่ยนรหัส: เขียนตาราง accounts ไม่ได้', !!writeBefore.error, `code=${writeBefore.error?.code ?? '-'}`);
+  // ทุกคำสั่งเขียนส่ง x-expected-user เหมือนเว็บ (ตั้งแต่ 20261210000100 ไม่ส่ง = PT428) · ต้องถูกปฏิเสธที่ด่าน RLS ไม่ใช่เพราะไม่ส่งหัวคำขอ
+  const writeBefore = await user.from('accounts').insert({ id: 'spike-acc', type: 'asset', name: 'spike', currency: 'THB' }).setHeader('x-expected-user', userId);
+  check('ยังไม่เปลี่ยนรหัส: เขียนตาราง accounts ไม่ได้ (ด่าน RLS ไม่ใช่ PT428)', !!writeBefore.error && writeBefore.error?.code !== 'PT428', `code=${writeBefore.error?.code ?? '-'}`);
 
   // 5) เปลี่ยนรหัส: รหัสเดิมซ้ำถูกปฏิเสธ รหัสใหม่ผ่าน ธงถูกเคลียร์
   const same = await user.auth.updateUser({ password: tempPassword });
@@ -138,7 +139,7 @@ try {
   check('เปลี่ยนรหัสจริงแล้ว trigger เคลียร์ธงเป็น false', (await flag()) === false, `ธง=${String(await flag())}`);
 
   // 6) ด่าน RLS หลังเปลี่ยนรหัส (พิสูจน์ว่า token จริงมี session_id ที่ private.can_use_data() ตรวจผ่าน)
-  const writeAfter = await user.from('accounts').insert({ id: 'spike-acc', type: 'asset', name: 'spike', currency: 'THB' });
+  const writeAfter = await user.from('accounts').insert({ id: 'spike-acc', type: 'asset', name: 'spike', currency: 'THB' }).setHeader('x-expected-user', userId);
   check('เปลี่ยนรหัสแล้ว: เขียน accounts ได้ด้วย token จริง', !writeAfter.error, writeAfter.error ? safeMessage(writeAfter.error) : '');
   const readAfter = await user.from('accounts').select('id');
   check('เปลี่ยนรหัสแล้ว: อ่าน accounts ได้ 1 แถว', !readAfter.error && (readAfter.data ?? []).length === 1);
