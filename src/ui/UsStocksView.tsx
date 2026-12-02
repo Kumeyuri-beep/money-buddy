@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { investError, investProblem } from './invest/investError';
 import { useDesktop } from './useDesktop';
 import { baht, signed } from '../app/bahtFormat';
@@ -87,6 +87,9 @@ function Dash() {
   );
 }
 
+/** ระหว่างบันทึก ช่องกรอกทุกช่องอ่านอย่างเดียว (ยังโฟกัสและอ่านค่าได้ ต่างจาก disabled) */
+const FieldsBusy = createContext(false);
+
 function Field(props: {
   id: string;
   label: string;
@@ -101,6 +104,7 @@ function Field(props: {
 }) {
   const { id, label, value, onChange, error, hint, type, placeholder, text } = props;
   const describedBy = [hint ? `${id}-hint` : '', error ? `${id}-err` : ''].filter(Boolean).join(' ') || undefined;
+  const busy = useContext(FieldsBusy);
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
@@ -113,6 +117,7 @@ function Field(props: {
         value={value}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
+        readOnly={busy || undefined}
         onChange={(e) => onChange(e.target.value)}
       />
       {hint && (
@@ -194,8 +199,17 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
 
   // ระหว่างบันทึกราคา/อัตรา ห้ามปิดหรือเปลี่ยนฟอร์ม: ข้อความผลการบันทึกอยู่ในฟอร์มนี้ ปิดไปผู้ใช้จะไม่รู้ผล
   const savingPrice = busy && panel?.type === 'price';
+  const [blockedNote, setBlockedNote] = useState(false);
+  useEffect(() => {
+    if (!busy) setBlockedNote(false);
+  }, [busy]);
+  /** ฟอร์มราคากำลังบันทึก: ไม่เปิดฟอร์มอื่น กลับไปที่หัวข้อฟอร์มเดิม และบอกเหตุผลผ่าน role=status */
+  const stayWhileSaving = () => {
+    setBlockedNote(true);
+    headingRef.current?.focus();
+  };
   const open = (next: Panel, opener?: HTMLElement) => {
-    if (savingPrice) return headingRef.current?.focus();
+    if (savingPrice) return stayWhileSaving();
     openerRef.current = opener ?? null;
     setMessage(null);
     setPanel(next);
@@ -418,7 +432,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
     if (!request || !requestReady || handledRequest.current === request.nonce) return;
     handledRequest.current = request.nonce;
     if (savingPrice) {
-      headingRef.current?.focus(); // ฟอร์มเดิมกำลังบันทึก: ไม่รับคำสั่งเปิดใหม่ และไม่ล้างค่าที่กรอก
+      stayWhileSaving(); // ฟอร์มเดิมกำลังบันทึก: ไม่รับคำสั่งเปิดใหม่ และไม่ล้างค่าที่กรอก
       return;
     }
     if (request.panel === 'stock' || request.panel === 'exchange' || request.panel === 'cash') {
@@ -451,6 +465,11 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
 
   return (
     <div className="us-stocks">
+      {/* ประกาศสถานะให้โปรแกรมอ่านหน้าจอ: ชื่อปุ่มที่เปลี่ยนเป็น Saving… ขณะโฟกัสอยู่ไม่ถูกอ่านเสมอ */}
+      <p className="sr-only" role="status">
+        {blockedNote ? 'Still saving the price/rate. Wait until it finishes, then open the other form.' : busy && panel ? 'Saving…' : ''}
+      </p>
+      <FieldsBusy.Provider value={busy}>
       {!formsOnly && (
       <div className="page-header">
         <h2 className="page-title">US stock portfolio</h2>
@@ -524,18 +543,18 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
       )}
 
       {panel?.type === 'cash' && (
-        <section className="solid card" aria-labelledby="us-cashnew-title">
+        <section className="solid card" aria-labelledby="us-cashnew-title" onKeyDown={closeOnEscape}>
           <h2 id="us-cashnew-title" ref={headingRef} tabIndex={-1}>
             Create USD cash account
           </h2>
-          <form onSubmit={submitCash} onKeyDown={closeOnEscape} className="settings-form" noValidate>
+          <form onSubmit={submitCash} className="settings-form" noValidate>
             <Field id="us-cash-name" text label="Account name" value={cashName} onChange={setCashName} error={cashError} />
             <p className="muted small">This is a USD investment account. It starts at 0 and is not counted as everyday spending money.</p>
             <div className="dialog-actions">
               <button type="button" className="btn btn-ghost btn-small" onClick={close}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
+              <button type="submit" className="btn btn-primary btn-small" aria-disabled={busy || undefined}>
                 {busy ? 'Saving…' : 'Create account'}
               </button>
             </div>
@@ -544,11 +563,11 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
       )}
 
       {panel?.type === 'exchange' && (
-        <section className="solid card" aria-labelledby="us-ex-title">
+        <section className="solid card" aria-labelledby="us-ex-title" onKeyDown={closeOnEscape}>
           <h2 id="us-ex-title" ref={headingRef} tabIndex={-1}>
             Exchange currency
           </h2>
-          <form onSubmit={submitExchange} onKeyDown={closeOnEscape} className="settings-form" noValidate>
+          <form onSubmit={submitExchange} className="settings-form" noValidate>
             <div className="field-row">
               <div className="field">
                 <label htmlFor="us-ex-dir">Direction</label>
@@ -596,7 +615,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
               <button type="button" className="btn btn-ghost btn-small" onClick={close}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary btn-small" disabled={busy || wallets.length === 0}>
+              <button type="submit" className="btn btn-primary btn-small" disabled={wallets.length === 0} aria-disabled={busy || undefined}>
                 {busy ? 'Saving…' : 'Save exchange'}
               </button>
             </div>
@@ -649,7 +668,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
               <button type="button" className="btn btn-ghost btn-small" onClick={close}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
+              <button type="submit" className="btn btn-primary btn-small" aria-disabled={busy || undefined}>
                 {busy ? 'Saving…' : 'Add stock'}
               </button>
             </div>
@@ -669,10 +688,10 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
               <h3 className="edit-review-title">Check the change before you save</h3>
               <EditImpact before={review.before} after={review.after} currency="USD" />
               <div className="dialog-actions">
-                <button type="button" className="btn btn-ghost btn-small" autoFocus onClick={backToForm} disabled={busy}>
+                <button type="button" className="btn btn-ghost btn-small" autoFocus onClick={backToForm} aria-disabled={busy || undefined}>
                   Back
                 </button>
-                <button type="button" className="btn btn-primary btn-small" onClick={() => void confirmEdit()} disabled={busy}>
+                <button type="button" className="btn btn-primary btn-small" onClick={() => void confirmEdit()} aria-disabled={busy || undefined}>
                   {busy ? 'Saving…' : 'Save changes'}
                 </button>
               </div>
@@ -746,7 +765,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
               <button type="button" className="btn btn-ghost btn-small" onClick={close}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary btn-small" disabled={busy || activeCash === ''}>
+              <button type="submit" className="btn btn-primary btn-small" disabled={activeCash === ''} aria-disabled={busy || undefined}>
                 {busy ? 'Saving…' : editing ? 'Review change' : `Save ${KIND_LABEL[tradeKind].toLowerCase()}`}
               </button>
             </div>
@@ -766,11 +785,11 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
       })()}
 
       {panel?.type === 'price' && (
-        <section className="solid card" aria-labelledby="us-price-title">
+        <section className="solid card" aria-labelledby="us-price-title" onKeyDown={closeOnEscape}>
           <h2 id="us-price-title" ref={headingRef} tabIndex={-1}>
             Update price/rate {stockRow(panel.assetId)?.ticker}
           </h2>
-          <form onSubmit={(e) => void submitPrice(e, panel.assetId)} onKeyDown={closeOnEscape} className="settings-form" noValidate>
+          <form onSubmit={(e) => void submitPrice(e, panel.assetId)} className="settings-form" noValidate>
             <div className="field-row">
               <Field id="us-p-date" label="Date" type="date" value={priceForm.date} onChange={(v) => setPriceForm((f) => ({ ...f, date: v }))} />
               <Field id="us-p-price" label="Latest stock price (USD per share)" value={priceForm.price} onChange={(v) => setPriceForm((f) => ({ ...f, price: v }))} />
@@ -844,7 +863,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                             type="button"
                             className="btn btn-ghost btn-small"
                             onClick={(e) => {
-                              if (savingPrice) return headingRef.current?.focus();
+                              if (savingPrice) return stayWhileSaving();
                               setPriceForm({ date: today, price: '', fxRate: '' });
                               setPriceError('');
                               open({ type: 'price', assetId: r.assetId }, e.currentTarget);
@@ -921,7 +940,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                     <>
                       <p className="muted small" role="alert">Delete this exchange (the THB and USD amounts in the ledger are reversed). If the dollars were already used to buy stock, USD cash will go negative.</p>
                       <button type="button" className="btn btn-ghost btn-small" autoFocus onClick={() => setConfirmDelete('')}>Keep</button>
-                      <button type="button" className="btn btn-small" disabled={busy} onClick={() => void doDelete('exchange', x.id)}>Confirm delete</button>
+                      <button type="button" className="btn btn-small" aria-disabled={busy || undefined} onClick={() => void doDelete('exchange', x.id)}>Confirm delete</button>
                     </>
                   ) : (
                     <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirmDelete(`ex-${x.id}`)} aria-label={`Delete currency exchange on ${formatDateEn(x.date)}`}>
@@ -959,7 +978,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                   {confirmDelete === `tr-${tr.id}` ? (
                     <>
                       <button type="button" className="btn btn-ghost btn-small" autoFocus onClick={() => setConfirmDelete('')}>Keep</button>
-                      <button type="button" className="btn btn-small" disabled={busy} onClick={() => void doDelete('trade', tr.id)}>Confirm delete</button>
+                      <button type="button" className="btn btn-small" aria-disabled={busy || undefined} onClick={() => void doDelete('trade', tr.id)}>Confirm delete</button>
                     </>
                   ) : (
                     <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirmDelete(`tr-${tr.id}`)} aria-label={`Delete ${KIND_LABEL[tr.kind as UsTradeKind] ?? tr.kind} ${asset.ticker} on ${formatDateEn(tr.date)}`}>
@@ -979,6 +998,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
           · Total net dividends received {usdSigned(view.dividendNetUsdTotal)}{t.complete ? '' : ' (incomplete)'}
         </p>
       )}
+      </FieldsBusy.Provider>
     </div>
   );
 }
