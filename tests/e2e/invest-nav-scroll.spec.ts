@@ -35,5 +35,30 @@ for (const vp of [{ width: 390, height: 500 }, { width: 1280, height: 420 }]) {
       await page.mouse.move(1, 1); // ขยับเมาส์ออกจริง
       await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     });
+
+    test('ชี้เปิดแล้วกดลูกศรเข้าไปในเมนู หน้าเลื่อน แล้วขยับเมาส์ออก: เมนูปิด โฟกัสกลับปุ่มหลัก ไม่หลุดไป body', async ({ page }) => {
+      test.skip(vp.width < 1024, 'เมนูชี้เปิดเป็นพฤติกรรมบนคอม');
+      await page.route((url) => !/^(localhost|127.0.0.1)$/.test(url.hostname), (route) => route.abort());
+      await page.goto('/harness.html?seed=1&investDemo=1#/invest');
+      await expect(investNav(page)).toBeVisible({ timeout: 20_000 });
+      await page.evaluate(() => {
+        document.addEventListener('pointermove', (e) => ((window as unknown as { __lastPointer?: [number, number] }).__lastPointer = [e.clientX, e.clientY]), true);
+      });
+      const trigger = investNav(page).getByRole('button', { name: 'Portfolio' });
+      await trigger.scrollIntoViewIfNeeded();
+      await trigger.hover();
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      await trigger.focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(investNav(page).locator('[data-iv-panel="portfolio"] [data-iv-item]').first()).toBeFocused();
+      const [px, py] = await page.evaluate(() => (window as unknown as { __lastPointer: [number, number] }).__lastPointer);
+      await page.evaluate(() => window.scrollBy(0, 400));
+      await page.waitForTimeout(700);
+      await page.mouse.move(px, py);
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      await page.mouse.move(1, 1);
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      await expect(trigger).toBeFocused();
+    });
   });
 }

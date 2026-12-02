@@ -58,7 +58,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.loadFailed) {
       // โหลดไฟล์ของหน้าไม่สำเร็จ: ข้อความตรงเหตุจริง ไม่ทำให้ตกใจเรื่องเงิน
       return (
-        <section ref={this.focusRef} tabIndex={-1} className="solid card error-fallback" role="alert">
+        <section ref={this.focusRef} tabIndex={-1} className="solid card error-fallback" role="alert" data-view-error="">
           <h2>โหลดหน้านี้ไม่สำเร็จ</h2>
           <p>ข้อมูลของคุณยังอยู่ครบ ไม่ได้หายหรือถูกแก้ไข อาจเป็นเพราะอินเทอร์เน็ตสะดุด หรือแอปเพิ่งอัปเดต</p>
           <div className="actions">
@@ -73,7 +73,7 @@ export class ErrorBoundary extends Component<Props, State> {
       );
     }
     return (
-      <section ref={this.focusRef} tabIndex={-1} className="solid card error-fallback" role="alert">
+      <section ref={this.focusRef} tabIndex={-1} className="solid card error-fallback" role="alert" data-view-error="">
         <h2>เปิดหน้านี้ไม่ได้ชั่วคราว</h2>
         <p>ข้อมูลของคุณยังอยู่ครบ ไม่ได้หายหรือถูกแก้ไข อาจมีรายการที่ยอดเงินผิดปกติ</p>
         <p>

@@ -161,7 +161,7 @@ export default function InvestMode({ today, accounts, entries, wallets, onLedger
             </p>
           </header>
         )}
-        <h1 className="sr-only">{investPage(page).title}</h1>
+        <h1 className="sr-only" data-page-title="">{investPage(page).title}</h1>
         {loadError !== '' && (
           <div role="alert">
             <p className="form-error">Could not load portfolio data: {loadError}</p>

@@ -232,9 +232,13 @@ function MainNav({ page, onNavigate, hrefFor }: Pick<Props, 'page' | 'onNavigate
       if (item && item.contains(e.target as Node)) return;
       const last = lastPointer.current;
       if (last !== null && last.x === e.clientX && last.y === e.clientY) return;
-      skippedLeave.current = false;
-      setOpen(null);
-      openedByHover.current = false;
+      // โฟกัสอยู่ในเมนู (ผู้ใช้กดลูกศรเข้าไปหลังชี้เปิด): คืนโฟกัสให้ปุ่มหลัก ไม่ปล่อยให้หลุดไป body
+      if (navRef.current?.contains(document.activeElement)) close(open);
+      else {
+        skippedLeave.current = false;
+        setOpen(null);
+        openedByHover.current = false;
+      }
     };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onEsc);

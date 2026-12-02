@@ -24,7 +24,9 @@ describe('โครงหน้า: skip link, landmark, ชื่อหน้�
   it('เปลี่ยนหน้า: ตั้ง document.title ทุกหน้า และย้ายโฟกัสไปหัวข้อหน้า (รอบแรกไม่ย้าย รอเมนูมือถือคืนโฟกัสก่อน)', () => {
     expect(app).toContain('document.title = `${VIEW_TITLE[view]} - Money Buddy`');
     for (const id of ['today', 'ledger', 'bills', 'account', 'averaging', 'portfolio', 'retirement', 'tax']) expect(app).toMatch(new RegExp(`${id}: '`));
-    expect(app).toContain("document.querySelector<HTMLElement>('main h2.page-title')");
+    expect(app).toContain("document.querySelector<HTMLElement>('main h2.page-title, main [data-page-title]')");
+    // หัวข้อหน้าลงทุน (data-page-title) และการไม่แย่งโฟกัสคืน ตรวจในเทสต์หน้าจอ tests/e2e/route-focus.spec.ts
+    expect(app).toContain("root.contains(now)");
     expect(app).toContain('firstView.current');
     expect(app).toMatch(/timer = window\.setTimeout\(focusTitle, 60\)/);
     // หน้าที่โหลดทีหลัง (lazy) ยังไม่มีหัวข้อ: ลองซ้ำทุก 100 ms ไม่เกิน 30 ครั้ง แล้วไปที่ #main
@@ -166,7 +168,8 @@ describe('หน้าที่โหลดทีหลัง (lazy): ลดข�
     expect(eb).toContain('error instanceof ViewLoadError');
     expect(eb).toContain('โหลดหน้านี้ไม่สำเร็จ');
     expect(eb).toContain('window.location.reload()');
-    expect(app).toContain("document.querySelector('main [role=\"alert\"]')");
+    expect(app).toContain("document.querySelector('main [data-view-error]')");
+    expect(src("ErrorBoundary.tsx")).toContain('role="alert" data-view-error=""');
     expect(app).toContain("document.querySelector('dialog[open]')");
     expect(css).toContain('.view-loading {');
     expect(lazy).toContain('aria-live="polite"');
