@@ -77,6 +77,26 @@ for (const w of WIDTHS) {
       await expect(page.getByRole('heading', { name: 'Main portfolio' })).toHaveCount(0);
       await thb.click();
       await expect(thb).toHaveAttribute('aria-pressed', 'true');
+      // ปุ่มเปลี่ยนทันที แต่การบันทึกค่าลงเครื่องทำทีหลัง: รอให้บันทึกเสร็จก่อนโหลดใหม่ (เดิมโหลดเร็วเกินแล้วอ่านได้ค่าเดิม เทสต์ไม่นิ่งใน CI)
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              new Promise<unknown>((resolve) => {
+                const open = indexedDB.open('money-buddy');
+                open.onerror = () => resolve(null);
+                open.onsuccess = () => {
+                  const req = open.result.transaction('meta').objectStore('meta').get('settings');
+                  req.onsuccess = () => {
+                    resolve((req.result as { value?: { portfolioCurrency?: string } } | undefined)?.value?.portfolioCurrency ?? null);
+                    open.result.close();
+                  };
+                  req.onerror = () => resolve(null);
+                };
+              }),
+          ),
+        )
+        .toBe('THB');
       await page.reload();
       await expect(investNav(page)).toBeVisible({ timeout: 20_000 });
       await expect(page.getByRole('button', { name: '฿ THB', exact: true })).toHaveAttribute('aria-pressed', 'true');
