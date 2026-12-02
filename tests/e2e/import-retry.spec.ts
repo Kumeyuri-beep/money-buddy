@@ -6,6 +6,8 @@ import { expect, test, type Page } from '@playwright/test';
  * ?importCategories=N หมวดค้างที่นับได้ตอนลองใหม่ (รอบแรกนับได้ 0)
  */
 const RETRY = 'ลองนำเข้าข้อมูลลงทุนอีกครั้ง';
+/** ขั้นข้อมูลลงทุนยังไม่เคยถูกเรียก (ยืนยันผลสมุดไม่ได้แล้วตรวจยอดตรง): ปุ่มต้องไม่พูดว่า "อีกครั้ง" */
+const FIRST = 'นำเข้าข้อมูลลงทุนต่อ';
 
 async function failFirst(page: Page, query: string, fixture = 'import-retry-backup') {
   await page.goto(`/harness.html?reset=1&${query}`);
@@ -176,9 +178,24 @@ for (const width of [360, 390, 1280, 1440]) test.describe('ลองนำเข
     await page.getByLabel('ไฟล์สำรอง', { exact: true }).setInputFiles('tests/fixtures/import-retry-backup.json');
     await page.getByRole('button', { name: 'นำเข้า', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('ตรวจแล้ว ยอดสมุดบัญชีตรงกับไฟล์ ข้อมูลลงทุนยังไม่ได้นำเข้า');
-    await page.getByRole('button', { name: RETRY }).click();
+    await expect(page.getByRole('button', { name: RETRY })).toHaveCount(0);
+    await expect(page.getByText('ปุ่มทำต่อจะตรวจก่อนว่าข้อมูลลงทุนเข้าหรือยัง')).toBeVisible();
+    await expect(page.getByText('ปิดหรือโหลดหน้าใหม่แล้ว ปุ่มทำต่อจะหาย')).toBeVisible();
+    await expect(page.getByRole('note', { name: 'ถ้าปุ่มทำต่อหาย' })).toBeVisible();
+    await page.getByRole('button', { name: FIRST }).click();
     await expect(page.getByText('นำเข้าแล้ว:')).toBeVisible();
     expect(await calls(page)).toEqual([null]);
+  });
+
+  test('ยืนยันผลสมุดไม่ได้ ยอดตรง กดนำเข้าข้อมูลลงทุนต่อแล้วล้ม: ตอนนี้จึงเป็นปุ่มลองอีกครั้ง', async ({ page }) => {
+    await page.goto('/harness.html?reset=1&importRetry=unconfirmed,fail&online=empty');
+    await page.getByRole('button', { name: 'นำเข้าจากไฟล์สำรอง' }).click();
+    await page.getByLabel('ไฟล์สำรอง', { exact: true }).setInputFiles('tests/fixtures/import-retry-backup.json');
+    await page.getByRole('button', { name: 'นำเข้า', exact: true }).click();
+    await page.getByRole('button', { name: FIRST }).click();
+    await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
+    await expect(page.getByRole('button', { name: FIRST })).toHaveCount(0);
+    await expect(page.getByRole('note', { name: 'ถ้าปุ่มลองใหม่หาย' })).toBeVisible();
   });
 
   test('ยืนยันผลสมุดไม่ได้ ไฟล์ไม่มีข้อมูลลงทุน และยอดตรง: ไปหน้าตรวจยอดเลย', async ({ page }) => {
@@ -212,13 +229,16 @@ for (const width of [360, 390, 1280, 1440]) test.describe('ลองนำเข
     expect(await calls(page)).toEqual([]);
   });
 
-  test('ยอดสมุดตรงแต่อ่านข้อมูลลงทุนไม่ได้: ปุ่มลองใหม่ยังอยู่', async ({ page }) => {
+  test('ยอดสมุดตรงแต่อ่านข้อมูลลงทุนไม่ได้: ปุ่มทำต่อยังอยู่ · กดแล้วอ่านไม่ได้อีก ยังไม่เคยนำเข้าจึงยังเป็นปุ่มทำต่อ', async ({ page }) => {
     await page.goto('/harness.html?reset=1&importRetry=unconfirmed&online=error');
     await page.getByRole('button', { name: 'นำเข้าจากไฟล์สำรอง' }).click();
     await page.getByLabel('ไฟล์สำรอง', { exact: true }).setInputFiles('tests/fixtures/import-retry-backup.json');
     await page.getByRole('button', { name: 'นำเข้า', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('ยอดสมุดบัญชีตรงกับไฟล์ แต่อ่านข้อมูลลงทุนไม่ได้');
-    await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
+    await page.getByRole('button', { name: FIRST }).click();
+    await expect(page.getByRole('alert')).toContainText('อ่านข้อมูลออนไลน์ไม่ได้ จึงยังไม่ได้ทำอะไร');
+    await expect(page.getByRole('button', { name: FIRST })).toBeVisible();
+    await expect(page.getByRole('button', { name: RETRY })).toHaveCount(0);
     expect(await calls(page)).toEqual([]);
   });
 
@@ -268,7 +288,7 @@ for (const width of [360, 390, 1280, 1440]) test.describe('ลองนำเข
     await startImport(page, 'importRetry=fail,fail&accountAfter=1');
     await page.getByRole('button', { name: RETRY }).click();
     await expect(page.getByRole('alert')).toContainText('บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงยืนยันผลของการลองครั้งนี้ไม่ได้');
-    await expect(page.getByRole('alert')).toContainText('กลับเข้าบัญชีที่ใช้นำเข้าก่อนกดลองใหม่ (อย่าโหลดหน้านี้ใหม่) ถ้าปุ่มหายไป ดูข้อมูลในบัญชีนั้นก่อนทำอย่างอื่น');
+    await expect(page.getByRole('alert')).toContainText('กลับเข้าบัญชีที่ใช้นำเข้าก่อนกดปุ่มด้านล่าง (อย่าโหลดหน้านี้ใหม่) ถ้าปุ่มหายไป ดูข้อมูลในบัญชีนั้นก่อนทำอย่างอื่น');
     await expect(page.getByRole('alert')).toContainText('ข้อมูลลงทุนอาจยังไม่เข้า');
     await expect(page.getByRole('alert')).not.toContainText('การเชื่อมต่อมีปัญหา');
     await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
@@ -304,7 +324,8 @@ for (const width of [360, 390, 1280, 1440]) test.describe('ลองนำเข
     await page.getByRole('button', { name: 'นำเข้า', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('หมวดเดิมอาจยังไม่ได้ลบ');
     await expect(page.getByRole('alert')).not.toContainText('ข้อมูลลงทุน');
-    await expect(page.getByRole('button', { name: 'ลองลบหมวดเดิมอีกครั้ง' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'ลบหมวดเดิมต่อ' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'ลองลบหมวดเดิมอีกครั้ง' })).toHaveCount(0);
   });
 
   test('ยืนยันผลนำเข้าไม่ได้ ยอดตรง แต่บัญชีเปลี่ยนตอนอ่านข้อมูลลงทุน: บอกว่าบัญชีเปลี่ยน ปุ่มลองใหม่ยังอยู่', async ({ page }) => {
@@ -313,8 +334,9 @@ for (const width of [360, 390, 1280, 1440]) test.describe('ลองนำเข
     await expect(page.getByRole('alert')).toContainText('กลับเข้าบัญชีที่ใช้นำเข้า');
     await expect(page.getByRole('alert')).toContainText('ข้อมูลลงทุนยังไม่ได้นำเข้า');
     await expect(page.getByRole('alert')).not.toContainText('อ่านข้อมูลลงทุนไม่ได้');
-    await expect(page.getByRole('note', { name: 'ถ้าปุ่มลองใหม่หาย' })).toContainText('เข้าสู่ระบบด้วยบัญชีที่ใช้นำเข้า แล้วเปิด');
-    await expect(page.getByRole('button', { name: RETRY })).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('กลับเข้าบัญชีที่ใช้นำเข้าก่อนกดปุ่มด้านล่าง');
+    await expect(page.getByRole('note', { name: 'ถ้าปุ่มทำต่อหาย' })).toContainText('เข้าสู่ระบบด้วยบัญชีที่ใช้นำเข้า แล้วเปิด');
+    await expect(page.getByRole('button', { name: FIRST })).toBeVisible();
   });
 
   test('บัญชีเปลี่ยนตอนข้อมูลลงทุนยังค้าง: ปุ่มลองใหม่ยังอยู่ บอกว่าอาจยังไม่เข้า และให้กลับเข้าบัญชีเดิม', async ({ page }) => {
