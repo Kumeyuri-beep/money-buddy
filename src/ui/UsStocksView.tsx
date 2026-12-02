@@ -143,6 +143,9 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
   const [loadError, setLoadError] = useState('');
   const [message, setMessage] = useState<{ text: string; kind: 'ok' | 'error' } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  /** กำลังบันทึกจากฟอร์มที่เปิดอยู่ (ไม่นับการลบรายการในตาราง) */
+  const formBusy = busy && !deleting;
   const [panel, setPanel] = useState<Panel>(null);
   const desktop = useDesktop();
   const [confirmDelete, setConfirmDelete] = useState('');
@@ -198,14 +201,15 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
   }, [panel, desktop]);
 
   // ระหว่างบันทึกราคา/อัตรา ห้ามปิดหรือเปลี่ยนฟอร์ม: ข้อความผลการบันทึกอยู่ในฟอร์มนี้ ปิดไปผู้ใช้จะไม่รู้ผล
-  const savingPrice = busy && panel?.type === 'price';
-  const [blockedNote, setBlockedNote] = useState(false);
+  const savingPrice = formBusy && panel?.type === 'price';
+  // นับครั้งที่ถูกกัน: ข้อความสลับมีช่องว่างท้าย ทำให้ role=status ประกาศซ้ำเมื่อลองเปิดอีกรอบ
+  const [blockedNote, setBlockedNote] = useState(0);
   useEffect(() => {
-    if (!busy) setBlockedNote(false);
+    if (!busy) setBlockedNote(0);
   }, [busy]);
   /** ฟอร์มราคากำลังบันทึก: ไม่เปิดฟอร์มอื่น กลับไปที่หัวข้อฟอร์มเดิม และบอกเหตุผลผ่าน role=status */
   const stayWhileSaving = () => {
-    setBlockedNote(true);
+    setBlockedNote((n) => n + 1);
     headingRef.current?.focus();
   };
   const open = (next: Panel, opener?: HTMLElement) => {
@@ -408,6 +412,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
   const doDelete = async (kind: 'trade' | 'exchange', id: string) => {
     if (busy) return;
     setBusy(true);
+    setDeleting(true);
     try {
       if (kind === 'trade') await repo.deleteTrade(id);
       else await repo.deleteFxExchange(id);
@@ -419,6 +424,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
       fail(err);
     } finally {
       setBusy(false);
+      setDeleting(false);
     }
   };
 
@@ -467,9 +473,9 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
     <div className="us-stocks">
       {/* ประกาศสถานะให้โปรแกรมอ่านหน้าจอ: ชื่อปุ่มที่เปลี่ยนเป็น Saving… ขณะโฟกัสอยู่ไม่ถูกอ่านเสมอ */}
       <p className="sr-only" role="status">
-        {blockedNote ? 'Still saving the price/rate. Wait until it finishes, then open the other form.' : busy && panel ? 'Saving…' : ''}
+        {blockedNote > 0 ? `Still saving the price/rate. Wait until it finishes, then open the other form.${blockedNote % 2 === 0 ? '\u00a0' : ''}` : formBusy && panel ? 'Saving…' : ''}
       </p>
-      <FieldsBusy.Provider value={busy}>
+      <FieldsBusy.Provider value={formBusy}>
       {!formsOnly && (
       <div className="page-header">
         <h2 className="page-title">US stock portfolio</h2>
@@ -555,7 +561,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary btn-small" aria-disabled={busy || undefined}>
-                {busy ? 'Saving…' : 'Create account'}
+                {formBusy ? 'Saving…' : 'Create account'}
               </button>
             </div>
           </form>
@@ -571,7 +577,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
             <div className="field-row">
               <div className="field">
                 <label htmlFor="us-ex-dir">Direction</label>
-                <select id="us-ex-dir" value={exForm.direction} onChange={(e) => exSet({ direction: e.target.value as FxExchangeForm['direction'] })}>
+                <select id="us-ex-dir" value={exForm.direction} aria-readonly={formBusy || undefined} onChange={(e) => { if (!formBusy) exSet({ direction: e.target.value as FxExchangeForm['direction'] }); }}>
                   <option value="thb_to_usd">Exchange THB to USD</option>
                   <option value="usd_to_thb">Exchange USD to THB</option>
                 </select>
@@ -588,7 +594,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
             <div className="field-row">
               <div className="field">
                 <label htmlFor="us-ex-wallet">THB wallet</label>
-                <select id="us-ex-wallet" value={activeWallet} onChange={(e) => setWalletId(e.target.value)}>
+                <select id="us-ex-wallet" value={activeWallet} aria-readonly={formBusy || undefined} onChange={(e) => { if (!formBusy) setWalletId(e.target.value); }}>
                   {wallets.map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.name}
@@ -600,7 +606,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
               {cashAccounts.length > 1 && (
                 <div className="field">
                   <label htmlFor="us-ex-cash">USD cash account</label>
-                  <select id="us-ex-cash" value={activeCash} onChange={(e) => setCashId(e.target.value)}>
+                  <select id="us-ex-cash" value={activeCash} aria-readonly={formBusy || undefined} onChange={(e) => { if (!formBusy) setCashId(e.target.value); }}>
                     {cashAccounts.map((c) => (
                       <option key={c.accountId} value={c.accountId}>
                         {c.name}
@@ -616,7 +622,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary btn-small" disabled={wallets.length === 0} aria-disabled={busy || undefined}>
-                {busy ? 'Saving…' : 'Save exchange'}
+                {formBusy ? 'Saving…' : 'Save exchange'}
               </button>
             </div>
           </form>
@@ -634,7 +640,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
               <Field id="us-stock-ticker" text label="Ticker" value={stockForm.ticker} onChange={(v) => setStockForm((f) => ({ ...f, ticker: v }))} placeholder="e.g. AAPL" />
               <div className="field">
                 <label htmlFor="us-stock-ex">Exchange</label>
-                <select id="us-stock-ex" value={stockForm.exchange} onChange={(e) => setStockForm((f) => ({ ...f, exchange: e.target.value }))}>
+                <select id="us-stock-ex" value={stockForm.exchange} aria-readonly={formBusy || undefined} onChange={(e) => { if (!formBusy) setStockForm((f) => ({ ...f, exchange: e.target.value })); }}>
                   {INSTRUMENT_EXCHANGES.map((x) => (
                     <option key={x} value={x}>
                       {x === 'OTHER' ? 'Other' : x}
@@ -653,6 +659,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                   autoComplete="off"
                   placeholder="Choose or type, e.g. Information Technology"
                   value={stockForm.sector}
+                  readOnly={formBusy || undefined}
                   onChange={(e) => setStockForm((f) => ({ ...f, sector: e.target.value }))}
                 />
                 <datalist id="us-stock-sector-list">
@@ -669,7 +676,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary btn-small" aria-disabled={busy || undefined}>
-                {busy ? 'Saving…' : 'Add stock'}
+                {formBusy ? 'Saving…' : 'Add stock'}
               </button>
             </div>
           </form>
@@ -692,7 +699,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                   Back
                 </button>
                 <button type="button" className="btn btn-primary btn-small" onClick={() => void confirmEdit()} aria-disabled={busy || undefined}>
-                  {busy ? 'Saving…' : 'Save changes'}
+                  {formBusy ? 'Saving…' : 'Save changes'}
                 </button>
               </div>
             </div>
@@ -725,7 +732,9 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                   <button
                     type="button"
                     className="btn btn-ghost btn-small"
+                    aria-disabled={formBusy || undefined}
                     onClick={() => {
+                      if (formBusy) return;
                       const r = buildUsTradeRecord({ ...form, withholding: '' }, 'x', 'x', today);
                       const amt = r.ok ? r.trade.amount : undefined;
                       const cents = amt ?? Number.NaN;
@@ -745,7 +754,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
             {cashAccounts.length > 1 && (
               <div className="field">
                 <label htmlFor="us-t-cash">USD cash account</label>
-                <select id="us-t-cash" value={activeCash} onChange={(e) => setCashId(e.target.value)}>
+                <select id="us-t-cash" value={activeCash} aria-readonly={formBusy || undefined} onChange={(e) => { if (!formBusy) setCashId(e.target.value); }}>
                   {cashAccounts.map((c) => (
                     <option key={c.accountId} value={c.accountId}>
                       {c.name}
@@ -766,7 +775,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary btn-small" disabled={activeCash === ''} aria-disabled={busy || undefined}>
-                {busy ? 'Saving…' : editing ? 'Review change' : `Save ${KIND_LABEL[tradeKind].toLowerCase()}`}
+                {formBusy ? 'Saving…' : editing ? 'Review change' : `Save ${KIND_LABEL[tradeKind].toLowerCase()}`}
               </button>
             </div>
           </form>
@@ -778,7 +787,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
             {body}
           </StockShell>
         ) : (
-          <section className="solid card" aria-labelledby="us-trade-title">
+          <section className="solid card" aria-labelledby="us-trade-title" onKeyDown={(e) => { if (e.target === headingRef.current) closeOnEscape(e); }}>
             {body}
           </section>
         );
@@ -802,12 +811,12 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
               </p>
             )}
             <div className="dialog-actions">
-              <button type="button" className="btn btn-ghost btn-small" onClick={dismiss} aria-disabled={busy || undefined}>
+              <button type="button" className="btn btn-ghost btn-small" onClick={dismiss} aria-disabled={formBusy || undefined}>
                 Cancel
               </button>
               {/* aria-disabled ไม่ใช่ disabled: โฟกัสคีย์บอร์ดต้องอยู่ในฟอร์มระหว่างและหลังบันทึกล้ม (Esc ใช้ได้) · กดซ้ำถูกกันใน submitPrice */}
               <button type="submit" className="btn btn-primary btn-small" aria-disabled={busy || undefined}>
-                {busy ? 'Saving…' : 'Save'}
+                {formBusy ? 'Saving…' : 'Save'}
               </button>
             </div>
           </form>
@@ -939,7 +948,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                   {confirmDelete === `ex-${x.id}` ? (
                     <>
                       <p className="muted small" role="alert">Delete this exchange (the THB and USD amounts in the ledger are reversed). If the dollars were already used to buy stock, USD cash will go negative.</p>
-                      <button type="button" className="btn btn-ghost btn-small" autoFocus onClick={() => setConfirmDelete('')}>Keep</button>
+                      <button type="button" className="btn btn-ghost btn-small" autoFocus aria-disabled={busy || undefined} onClick={() => { if (!busy) setConfirmDelete(''); }}>Keep</button>
                       <button type="button" className="btn btn-small" aria-disabled={busy || undefined} onClick={() => void doDelete('exchange', x.id)}>Confirm delete</button>
                     </>
                   ) : (
@@ -977,7 +986,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                 <div className="bill-figures">
                   {confirmDelete === `tr-${tr.id}` ? (
                     <>
-                      <button type="button" className="btn btn-ghost btn-small" autoFocus onClick={() => setConfirmDelete('')}>Keep</button>
+                      <button type="button" className="btn btn-ghost btn-small" autoFocus aria-disabled={busy || undefined} onClick={() => { if (!busy) setConfirmDelete(''); }}>Keep</button>
                       <button type="button" className="btn btn-small" aria-disabled={busy || undefined} onClick={() => void doDelete('trade', tr.id)}>Confirm delete</button>
                     </>
                   ) : (
