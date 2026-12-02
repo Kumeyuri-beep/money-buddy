@@ -72,6 +72,12 @@ for (const w of WIDTHS) {
       await create.click();
       const heading = page.getByRole('heading', { name: 'Create USD cash account', level: 2 });
       await expect(heading).toBeFocused();
+      // Esc ทันทีขณะโฟกัสอยู่ที่หัวข้อ = ปิด แล้วเปิดใหม่
+      await page.keyboard.press('Escape');
+      await expect(heading).toBeHidden();
+      await expect(create).toBeFocused();
+      await create.click();
+      await expect(heading).toBeFocused();
       await expectClean(page, seen);
       const name = page.getByLabel('Account name');
       await name.fill('');

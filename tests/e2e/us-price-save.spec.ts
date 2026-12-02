@@ -65,6 +65,9 @@ for (const width of WIDTHS) {
       await pressSave(page);
       await expect(save(page)).toHaveText('Saving…');
       await expect(save(page)).toHaveAttribute('aria-disabled', 'true');
+      // โปรแกรมอ่านหน้าจอได้ยิน "Saving…" (ชื่อปุ่มที่เปลี่ยนขณะโฟกัสอยู่ไม่ถูกอ่านเสมอ) · ช่องกรอกแก้ไม่ได้ระหว่างบันทึก
+      await expect(page.getByRole('status').filter({ hasText: 'Saving…' })).toHaveCount(1);
+      await expect(page.getByLabel('Latest stock price (USD per share)')).toHaveAttribute('readonly', '');
       await page.keyboard.press('Enter');
       await page.getByLabel('Latest stock price (USD per share)').press('Enter'); // Enter ในช่องกรอกก็ต้องไม่บันทึกซ้ำ
       // ปิดฟอร์มระหว่างบันทึกไม่ได้ ผลการบันทึกจึงไม่หาย
@@ -99,6 +102,30 @@ for (const width of WIDTHS) {
       await expect(page.getByRole('alert').filter({ hasText: 'Price saved' })).toBeVisible();
       await expect(page.getByRole('heading', { name: /^Update price\/rate/ })).toHaveText(title);
       await expect(page.getByLabel('Latest stock price (USD per share)')).toHaveValue('150');
+      await expect(page.getByLabel('Latest stock price (USD per share)')).not.toHaveAttribute('readonly', '');
+    });
+
+    test('เปิดฟอร์มอื่นระหว่างบันทึก: บอกเหตุผลว่ากำลังบันทึกอยู่', async ({ page }) => {
+      await openPriceForm(page, 'ok');
+      await pressSave(page);
+      await page.getByRole('button', { name: /^Actions for / }).nth(1).click();
+      await page.getByRole('menuitem', { name: 'Edit' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Still saving the price/rate' })).toHaveCount(1);
+      await expect(page.getByText('Price/rate saved')).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: 'Still saving' })).toHaveCount(0);
+    });
+
+    test('เปิดฟอร์มแล้วกด Esc ทันที (โฟกัสอยู่ที่หัวข้อ): ฟอร์มปิด โฟกัสกลับปุ่มของแถว', async ({ page }) => {
+      await page.route((url) => !/^(localhost|127\.0\.0\.1)$/.test(url.hostname), (route) => route.abort());
+      await page.goto('/harness.html?seed=1&investDemo=cash&priceSave=ok#/invest/portfolio/holdings');
+      const menu = page.getByRole('button', { name: /^Actions for / }).first();
+      await expect(menu).toBeVisible({ timeout: 20_000 });
+      await menu.click();
+      await page.getByRole('menuitem', { name: 'Edit' }).click();
+      await expect(page.getByRole('heading', { name: /^Update price\/rate/ })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('heading', { name: /^Update price\/rate/ })).toHaveCount(0);
+      await expect(menu).toBeFocused();
     });
   });
 }
