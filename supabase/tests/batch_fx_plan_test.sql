@@ -1,4 +1,4 @@
--- ทดสอบ migration 20261203000100_batch_fx_generic_plan: การตั้งค่าแผนคำสั่ง และตัวลบแบบแบ่งชุดยังลบทีละชุดเหมือนเดิม (R16)
+-- ทดสอบ migration 20261210000200_batch_fx_generic_plan: การตั้งค่าแผนคำสั่ง และตัวลบแบบแบ่งชุดยังลบทีละชุดเหมือนเดิม (R16)
 -- วิธีรัน: **หลังใส่ migration** · จบด้วย raise TESTS_PASSED (ย้อนกลับทั้งหมด) · ตัวเลขสมมติทั้งหมด
 -- พฤติกรรมการตรวจแลกเงินตอนนำเข้าทดสอบใน import_fx_verify_test.sql · การลบทั้งบัญชีใน batched_delete_test.sql
 
@@ -22,6 +22,8 @@ begin
   if c.prosecdef then raise exception 'FAIL: T1f นำเข้าต้องยังเป็น security invoker'; end if;
   -- สิทธิ์เดิม: ผู้ใช้เรียกตัวลบตรงไม่ได้
   if has_function_privilege('authenticated', 'private.delete_entry_batch(uuid)', 'execute') then raise exception 'FAIL: T1g ผู้ใช้เรียกตัวลบตรงได้'; end if;
+  -- สิทธิ์เดิมของฟังก์ชันนำเข้า: ผู้ไม่ล็อกอินเรียกไม่ได้ (ทางเรียกผ่าน API ถูกปิดแล้วใน 20261205000100)
+  if has_function_privilege('anon', 'private.import_ledger_investments(jsonb)', 'execute') then raise exception 'FAIL: T1h ผู้ไม่ล็อกอินเรียกฟังก์ชันนำเข้าได้'; end if;
 
   -- T2 ตัวลบยังลบทีละไม่เกิน 500 รายการ เรียงตาม id และบอกว่ายังเหลือ
   insert into auth.users (id, email, encrypted_password, aud, role, instance_id)
@@ -41,6 +43,9 @@ begin
   if more or exists (select 1 from public.entries where user_id = u) or exists (select 1 from public.lines where user_id = u) then
     raise exception 'FAIL: T2c ชุดที่สองต้องลบส่วนที่เหลือทั้งหมด (รวมบรรทัด)';
   end if;
+
+  -- T3 ไม่มีรายการเหลือ: คืน false ไม่ล้ม
+  if private.delete_entry_batch(u) then raise exception 'FAIL: T3 ผู้ใช้ไม่มีรายการต้องคืน false'; end if;
 
   raise exception 'TESTS_PASSED (rollback แล้ว ไม่มีข้อมูลทดสอบเหลือ)';
 end
