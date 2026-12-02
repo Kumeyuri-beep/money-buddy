@@ -186,9 +186,16 @@ export function App() {
     let attempt = 0;
     let timer = 0;
     const focusTitle = () => {
-      // ถ้ามี dialog เปิดอยู่ หรือหน้าล้ม (กล่อง role=alert ย้ายโฟกัสของตัวเองแล้ว) ไม่แย่งโฟกัส
-      if (document.querySelector('dialog[open]') || document.querySelector('main [role="alert"]')) return;
-      const title = document.querySelector<HTMLElement>('main h2.page-title');
+      // ถ้ามี dialog เปิดอยู่ หรือหน้าล้ม (กล่องของ ErrorBoundary ย้ายโฟกัสของตัวเองแล้ว) ไม่แย่งโฟกัส
+      // (ไม่ใช้ role=alert ทั่วไป: ป้ายตรวจบัญชีเป็น role=alert ค้างอยู่ใน main ทำให้ไม่ย้ายโฟกัสเลยทุกหน้า)
+      if (document.querySelector('dialog[open]') || document.querySelector('main [data-view-error]')) return;
+      // ผู้ใช้โฟกัสบางอย่างในเนื้อหาของหน้าไปแล้ว (เช่น Tab ไปที่แถวระหว่างรอหน้า lazy): ไม่แย่งคืน
+      // (โฟกัสนอกเนื้อหาของหน้า เช่น ปุ่มเมนูมือถือที่คืนโฟกัสด้วย setTimeout 0 หรือช่องเพิ่มด่วนด้านบน ยังถูกย้ายตามเดิม)
+      const root = document.getElementById('view-root');
+      const now = document.activeElement;
+      if (root && now instanceof HTMLElement && root.contains(now)) return;
+      // หัวข้อหน้า: h2.page-title หรือหัวข้อที่หน้าระบุเอง (หน้าลงทุนใช้ h1 ที่อ่านด้วยโปรแกรมอ่านหน้าจอ)
+      const title = document.querySelector<HTMLElement>('main h2.page-title, main [data-page-title]');
       // หน้าที่โหลดทีหลัง (lazy) ยังไม่มีหัวข้อ: รอแล้วลองใหม่ ครบเวลาแล้วค่อยไปที่เนื้อหาหลัก
       if (!title && attempt++ < 30) {
         timer = window.setTimeout(focusTitle, 100);
@@ -198,6 +205,8 @@ export function App() {
       if (!target) return;
       if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
+      // หัวข้อมีแล้วแต่หน้ายังไม่พร้อมแสดง (โฟกัสไม่เข้า): ลองใหม่ภายในเวลาเดิม
+      if (title && document.activeElement !== title && attempt++ < 30) timer = window.setTimeout(focusTitle, 100);
     };
     timer = window.setTimeout(focusTitle, 60);
     return () => window.clearTimeout(timer);
@@ -491,6 +500,8 @@ export function App() {
 
       {integrity && <IntegrityBanner report={integrity} />}
 
+      {/* เนื้อหาของหน้า (display: contents ไม่เปลี่ยนเลย์เอาต์) ใช้ตัดสินว่าผู้ใช้โฟกัสในหน้าแล้วหรือยัง ตอนเปลี่ยนหน้า */}
+      <div id="view-root" style={{ display: 'contents' }}>
       <ErrorBoundary resetKey={view}>
       <Suspense fallback={<ViewLoading />}>
       {view === 'today' ? (
@@ -551,6 +562,7 @@ export function App() {
       )}
       </Suspense>
       </ErrorBoundary>
+      </div>
 
       {dialog?.mode === 'bill' && (
         <BillDialog
