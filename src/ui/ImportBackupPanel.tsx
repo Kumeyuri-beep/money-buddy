@@ -23,16 +23,22 @@ type Step =
   // firstTry: ขั้นข้อมูลลงทุนยังไม่เคยถูกเรียก (ยืนยันผลสมุดไม่ได้แล้วตรวจยอดตรง) ปุ่มจึงไม่พูดว่า "อีกครั้ง"
   | { name: 'error'; message: string; retry?: ReadyFile; verifyOnly?: boolean; stopped?: boolean; firstTry?: boolean };
 
-/** ชื่อเรียกปุ่มหลักของหน้าข้อผิดพลาด (ใช้ในข้อความช่วยเหลือให้ตรงกับปุ่มที่เห็น) */
-const retryName = (step: { verifyOnly?: boolean; firstTry?: boolean }): string => (step.verifyOnly ? 'ปุ่มตรวจยอด' : step.firstTry ? 'ปุ่มทำต่อ' : 'ปุ่มลองใหม่');
 const friendly = (e: unknown): string => (e instanceof StorageError ? e.message : 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง');
 
 const RETRY_CANCEL_NOTE = 'สมุดบัญชีนำเข้าแล้วและจะไม่ถูกแตะ กดยกเลิก จะยังไม่ทำอะไรต่อ';
 const LEDGER_SAVED = 'สมุดบัญชีนำเข้าแล้ว';
-const BACK_TO_ACCOUNT = 'กลับเข้าบัญชีที่ใช้นำเข้าก่อนกดปุ่มด้านล่าง (อย่าโหลดหน้านี้ใหม่) ถ้าปุ่มหายไป ดูข้อมูลในบัญชีนั้นก่อนทำอย่างอื่น';
+const backToAccount = (label: string): string => `กลับเข้าบัญชีที่ใช้นำเข้าก่อนกด "${label}" (อย่าโหลดหน้านี้ใหม่) ถ้าปุ่มหายไป ดูข้อมูลในบัญชีนั้นก่อนทำอย่างอื่น`;
 
 /** ไฟล์ไม่มีข้อมูลลงทุน = ขั้นที่ค้างมีแค่การลบหมวดเดิม ข้อความต้องไม่พูดเรื่องนำเข้าข้อมูลลงทุน */
 const onlyDeletes = (read: ReadyFile): boolean => isEmptyInvestments(read.data.investments);
+/** ป้ายปุ่มหลักของหน้าข้อผิดพลาด · ข้อความช่วยเหลือทุกจุดเรียกปุ่มด้วยป้ายนี้ ให้ตรงกับที่เห็นบนจอ */
+const buttonLabel = (step: { retry?: ReadyFile; verifyOnly?: boolean; firstTry?: boolean }): string => {
+  const deletes = step.retry !== undefined && onlyDeletes(step.retry);
+  if (step.verifyOnly) return 'ตรวจยอดอีกครั้ง';
+  if (step.firstTry) return deletes ? 'ลบหมวดเดิมต่อ' : 'นำเข้าข้อมูลลงทุนต่อ';
+  return deletes ? 'ลองลบหมวดเดิมอีกครั้ง' : 'ลองนำเข้าข้อมูลลงทุนอีกครั้ง';
+};
+const retryName = (step: { retry?: ReadyFile; verifyOnly?: boolean; firstTry?: boolean }): string => `ปุ่ม "${buttonLabel(step)}"`;
 
 /**
  * นำเข้าจากไฟล์สำรองที่ผู้ใช้เลือกเอง (backlog หลัง M2) · ใช้เมื่อสมุดออนไลน์ยังว่างเท่านั้น (ฐานข้อมูลปฏิเสธถ้ามีข้อมูลอยู่แล้ว ไม่ทับ)
@@ -121,7 +127,7 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
       } catch (checkError) {
         const message =
           checkError instanceof AccountChangedError
-            ? `${LEDGER_SAVED} · บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงยืนยันผลของการลองครั้งนี้ไม่ได้ ${onlyDeletes(read) ? 'หมวดเดิมอาจยังไม่ได้ลบ' : 'ข้อมูลลงทุนอาจยังไม่เข้า'} · ${BACK_TO_ACCOUNT}`
+            ? `${LEDGER_SAVED} · บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงยืนยันผลของการลองครั้งนี้ไม่ได้ ${onlyDeletes(read) ? 'หมวดเดิมอาจยังไม่ได้ลบ' : 'ข้อมูลลงทุนอาจยังไม่เข้า'} · ${backToAccount(buttonLabel({ retry: read }))}`
             : `${LEDGER_SAVED} · ยืนยันผลของการลองครั้งนี้ไม่ได้ (การเชื่อมต่อมีปัญหา)`;
         setStep({ name: 'error', message, retry: read });
       }
@@ -141,6 +147,7 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
       if (state === 'match') await verifyRetried(read, verifyOnly);
       else if (state === 'different') stop();
       // ปุ่มตรวจยอดสัญญาว่าไม่นำเข้าซ้ำ: ข้อมูลหายไปแล้วต้องให้ผู้ใช้กดลองใหม่เอง
+      // ไม่ตั้ง firstTry: ทางตรวจยอดมาหลังขั้นข้อมูลลงทุนถูกเรียกแล้วเสมอ ป้าย "อีกครั้ง" จึงถูก
       else if (verifyOnly) setStep({ name: 'error', message: `${LEDGER_SAVED} · ข้อมูลออนไลน์เปลี่ยนไปหลังนำเข้า จึงยังไม่ได้ทำอะไร`, retry: read });
       else await guard(read.data.investments?.categories?.length ?? 0, (options) => void runRetry(read, options), { cancelNote: RETRY_CANCEL_NOTE, deleteOnly: onlyDeletes(read) });
     } catch (e) {
@@ -148,7 +155,10 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
       else if (e instanceof AccountChangedError) {
         // ขั้นลงทุนยังค้าง: คงปุ่มไว้ (ปุ่มยืนยันบัญชีก่อนทำอะไรเสมอ) และต้องบอกว่ายังค้าง
         const left = onlyDeletes(read) ? 'หมวดเดิมอาจยังไม่ได้ลบ' : 'ข้อมูลลงทุนอาจยังไม่เข้า';
-        setStep((prev) => ({ name: 'error', message: `${LEDGER_SAVED} · บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงยังไม่ได้ทำอะไร ${left} · ${BACK_TO_ACCOUNT}`, retry: read, firstTry: prev.name === 'error' && prev.firstTry }));
+        setStep((prev) => {
+          const firstTry = prev.name === 'error' && prev.firstTry;
+          return { name: 'error', message: `${LEDGER_SAVED} · บัญชีที่เข้าสู่ระบบเปลี่ยนไป จึงยังไม่ได้ทำอะไร ${left} · ${backToAccount(buttonLabel({ retry: read, firstTry }))}`, retry: read, firstTry };
+        });
       } else setStep((prev) => ({
         name: 'error',
         message: `${LEDGER_SAVED} · อ่านข้อมูลออนไลน์ไม่ได้ จึงยังไม่ได้ทำอะไร (${friendly(e)})`,
@@ -200,7 +210,7 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
       // ปุ่มลองใหม่ตรวจสถานะก่อนทำอะไรเสมอ จึงเปิดให้ได้
       const why =
         e instanceof AccountChangedError
-          ? `แต่บัญชีที่เข้าสู่ระบบเปลี่ยนไป ${onlyDeletes(read) ? 'หมวดเดิมอาจยังไม่ได้ลบ' : 'ข้อมูลลงทุนยังไม่ได้นำเข้า'} · ${BACK_TO_ACCOUNT}`
+          ? `แต่บัญชีที่เข้าสู่ระบบเปลี่ยนไป ${onlyDeletes(read) ? 'หมวดเดิมอาจยังไม่ได้ลบ' : 'ข้อมูลลงทุนยังไม่ได้นำเข้า'} · ${backToAccount(buttonLabel({ retry: read, firstTry: true }))}`
           : `แต่อ่านข้อมูลลงทุนไม่ได้ (${friendly(e)})`;
       setStep({ name: 'error', message: `${LEDGER_SAVED} · ตรวจแล้ว ยอดสมุดบัญชีตรงกับไฟล์ ${why}`, retry: read, firstTry: true });
     }
@@ -389,7 +399,7 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
             <p className="muted">
               {step.verifyOnly
                 ? 'ปุ่มด้านล่างอ่านข้อมูลออนไลน์มาตรวจยอด ไม่นำเข้าซ้ำ'
-                : `${retryName(step)}จะตรวจก่อนว่า${onlyDeletes(step.retry) ? 'ลบหมวดเดิมแล้วหรือยัง' : 'ข้อมูลลงทุนเข้าหรือยัง'} ไม่นำเข้าสมุดบัญชีซ้ำ`}{' '}
+                : `${retryName(step)} จะตรวจก่อนว่า${onlyDeletes(step.retry) ? 'ลบหมวดเดิมแล้วหรือยัง' : 'ข้อมูลลงทุนเข้าหรือยัง'} ไม่นำเข้าสมุดบัญชีซ้ำ`}{' '}
               ไฟล์สำรองของคุณไม่ถูกแตะต้อง
             </p>
           ) : step.stopped ? (
@@ -400,7 +410,7 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
           <div className="actions">
             {step.retry && (
               <button className="btn btn-primary" type="button" aria-disabled={rechecking || checking || undefined} onClick={() => void retry(step.retry as ReadyFile, step.verifyOnly === true)}>
-                {step.verifyOnly ? 'ตรวจยอดอีกครั้ง' : step.firstTry ? (onlyDeletes(step.retry) ? 'ลบหมวดเดิมต่อ' : 'นำเข้าข้อมูลลงทุนต่อ') : onlyDeletes(step.retry) ? 'ลองลบหมวดเดิมอีกครั้ง' : 'ลองนำเข้าข้อมูลลงทุนอีกครั้ง'}
+                {buttonLabel(step)}
               </button>
             )}
             <button className={step.retry ? 'btn btn-ghost' : 'btn btn-primary'} type="button" onClick={() => window.location.reload()} aria-describedby={step.retry ? 'import-retry-warn' : undefined}>
@@ -414,8 +424,8 @@ export function ImportBackupPanel({ onDone }: { onDone: () => void }) {
           )}
           {step.retry && (
             <div role="note" aria-labelledby="import-retry-gone">
-              <h3 id="import-retry-gone">ถ้า{retryName(step)}หาย</h3>
-              <p id="import-retry-warn" className="slip-warn">ปิดหรือโหลดหน้าใหม่แล้ว {step.verifyOnly ? 'ปุ่มตรวจยอดอีกครั้ง' : retryName(step)}จะหาย</p>
+              <h3 id="import-retry-gone">ถ้า{retryName(step)} หาย</h3>
+              <p id="import-retry-warn" className="slip-warn">ปิดหรือโหลดหน้าใหม่แล้ว {retryName(step)} จะหาย</p>
               <RetryGoneHelp read={step.retry} verifyOnly={step.verifyOnly === true} />
             </div>
           )}
