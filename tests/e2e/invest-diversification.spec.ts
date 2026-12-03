@@ -43,7 +43,7 @@ for (const width of WIDTHS) {
 
     test('รายการข้างโดนัท: Tab หยุดแถวแรกครั้งเดียว ลูกศรเลื่อนแถวและไฮไลต์ตาม', async ({ page }) => {
       await open(page, '1');
-      const rows = page.locator('section[aria-labelledby="dz-all-title"] .dz-list > li');
+      const rows = page.getByRole('list', { name: /^Holdings. Use arrow keys/ }).getByRole('listitem');
       expect(await rows.count()).toBeGreaterThan(1);
       await expect(rows.first()).toHaveAttribute('tabindex', '0');
       await expect(rows.nth(1)).toHaveAttribute('tabindex', '-1');

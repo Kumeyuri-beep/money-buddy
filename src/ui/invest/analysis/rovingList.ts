@@ -33,5 +33,8 @@ export function onRovingKeyDown(e: KeyboardEvent<HTMLUListElement>): void {
   items[next]?.focus();
 }
 
+/** ต่อท้ายชื่อรายการ (aria-label ของ <ul>) ให้ผู้ใช้ screen reader รู้ว่าใช้ลูกศรได้ */
+export const ROVING_HINT = 'Use arrow keys to move between rows.';
+
 /** tabIndex ของแถว: แถวแรกเท่านั้นที่ Tab ถึง */
 export const rovingTabIndex = (i: number): 0 | -1 => (i === 0 ? 0 : -1);

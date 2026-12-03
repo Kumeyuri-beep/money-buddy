@@ -1,4 +1,4 @@
-import { onRovingKeyDown, rovingTabIndex } from './rovingList';
+import { onRovingKeyDown, ROVING_HINT, rovingTabIndex } from './rovingList';
 import { useId, useMemo, useState } from 'react';
 import { baht } from '../../../app/bahtFormat';
 import { buildDiversification, DIVERSIFICATION_GROUPS, type DiversificationBasis, type DiversificationGroup, type DiversificationSlice, type DiversificationView } from '../../../app/investDiversification';
@@ -136,9 +136,9 @@ function HoldingsCard({ view, basis, onBasis }: { view: DiversificationView; bas
       ) : (
         <div className="dv-pi-body">
           <Donut pieces={d.pieces} active={active} onActive={setActive} center={{ top: `${String(view.holdings.length)} holding${view.holdings.length === 1 ? '' : 's'}`, main: money(c, view.total ?? 0) }} ariaLabel="Share of each holding. The list has the same values." />
-          <ul className="dz-list" onKeyDown={onRovingKeyDown}>
+          <ul className="dz-list" aria-label={`Holdings. ${ROVING_HINT}`} onKeyDown={onRovingKeyDown}>
             {view.holdings.map((h, i) => (
-              <li key={h.assetId} className={`${d.colorOf(h.assetId)}${active === d.pieceOf(h.assetId) ? ' is-active' : ''}`} {...hover(d.pieceOf(h.assetId), setActive, i)}>
+              <li key={h.assetId} className={`${d.colorOf(h.assetId)}${active === d.pieceOf(h.assetId) ? ' is-active' : ''}`} {...hover(d.pieceOf(h.assetId), setActive, i)} aria-label={`${h.ticker} ${h.name}, ${percentBps(h.bps ?? 0)}`}>
                 <span className="dz-dot" aria-hidden="true" />
                 <span className="dz-badge">{h.ticker}</span>
                 <span className="dz-name">{h.name}</span>
@@ -204,9 +204,9 @@ function GroupCard({ view, group, basis, onBasis, onHoldings }: { view: Diversif
             center={{ top: `${String(slices.length)} ${NOUN[group][slices.length === 1 ? 0 : 1]}`, main: money(c, view.total ?? 0) }}
             ariaLabel={`Share by ${meta.label.toLowerCase()}. The list has the same values.`}
           />
-          <ul className="dv-pi-list" onKeyDown={onRovingKeyDown}>
+          <ul className="dv-pi-list" aria-label={`${meta.label}. ${ROVING_HINT}`} onKeyDown={onRovingKeyDown}>
             {slices.map((s, i) => (
-              <li key={s.key} className={`${d.colorOf(s.key)}${active === d.pieceOf(s.key) ? ' is-active' : ''}`} {...hover(d.pieceOf(s.key), setActive, i)}>
+              <li key={s.key} className={`${d.colorOf(s.key)}${active === d.pieceOf(s.key) ? ' is-active' : ''}`} {...hover(d.pieceOf(s.key), setActive, i)} aria-label={`${s.label}, ${percentBps(s.bps ?? 0)} (${money(c, s.amount ?? 0)})${showHoldings && s.tickers.length > 0 ? `: ${s.tickers.join(", ")}` : ""}`}>
                 <span className="dv-pi-name">{s.label}</span>
                 <span className="dv-pi-val num">
                   {percentBps(s.bps ?? 0)} <span className="muted">({money(c, s.amount ?? 0)})</span>

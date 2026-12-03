@@ -41,6 +41,20 @@ for (const width of WIDTHS) {
       expect(seen.errors, 'error ใน console').toEqual([]);
     });
 
+    test('Payouts by holding: Tab หยุดแถวแรก ลูกศรเลื่อนแถว · แถวมีชื่อให้ screen reader', async ({ page }) => {
+      await open(page, '1');
+      const list = page.getByRole('list', { name: /^Payouts by holding. Use arrow keys/ });
+      const rows = list.getByRole('listitem');
+      await expect(rows.first()).toHaveAttribute('tabindex', '0');
+      await expect(rows.first()).toHaveAttribute('aria-label', /%/);
+      if ((await rows.count()) > 1) {
+        await expect(rows.nth(1)).toHaveAttribute('tabindex', '-1');
+        await rows.first().focus();
+        await page.keyboard.press('ArrowDown');
+        await expect(rows.nth(1)).toBeFocused();
+      }
+    });
+
     test('สลับ ฿ THB: ยอดเป็นบาท', async ({ page }) => {
       await open(page, '1');
       await page.getByRole('button', { name: '฿ THB', exact: true }).click();
