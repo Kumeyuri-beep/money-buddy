@@ -2327,3 +2327,8 @@ PR เปิด: #331 (draft) · ไม่มีผู้ช่วยค้า�
 - **backlog ราคา 0 หมดแล้ว** · ทุกจุดที่หาราคาล่าสุดใช้ `latestUsablePrice`
 - **CI ไม่นิ่ง (#371) ครั้งที่ 3:** e2e-shard (3/5) ขั้น `npx playwright install-deps chromium` ค้าง 15:33→15:43 จนถูกยกเลิกที่เพดาน 10 นาที ไม่มีเทสต์รัน · รันซ้ำ 1 ครั้ง · เกิดแล้วที่ #363 (shard 4) #367 (shard 3) #371 (shard 3) อาการเดียวกันทุกครั้ง · **เสนอเจ้าของ:** ตั้ง `timeout-minutes` แยกให้ขั้นติดตั้ง (เช่น 4 นาที) แล้วลองซ้ำอัตโนมัติ 1 ครั้ง หรือ cache ไลบรารีระบบ · ต้องแก้ `.github/workflows/ci.yml` ซึ่งเจ้าของต้อง merge เอง
 - backlog ใหม่ (ต่ำ · รอเจ้าของสั่ง): ไฟล์ที่ไม่มีทางเข้าแล้ว `src/ui/UsOverview.tsx`, `src/ui/PortfolioPage.tsx`, `src/ui/invest/TransactionsTab.tsx` (ไม่มีใคร import TransactionsTab · UsOverview ยังถูกใช้ในเทสต์ `tests/unit/needsRateComponents.test.ts`) ลบได้ในงานแยก
+
+### เพิ่มเติม 3 ธ.ค. 2569 ดึก (5): #373 #374
+- #373 CI: ขั้นติดตั้งไลบรารีเบราว์เซอร์ของ e2e-shard แยกเป็นรอบ 1 (continue-on-error · เพดาน 4 นาที) + รอบ 2 (เฉพาะเมื่อรอบ 1 ไม่สำเร็จ · เพดาน 4 นาที) · ขั้นเทสต์ไม่ลองซ้ำ · เพดาน job 10 → 14 นาที (เพิ่มจากที่สั่ง เขียนเหตุผลใน PR ให้เจ้าของดู) · CI ของ PR นี้ผ่านครบ ทุก shard รอบ 1 สำเร็จ รอบ 2 ข้าม · **รอเจ้าของ merge** (แตะ `.github/`)
+- #374 ลบ `src/ui/UsOverview.tsx`, `src/ui/PortfolioPage.tsx`, `src/ui/invest/TransactionsTab.tsx` · ยืนยันก่อนลบ: ไม่มี import/lazy/route ไหนเปิดถึง · เมนู Add → Thai fund / Thai stock เปิด `PortfolioView` โดยตรงจาก TransactionsPage (ไม่กระทบ) · "หน้าพอร์ต" ใน #363 = `PortfolioView` ตัวนี้ ยังเปิดได้ · e2e ทั้งชุด 966 ผ่าน
+- รอเจ้าของ: merge #373
