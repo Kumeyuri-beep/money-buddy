@@ -2301,3 +2301,8 @@ PR เปิด: #331 (draft) · ไม่มีผู้ช่วยค้า�
 - R24.6: เจ้าของยังไม่ตัดสิน ขอดูข้อความก่อน/หลัง #347 (ส่งในแชทแล้ว) · ห้ามแก้ money-rules.md จนกว่าจะอนุมัติถ้อยคำ
 - backlog (จาก money-auditor): `metrics.ts latestPriceMicro`, `portfolioMoney.ts latestPrice`, `twr.ts priceMicroAt` ยังมองราคา 0 เป็นข้อผิดพลาด (RangeError) แทนไม่มีราคา · ไม่ได้นับเป็น 0 แต่ข้อความไม่ตรงกัน · ต้องตรวจว่าการ์ดความมั่งคั่งรวมจับ error นี้ได้ · เสนอรวมเป็นตัวหาราคาล่าสุดตัวเดียวที่กรอง <= 0
 - backlog: `us.allocation` ไม่มีหน้าจอใช้แล้ว (ลบได้ในงานแยก) · ป้าย No price กับ stocksWithoutPrice เป็นสองที่ที่ต้องตรงกัน (ควรมีฟิลด์ needsPrice ฝั่ง app)
+
+### เพิ่มเติม 3 ธ.ค. 2569 ดึก: #360
+- ราคา 0 ใน metrics/portfolioMoney/twr ทำแล้ว (ตัวหาราคากลาง `src/domain/invest/latestPrice.ts`)
+- backlog: `src/app/portfolio.ts` buildPortfolio ยังไม่กรองราคา 0 → แถวเป็นผิดพลาด ต้นทุน/กำไรที่ขายแล้ว/ปันผลหลุดจากยอดรวมโดยไม่มีธง unpriced (กระทบ PortfolioView, AllocationPanel, ตัวเลือกเกษียณ R18.8) · `investBadge.ts` นับวันที่ราคา 0 เป็นอัปเดตล่าสุด · `rebalanceView` ปลอดภัยอยู่แล้ว (rebalance.ts กรอง)
+- รอเจ้าของ: R24.6 · การ์ดกำไรแยกแหล่งเมื่อขาดราคา · ทำ portfolio.ts ต่อไหม
