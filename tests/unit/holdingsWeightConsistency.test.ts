@@ -53,6 +53,7 @@ describe('Portfolio → Holdings: สัดส่วนเท่ากับแ�
       const { page, dash } = threeWays(d, c);
       expect([...page.values()].every((v) => v === null)).toBe(true);
       expect(page).toEqual(dash);
+      expect(page).toEqual(threeWays(d, c).div);
     }
   });
   it('หุ้นที่ขายหมดแล้วมีรายการไม่มีเรตวันรายการ: null ทุกแถว ทั้งสองสกุล (เหมือนแดชบอร์ด)', () => {
@@ -68,7 +69,41 @@ describe('Portfolio → Holdings: สัดส่วนเท่ากับแ�
   it('ปันผลที่ไม่มีเรตวันรายการ: หน้า Holdings กับแดชบอร์ดให้ผลเดียวกันทั้งสองสกุล', () => {
     const div = { id: 'dv1', assetId: 'a', kind: 'dividend', date: '2026-11-10', createdAt: '2026-11-10T03:00:00.000Z', amount: 1_000, fee: 0, withholding: 150, memo: '' } as TradeRecord;
     const d = data(PRICES, [div]);
-    for (const c of ['THB', 'USD'] as const) expect(threeWays(d, c).page).toEqual(threeWays(d, c).dash);
+    for (const c of ['THB', 'USD'] as const) {
+      const { page, dash, div } = threeWays(d, c);
+      expect([...page.values()].every((v) => v === null)).toBe(true);
+      expect(page).toEqual(dash);
+      expect(page).toEqual(div);
+    }
+  });
+  it('หุ้นที่มีแต่ปันผลที่ไม่มีเรต (ไม่มีรายการซื้อ): null ทุกแถว ทั้งสามที่', () => {
+    const d0 = data(PRICES);
+    const d = { ...d0, assets: [...d0.assets, mk('x', 'XXX')], trades: [...d0.trades, { id: 'dvx', assetId: 'x', kind: 'dividend', date: '2026-11-10', createdAt: '2026-11-10T03:00:00.000Z', amount: 500, fee: 0, withholding: 0, memo: '' } as TradeRecord] };
+    for (const c of ['THB', 'USD'] as const) {
+      const { page, dash } = threeWays(d, c);
+      expect([...page.values()].every((v) => v === null)).toBe(true);
+      expect(page).toEqual(dash);
+    }
+  });
+  it('หุ้นที่ไม่มีรายการเลย และรายการไม่มีเรตที่ลงวันหลังวันนี้: ไม่กระทบ แบ่งครบตรงกัน', () => {
+    const d0 = data(PRICES);
+    const future = buy('c', { date: '2026-12-01', createdAt: '2026-12-01T03:00:00.000Z' });
+    delete (future as { fxRateMicro?: number }).fxRateMicro;
+    const d = { ...d0, assets: [...d0.assets, mk('e', 'EEE')], trades: [...d0.trades, future] };
+    for (const c of ['THB', 'USD'] as const) {
+      const { page, dash, div } = threeWays(d, c);
+      expect([...page.values()]).toEqual([5_714, 2_857, 1_429]);
+      expect(page).toEqual(dash);
+      expect(page).toEqual(div);
+    }
+  });
+  it('ราคา 0 ทุกตัว: ไม่มีตัวเลขสัดส่วนทั้งสองที่ (หน้า Holdings นับราคา 0 เป็นแถวผิดพลาด · แดชบอร์ดนับเป็นไม่มีราคา · ผลสัดส่วนเหมือนกันคือ "—")', () => {
+    const d = data({ a: 0, b: 0, c: 0 });
+    for (const c of ['THB', 'USD'] as const) {
+      const all = buildHoldingsView(d, TODAY, c).rows;
+      expect(all.every((r) => r.weightBps === null)).toBe(true);
+      expect(buildHoldingRows(buildUsPortfolio([], [], d, TODAY), c).every((r) => r.bps === null)).toBe(true);
+    }
   });
   it('หุ้นที่ขายหมดแล้วตามปกติ: ไม่กระทบ สองที่ที่เหลือแบ่งตรงกัน', () => {
     const d = data(PRICES, [sell('c', '1000000000')]);
