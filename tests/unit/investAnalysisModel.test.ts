@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Asset, InvestmentData, TradeRecord } from '../../src/domain/invest/types';
 import { InvestContext, type InvestContextValue } from '../../src/ui/invest/InvestContext';
 import { AnalysisTab } from '../../src/ui/invest/AnalysisTab';
+import { GrowthPage } from '../../src/ui/invest/analysis/GrowthPage';
 import { buildAnalysisModel } from '../../src/ui/invest/analysis/analysisModel';
 import { naReasonText, percentBps, signedPercentBps } from '../../src/ui/invest/analysis/format';
 
@@ -94,7 +95,7 @@ function ctx(data: InvestmentData | null, currency: 'THB' | 'USD' = 'THB'): Inve
   return { today: '2026-02-28', accounts: [], entries: [], wallets: [], data, loadError: '', reload: async () => undefined, onLedgerChanged: () => undefined, currency, setCurrency: () => undefined };
 }
 const render = (data: InvestmentData | null, currency: 'THB' | 'USD' = 'THB'): string =>
-  renderToStaticMarkup(createElement(InvestContext.Provider, { value: ctx(data, currency) }, createElement('div', null, createElement(AnalysisTab, { part: 'common' }), createElement(AnalysisTab, { part: 'growth' }))));
+  renderToStaticMarkup(createElement(InvestContext.Provider, { value: ctx(data, currency) }, createElement('div', null, createElement(AnalysisTab, { part: 'common' }), createElement(GrowthPage))));
 
 describe('หน้าจอแท็บวิเคราะห์ (เรนเดอร์ฝั่งเซิร์ฟเวอร์ ไม่แตะเครือข่าย)', () => {
   it('ไม่มีหุ้น: ทุกการ์ดมี empty state ไม่มีตัวเลขปลอม', () => {

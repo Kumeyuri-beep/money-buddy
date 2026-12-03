@@ -6,7 +6,7 @@
  */
 import { buildUsPortfolio, type UsPortfolio, type UsStockRow } from '../../../app/usPortfolio';
 import { allocateBps, type AllocationShare } from '../../../domain/invest/allocation';
-import { computeDividendMetrics, computeMonthlyReturns, computeProfitSources, type DividendMetrics, type ProfitResult } from '../../../domain/invest/metrics';
+import { computeDividendMetrics, computeMonthlyReturns, computeProfitSources, type DividendMetrics, type MonthReturn, type ProfitResult } from '../../../domain/invest/metrics';
 import type { InvestmentData } from '../../../domain/invest/types';
 import type { Account, Entry } from '../../../domain/ledger/types';
 import { safeAdd } from '../../../domain/money/safe';
@@ -63,19 +63,7 @@ export function buildAnalysisModel(accounts: readonly Account[], entries: readon
   const rows: AnalysisRow[] = us.rows.map((row, i) => ({ row, shareBps: shareOf.get(row.assetId) ?? null, colorIndex: i % 7 }));
 
   const mr = guard(() => computeMonthlyReturns(data, today), { months: [], years: {} });
-  const byYear = new Map<string, MonthCell[]>();
-  for (const m of mr.months) {
-    const y = m.month.slice(0, 4);
-    const cells = byYear.get(y) ?? Array.from({ length: 12 }, (): MonthCell => ({ kind: 'none' }));
-    const idx = Number(m.month.slice(5, 7)) - 1;
-    cells[idx] = m.bps === null ? { kind: 'na', reason: m.na ?? 'missing' } : { kind: 'ok', bps: m.bps };
-    byYear.set(y, cells);
-  }
-  const monthly: MonthlyYearRow[] = [...byYear.keys()]
-    .sort()
-    .reverse()
-    .map((year) => ({ year, cells: byYear.get(year)!, total: mr.years[year] ?? null }));
-
+  const monthly = monthlyRowsOf(mr);
   return {
     hasStocks,
     us,
@@ -103,4 +91,20 @@ function guard<T>(fn: () => T, fallback: T): T {
     if (e instanceof RangeError) return fallback;
     throw e;
   }
+}
+
+/** ตารางผลตอบแทนรายเดือน (R25.4): แถว = ปี (ใหม่ก่อน) ช่อง ม.ค.-ธ.ค. + ทั้งปี · ใช้ทั้งหน้า Common เดิมและหน้า Growth */
+export function monthlyRowsOf(mr: { months: readonly MonthReturn[]; years: Record<string, number | null> }): MonthlyYearRow[] {
+  const byYear = new Map<string, MonthCell[]>();
+  for (const m of mr.months) {
+    const y = m.month.slice(0, 4);
+    const cells = byYear.get(y) ?? Array.from({ length: 12 }, (): MonthCell => ({ kind: 'none' }));
+    const idx = Number(m.month.slice(5, 7)) - 1;
+    cells[idx] = m.bps === null ? { kind: 'na', reason: m.na ?? 'missing' } : { kind: 'ok', bps: m.bps };
+    byYear.set(y, cells);
+  }
+  return [...byYear.keys()]
+    .sort()
+    .reverse()
+    .map((year) => ({ year, cells: byYear.get(year)!, total: mr.years[year] ?? null }));
 }

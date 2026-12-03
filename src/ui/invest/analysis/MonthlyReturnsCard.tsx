@@ -1,13 +1,14 @@
 import { Dash } from './Dash';
-import type { AnalysisModel } from './analysisModel';
+import type { MonthlyYearRow } from './analysisModel';
 import { MONTHS_SHORT, naReasonText, signedPercentBps, toneOf } from './format';
 
 /** ตารางผลตอบแทนรายเดือน (Modified Dietz · R25.4): แถว = ปี คอลัมน์ ม.ค.-ธ.ค. + ทั้งปี · เซลล์เขียว/แดงพร้อมเครื่องหมาย +/- · null = "—" พร้อมเหตุผล */
-export function MonthlyReturnsCard({ model }: { model: AnalysisModel }) {
+export function MonthlyReturnsCard({ monthly, id = 'an-mon-title', title = 'Monthly returns', level = 2 }: { monthly: readonly MonthlyYearRow[]; id?: string; title?: string; level?: 2 | 3 }) {
+  const H = level === 3 ? 'h3' : 'h2';
   return (
-    <section className="solid card an-card" aria-labelledby="an-mon-title">
-      <h2 id="an-mon-title">Monthly returns</h2>
-      {model.monthly.length === 0 ? (
+    <section className="solid card an-card" aria-labelledby={id}>
+      <H id={id}>{title}</H>
+      {monthly.length === 0 ? (
         <p className="muted">No returns to show yet. Once you have US stocks and purchases, the table appears here.</p>
       ) : (
         <>
@@ -28,7 +29,7 @@ export function MonthlyReturnsCard({ model }: { model: AnalysisModel }) {
                 </tr>
               </thead>
               <tbody>
-                {model.monthly.map((y) => (
+                {monthly.map((y) => (
                   <tr key={y.year}>
                     <th scope="row">{y.year}</th>
                     {y.cells.map((c, i) => (

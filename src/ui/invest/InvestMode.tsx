@@ -12,6 +12,7 @@ import { DEFAULT_PORTFOLIO_NAME, InvestContext, type InvestCurrency, type Portfo
 import { ComingSoonPage } from './ComingSoonPage';
 import { DividendsPage } from './analysis/DividendsPage';
 import { DiversificationPage } from './analysis/DiversificationPage';
+import { GrowthPage } from './analysis/GrowthPage';
 import { InvestTopBar } from './InvestTopBar';
 import { CashPage } from './pages/CashPage';
 import { CategoriesPage } from './pages/CategoriesPage';
@@ -184,7 +185,7 @@ export default function InvestMode({ today, accounts, entries, wallets, onLedger
           ) : page === 'analytics/dividends' ? (
             <DividendsPage />
           ) : page === 'analytics/growth' ? (
-            <AnalysisTab part="growth" />
+            <GrowthPage />
           ) : page === 'portfolio/holdings' ? (
             <HoldingsPage addSignal={addSignal} />
           ) : page === 'portfolio/transactions' ? (
