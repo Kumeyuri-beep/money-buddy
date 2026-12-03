@@ -79,4 +79,16 @@ describe('buildPortfolio: ราคา 0 = ไม่มีราคา', () => {
     expect(b.latestPrice).toEqual({ date: '2026-11-18', priceMicro: 95_000_000 });
     expect(pf.totals.unpriced).toBe(0);
   });
+  it('unusablePrice: true เมื่อมีราคาแต่ราคาล่าสุดเป็น 0/ติดลบ · false เมื่อไม่เคยกรอกหรือมีราคาใช้ได้ (หน้าจอบอกสาเหตุให้ตรง)', () => {
+    for (const p of [0, -1]) expect(buildPortfolio(data(p), TODAY).rows.find((r) => r.asset.id === 'b')?.unusablePrice).toBe(true);
+    expect(buildPortfolio(data(95_000_000), TODAY).rows.find((r) => r.asset.id === 'b')?.unusablePrice).toBe(false);
+    // ราคาเสีย (NaN) = ใช้ไม่ได้ · มูลค่าไม่นับ
+    const nan = buildPortfolio(data(Number.NaN), TODAY).rows.find((r) => r.asset.id === 'b')!;
+    expect([nan.unusablePrice, nan.latestPrice, nan.market]).toEqual([true, null, null]);
+    const none = { ...data(null), prices: data(null).prices.filter((p) => p.assetId !== 'b') };
+    expect(buildPortfolio(none, TODAY).rows.find((r) => r.asset.id === 'b')?.unusablePrice).toBe(false);
+    // ราคา 0 ที่ลงวันอนาคต ไม่นับ (ยังไม่ถึงวัน)
+    const future = { ...none, prices: [...none.prices, { assetId: 'b', date: '2026-12-31', priceMicro: 0 }] };
+    expect(buildPortfolio(future, TODAY).rows.find((r) => r.asset.id === 'b')?.unusablePrice).toBe(false);
+  });
 });

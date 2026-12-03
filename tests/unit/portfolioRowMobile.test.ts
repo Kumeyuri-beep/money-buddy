@@ -55,6 +55,9 @@ describe('AssetFigures (แถวสินทรัพย์)', () => {
   it('ราคาเก่า: บอกจำนวนวันเป็นบรรทัดคำเตือนเต็มความกว้าง · ไม่มีราคา: บอกสาเหตุ', () => {
     expect(html(row({ priceStale: true }), '2026-11-20')).toContain('Price is 10 days old. Update the price before relying on the value');
     expect(html(row({ latestPrice: null, market: null }))).toContain('No price entered yet (value not shown)');
+    const zero = html(row({ latestPrice: null, market: null, unusablePrice: true }));
+    expect(zero).toContain('Latest price is 0 or less, so the value is not shown. Enter the current price');
+    expect(zero).not.toContain('No price entered yet');
     expect(html(row({ latestPrice: null, market: null, position: { units: 0n, cost: 0 } as AssetRowView['position'] }))).toContain('No units held');
   });
   it('ไม่มีกำไรที่ขายแล้ว/ปันผล/ต้นทุนเฉลี่ย = ไม่แสดงแถวนั้น', () => {
