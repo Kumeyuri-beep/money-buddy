@@ -37,6 +37,25 @@ describe('Analytics → Common: Weight เท่ากับการ์ด Port
       expect([...common.values()]).toEqual([5_714, 2_857, 1_429]);
     }
   });
+  it('มูลค่าเท่ากันสามตัว (ต้องแจกเศษ): 3,334/3,333/3,333 ตรงกับแดชบอร์ด · ราคา 0 ทุกตัว (มูลค่ารวม 0) = null', () => {
+    for (const c of ['THB', 'USD'] as const) {
+      const eq = both(data({ a: 100_000_000, b: 100_000_000, c: 100_000_000 }), c);
+      expect(eq.common).toEqual(eq.dash);
+      expect([...eq.common.values()].sort()).toEqual([3_333, 3_333, 3_334]);
+      const zero = both(data({ a: 0, b: 0, c: 0 }), c);
+      expect([...zero.common.values()].every((v) => v === null)).toBe(true);
+      expect(zero.common).toEqual(zero.dash);
+    }
+  });
+  it('หุ้นตัวเดียว: 10,000 ตรงกับแดชบอร์ด', () => {
+    const d0 = data(PRICES);
+    const d = { ...d0, assets: d0.assets.slice(0, 1), trades: d0.trades.filter((t) => t.assetId === 'a') };
+    for (const c of ['THB', 'USD'] as const) {
+      const { common, dash } = both(d, c);
+      expect([...common.values()]).toEqual([10_000]);
+      expect(common).toEqual(dash);
+    }
+  });
   it('หุ้นตัวหนึ่งไม่มีราคา: "—" ทุกแถว (เดิมตัวที่เหลือแบ่งกันเอง 100%)', () => {
     for (const c of ['THB', 'USD'] as const) {
       const { common, dash } = both(data({ a: 200_000_000, b: 100_000_000, c: null }), c);
