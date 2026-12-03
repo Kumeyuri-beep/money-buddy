@@ -2295,3 +2295,9 @@ PR เปิด: #331 (draft) · ไม่มีผู้ช่วยค้า�
 - #354 Holdings/CSV ไม่ข้ามหุ้นผิดพลาด · #355 Common Weight ตรงการ์ด Portfolio · #356 Edit sector (ไม่มี migration)
 - รอเจ้าของ: ราคา 0 ตัวเดียว (Holdings "—" แต่แดชบอร์ด 0%) · ข้อความ "Allocation by value" (us.allocation คิดแบบเก่า) · `dashboardView.stockSlices` และ UsOverview ไม่มีคนใช้ (ลบได้ในงานแยก)
 - backlog: เปลี่ยนชื่อเมนู "Edit" → "Update price/rate" · ข้อความ error Add stock ให้ไม่มีศัพท์เทคนิค · หน้า Holdings ไม่บอกเหตุผลเมื่อ Weight เป็น "—" เพราะหุ้นตัวอื่นผิดพลาด
+
+### เพิ่มเติม 3 ธ.ค. 2569 ค่ำ: #358
+- เจ้าของตอบ: ราคา 0 ให้ "—" ทุกที่ + บอกหุ้นที่ขาดราคา (ทำใน #358) · เอา Allocation by value ออก (ทำ) · งานเล็ก Update price/rate และข้อความ error (ทำ)
+- R24.6: เจ้าของยังไม่ตัดสิน ขอดูข้อความก่อน/หลัง #347 (ส่งในแชทแล้ว) · ห้ามแก้ money-rules.md จนกว่าจะอนุมัติถ้อยคำ
+- backlog (จาก money-auditor): `metrics.ts latestPriceMicro`, `portfolioMoney.ts latestPrice`, `twr.ts priceMicroAt` ยังมองราคา 0 เป็นข้อผิดพลาด (RangeError) แทนไม่มีราคา · ไม่ได้นับเป็น 0 แต่ข้อความไม่ตรงกัน · ต้องตรวจว่าการ์ดความมั่งคั่งรวมจับ error นี้ได้ · เสนอรวมเป็นตัวหาราคาล่าสุดตัวเดียวที่กรอง <= 0
+- backlog: `us.allocation` ไม่มีหน้าจอใช้แล้ว (ลบได้ในงานแยก) · ป้าย No price กับ stocksWithoutPrice เป็นสองที่ที่ต้องตรงกัน (ควรมีฟิลด์ needsPrice ฝั่ง app)
