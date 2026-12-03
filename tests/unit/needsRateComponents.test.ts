@@ -3,12 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { HoldingsCard } from '../../src/ui/invest/analysis/HoldingsCard';
 import { buildAnalysisModel } from '../../src/ui/invest/analysis/analysisModel';
-import { UsOverview } from '../../src/ui/UsOverview';
 import type { Asset, InvestmentData, TradeRecord } from '../../src/domain/invest/types';
 
 /**
  * component test (renderToStaticMarkup · โปรเจกต์ไม่มี jsdom/Testing Library): หุ้นที่มีรายการไม่มีเรตต้องขึ้น "Needs rate" และ "incomplete" ไม่ใช่ 0 เงียบ (R26)
- * ครอบ HoldingsCard (Realized/ปันผล) และ UsOverview (ยอดต้นทุนรวม) · UsStocksView โหลดข้อมูลใน useEffect (SSR ไม่เห็นข้อมูล) จึงทดสอบด้วย e2e ?investDemo=norate แทน
+ * ครอบ HoldingsCard (Realized/ปันผล) · (UsOverview ถูกลบแล้ว 3 ธ.ค. 2569 เพราะไม่มีหน้าไหนเปิดถึง) · UsStocksView โหลดข้อมูลใน useEffect (SSR ไม่เห็นข้อมูล) จึงทดสอบด้วย e2e ?investDemo=norate แทน
  */
 const asset: Asset = { id: 'us1', name: 'หุ้น TEST', kind: 'stock', accountId: 'inv-us1', currency: 'USD', ticker: 'TEST', exchange: 'NASDAQ' };
 const trade = (over: Partial<TradeRecord>): TradeRecord => ({
@@ -36,10 +35,5 @@ describe('component: รายการไม่มีเรตไม่แส�
     const html = renderToStaticMarkup(createElement(HoldingsCard, { model, currency: 'USD', initialSub: 'dividend' }));
     expect(html).toContain('Needs rate');
     expect(html).toContain('(incomplete)');
-  });
-  it('UsOverview: ต้นทุนรวมเป็น — + incomplete (ไม่ใช่ 0)', () => {
-    const html = renderToStaticMarkup(createElement(UsOverview, { today: TODAY, accounts: [], entries: [], investments: data }));
-    expect(html).toContain('Total cost basis (THB) · ⚠ incomplete');
-    expect(html).toContain('incomplete');
   });
 });
