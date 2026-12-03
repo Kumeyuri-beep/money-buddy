@@ -278,5 +278,6 @@ describe('ข้อความบังคับ', () => {
     const h = built.input.holdings.find((x) => x.id === id)!;
     expect(h.priceMicro).toBeNull();
     expect('priceDate' in h).toBe(false);
+    expect(rebalance(built.input)).toMatchObject({ ok: false, reason: 'needsPrice' });
   });
 });
