@@ -13,6 +13,12 @@
 
 ## ทำเสร็จแล้ว
 
+### 3 ธ.ค. หน้า Analytics · Growth (แผน Analytics 3/3 · ครบแผน)
+- **#343** หน้า Growth ตามแบบร่าง 13: Dynamics of portfolio returns (THB · กราฟแท่งผลตอบแทนรายเดือน R25.4 · ช่วง All/12 months/รายปี · View details = ตารางรายเดือนเดิม) · Holdings performance (USD|THB · กำไรที่ยังไม่ขายรายหุ้น R24.6 · All time) · การ์ดรอเฟส B: Portfolio value, Portfolio performance, ตัวเทียบ S&P 500, ช่วงสั้นของ Holdings performance · ไม่มีสูตรเงินใหม่ · หน้า Analytics เดิมเหลือเฉพาะ Common
+- money-auditor และ design-critic สองรอบผ่าน · รอบแรกแก้: บอกสกุลที่หัวการ์ด (หน้าเดียวมีสองสกุล) · หุ้นที่คำนวณไม่ได้แสดง "—" ไม่หายไป · ผลตอบแทนคำนวณไม่ได้ทั้งชุด (เช่น ขายเกินที่ถือ) บอกเหตุผล ไม่ขึ้นว่าว่าง · จอแคบไม่ตัดตัวเลข · เดือนส่วนใหญ่ "—" มีคำอธิบาย
+- ข้อต่ำที่ยังไม่ทำ: กราฟไม่มีแกน/ป้าย 0% · ปุ่ม View details ไม่มีไอคอนตามแบบร่าง
+- **ต้องลองบนคอม:** เปิด Analytics → Growth · กดช่วง All / 12 months / ปี · View details / Hide details · สลับ ฿/$ (การ์ดผลตอบแทนเป็น THB เสมอ · Holdings performance เปลี่ยนตามสกุล ฿ รวมผลค่าเงิน) · ถ้ามีราคาบันทึกไว้หลายเดือน แท่งเขียว/แดงต้องขึ้นครบ
+
 ### 3 ธ.ค. หน้า Analytics · Diversification (แผน Analytics 2/3)
 - **#341** หน้า Diversification ตามแบบร่าง 11: All holdings (โดนัท + รายการ · Buy in = ตามต้นทุน) · 5 กลุ่ม Sectors/Classes/Currencies/Regions/Countries · Show holdings · X-Ray Funds = Soon (เฟส B) · ไม่มีสูตรเงินใหม่ (allocateBps R17)
 - money-auditor และ design-critic สองรอบผ่าน · รอบแรกแก้: หุ้นที่คำนวณไม่ได้หายเงียบ (สูง) · น้ำหนักสัดส่วนเปลี่ยนเป็นยอดในสกุลที่แสดงตาม R26 (`docs/decisions/2026-12-03-diversification-weights.md` · แดชบอร์ดยังใช้น้ำหนักบาท ถ้าอยากให้เหมือนกันทำเป็นงานแยก) · สีชิ้นที่ถูกรวม · ไฮไลต์ด้วยคีย์บอร์ด (ทำในหน้า Dividends ด้วย) · ทศนิยมคงที่
