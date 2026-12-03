@@ -81,7 +81,8 @@ jobs:
     needs: [changes, test]
     if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # เพดานทั้ง job 14 นาที (เดิม 10): เผื่อขั้นติดตั้งรอบ 2 (สูงสุด 4+4 นาที) + เทสต์ราว 4-5 นาที
+    timeout-minutes: 14
     strategy:
       fail-fast: false
       matrix:
@@ -99,10 +100,19 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-      - run: npx playwright install-deps chromium
-        if: steps.pw-cache.outputs.cache-hit == 'true'
+      # ขั้นติดตั้งเคยค้างจนชนเพดาน job โดยไม่มีเทสต์รันเลย (#363 #367 #371) · เจ้าของสั่ง 3 ธ.ค. 2569:
+      # เพดาน 4 นาทีต่อรอบ และลองใหม่อัตโนมัติ 1 รอบเฉพาะขั้นติดตั้ง (ขั้นเทสต์ไม่ลองซ้ำ)
+      - name: ติดตั้งไลบรารีของเบราว์เซอร์ (รอบ 1)
+        id: pw-deps-1
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
+      - name: ติดตั้งไลบรารีของเบราว์เซอร์ (รอบ 2 เฉพาะเมื่อรอบ 1 ไม่สำเร็จ)
+        if: steps.pw-deps-1.outcome != 'success'
+        timeout-minutes: 4
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
       - run: npx playwright test --shard=${{ matrix.shard }}/5
       - name: เก็บผลเมื่อล้ม (ข้อมูลสมมติเท่านั้น)
         if: failure()

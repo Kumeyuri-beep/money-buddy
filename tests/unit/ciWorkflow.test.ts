@@ -26,7 +26,22 @@ describe('ci.yml: e2e แบบ shard', () => {
   });
   it('ชื่อ shard ขึ้นต้นด้วย "e2e-shard" (ไม่ชนกับคำสั่ง merge ที่จับ job ชื่อ e2e) และมีเพดานเวลา', () => {
     expect(text).toContain('name: e2e-shard (${{ matrix.shard }}/5)');
-    expect(text).toMatch(/e2e-shard:[\s\S]*timeout-minutes: 10/);
+    expect(live).toMatch(/e2e-shard:\n    name: [^\n]+\n    needs: [^\n]+\n    if: [^\n]+\n    runs-on: ubuntu-latest\n    timeout-minutes: 14\n/);
+  });
+  it('ขั้นติดตั้งไลบรารีของ Playwright: เพดาน 4 นาทีต่อรอบ · ลองใหม่อัตโนมัติ 1 รอบเฉพาะเมื่อรอบแรกไม่สำเร็จ · ขั้นเทสต์รันครั้งเดียว ไม่ลองซ้ำ (เจ้าของสั่ง 3 ธ.ค. 2569)', () => {
+    const job = live.slice(live.indexOf('\n  e2e-shard:'), live.indexOf('\n  e2e:'));
+    const deps = 'npx playwright install-deps chromium';
+    // รอบ 1: ไม่ทำให้ job ล้มทันที (continue-on-error) และมีเพดานของตัวเอง
+    expect(job).toMatch(/- name: ติดตั้งไลบรารีของเบราว์เซอร์ \(รอบ 1\)\n        id: pw-deps-1\n        continue-on-error: true\n        timeout-minutes: 4\n/);
+    // รอบ 2: รันเฉพาะเมื่อรอบ 1 ไม่สำเร็จ · ไม่มี continue-on-error (ล้มอีก = job ล้ม)
+    expect(job).toMatch(/- name: ติดตั้งไลบรารีของเบราว์เซอร์ \(รอบ 2 เฉพาะเมื่อรอบ 1 ไม่สำเร็จ\)\n        if: steps\.pw-deps-1\.outcome != 'success'\n        timeout-minutes: 4\n/);
+    expect(job.match(/continue-on-error/g)).toHaveLength(1);
+    // คำสั่งติดตั้งไลบรารีระบบมีแค่ในสองขั้นนี้ (ไม่เหลือขั้นเดิมที่ไม่มีเพดาน)
+    expect(job.split(deps).length - 1).toBe(2);
+    expect(job.split('install --with-deps').length - 1).toBe(2);
+    // เทสต์: ขั้นเดียว ไม่มี --retries
+    expect(job.split('npx playwright test').length - 1).toBe(1);
+    expect(job).not.toMatch(/playwright test[^\n]*--retries/);
   });
   it('shard เก็บผลเมื่อล้มด้วยชื่อ artifact ไม่ซ้ำกันต่อ shard', () => {
     expect(text).toContain('name: playwright-results-${{ matrix.shard }}');
