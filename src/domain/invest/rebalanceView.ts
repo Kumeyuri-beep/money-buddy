@@ -6,6 +6,7 @@
  * - ข้อความบังคับของ R29 อยู่ที่นี่ที่เดียว ใช้ทั้งหน้าจอและไฟล์ส่งออก · ไม่มีคำแนะนำ ไม่มีปุ่มสร้างรายการ
  */
 
+import { latestUsablePrice } from './latestPrice';
 import { allocateBps } from './allocation';
 import { buildHoldingsView } from './holdingsView';
 import { type DroppedReason, type RebalanceErrorReason, type RebalanceInput, type RebalanceMode, type RebalanceResult, type RebalanceRow, type RebalanceWarning } from './rebalance';
@@ -92,10 +93,9 @@ export interface RebalanceOptions {
 export type BuildInputFailure = 'noCategories' | 'holdingError';
 export type BuildInputResult = { ok: true; input: RebalanceInput } | { ok: false; reason: BuildInputFailure; holdingIds: string[] };
 
+/** ราคาล่าสุด · ราคา 0/ติดลบ = ไม่มีราคา (R20.7 · ตัวหาราคากลาง) */
 function latestPrice(data: InvestmentData, assetId: string, today: string): { priceMicro: number; date: string } | null {
-  let best: { priceMicro: number; date: string } | null = null;
-  for (const p of data.prices) if (p.assetId === assetId && p.date <= today && (best === null || p.date > best.date)) best = { priceMicro: p.priceMicro, date: p.date };
-  return best;
+  return latestUsablePrice(data.prices, assetId, today);
 }
 
 /**
