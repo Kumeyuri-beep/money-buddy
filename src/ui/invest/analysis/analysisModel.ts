@@ -72,7 +72,7 @@ export function buildAnalysisModel(accounts: readonly Account[], entries: readon
     rows,
     monthly,
     dividend: guard(() => computeDividendMetrics(data, today), { fromExclusive: today, toInclusive: today, grossThb: 0, netThb: 0, grossUsd: 0, netUsd: 0, yieldBps: null, yieldOnCostBps: null, incomplete: true, loadError: true }),
-    profit: guard(() => computeProfitSources(data, today, { strictRate: true }), { complete: false, missing: [], thb: null, usd: null, parts: null }),
+    profit: guard(() => computeProfitSources(data, today, { strictRate: true }), { complete: false, missing: [], thb: null, usd: null, parts: null, known: null }),
     dividendNetUsdTotal: guard<number | null>(() => us.rows.reduce((n, r) => (r.needsRate || r.error !== undefined ? n : safeAdd(n, r.dividendNetUsd)), 0), null),
     currencyShares: currencySharesOf(accounts, entries, data, today, hasStocks),
   };

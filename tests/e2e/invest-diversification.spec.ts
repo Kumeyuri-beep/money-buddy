@@ -26,6 +26,11 @@ for (const width of WIDTHS) {
       // หน้า Common: ธง Incomplete บอกชื่อหุ้นที่ขาดราคา
       await page.goto('/harness.html?seed=1&investDemo=zeroprice#/invest/analytics/common');
       await expect(page.getByText(/Incomplete: some stocks have no price.*No price: DEMB./)).toBeVisible({ timeout: 20_000 });
+      // การ์ดกำไรแยกแหล่ง: แหล่งที่ไม่ใช้ราคายังแสดง ยอดรวมเป็น — พร้อมธง (เจ้าของสั่ง 3 ธ.ค. 2569)
+      const src = page.locator('section[aria-labelledby="an-src-title"]');
+      await expect(src).toContainText('Dividends (before tax)');
+      await expect(src).toContainText('Incomplete');
+      await expect(src).not.toContainText('Not shown yet');
       expect(await overflowing(page)).toEqual([]);
       expect(seen.errors).toEqual([]);
     });

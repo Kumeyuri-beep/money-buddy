@@ -87,10 +87,20 @@ describe('การ์ด Where the profit comes from (ProfitSourcesCard)', () =
     expect(sum('THB')).toBe(774_113);
     expect(sum('USD')).toBe(27_050);
   });
-  it('ข้อมูลไม่ครบ (src เป็น null) = ข้อความไม่แสดง ไม่มีตัวเลข', () => {
-    const h = html('THB', { ...profit, thb: null, usd: null });
+  it('มีรายการไม่มีเรต (known เป็น null) = ข้อความไม่แสดง ไม่มีตัวเลข', () => {
+    const h = html('THB', { ...profit, thb: null, usd: null, known: null });
     expect(h).toContain('Not shown yet');
     expect(h).not.toContain('฿');
+  });
+  it('ขาดราคา (src เป็น null แต่มี known): แสดงขายแล้ว/ปันผล/ค่าธรรมเนียม · กำไรยังไม่ขาย ผลค่าเงิน และยอดรวมเป็น — · ธง Incomplete (เจ้าของสั่ง 3 ธ.ค. 2569)', () => {
+    const known = { thb: { priceRealized: 12_345, options: 0, dividendGross: 6_789, feesAndTax: -100 }, usd: { priceRealized: 350, options: 0, dividendGross: 200, feesAndTax: -3 } };
+    const h = html('THB', { ...profit, thb: null, usd: null, known });
+    expect(h).not.toContain('Not shown yet');
+    expect(h).toContain('Incomplete');
+    expect(h).toContain('+฿123.45');
+    expect(h).toContain('Needs current prices');
+    expect(h).not.toContain('฿190.34'); // ไม่มีผลบวกของแถวที่รู้ค่า (12,345 + 6,789 − 100) แอบเป็นยอดรวม
+    expect(h).not.toContain('an-bar"'); // ขาดราคา: ไม่มีแถบเทียบ
   });
 });
 
