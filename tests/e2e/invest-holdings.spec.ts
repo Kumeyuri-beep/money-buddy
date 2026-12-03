@@ -187,8 +187,8 @@ for (const w of WIDTHS) {
       const more = page.getByRole('button', { name: 'Actions for DEMA' });
       await more.click();
       const menu = page.getByRole('menu', { name: 'Actions for DEMA' });
-      // คอม: มีรายการที่ 5 'Delete asset' (ปิดเพราะ DEMA ยังมีรายการ · เหตุผลอยู่ในข้อความ) · มือถือ: ไม่มีรายการนี้เลย (หน้าตาเหมือนเดิม)
-      await expect(menu.getByRole('menuitem')).toHaveText(w.width >= 1024 ? ['Add a transaction', 'Open holding', 'Edit', 'Delete all records', /^Delete asset/] : ['Add a transaction', 'Open holding', 'Edit', 'Delete all records']);
+      // คอม: มี 'Edit sector' และ 'Delete asset' (ปิดเพราะ DEMA ยังมีรายการ · เหตุผลอยู่ในข้อความ) · มือถือ: ไม่มีสองรายการนี้ (หน้าตาเหมือนเดิม)
+      await expect(menu.getByRole('menuitem')).toHaveText(w.width >= 1024 ? ['Add a transaction', 'Open holding', 'Edit', 'Edit sector', 'Delete all records', /^Delete asset/] : ['Add a transaction', 'Open holding', 'Edit', 'Delete all records']);
       await expect(menu.getByRole('menuitem').first()).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(menu).toHaveCount(0);
@@ -210,6 +210,36 @@ for (const w of WIDTHS) {
       await more.click();
       await menu.getByRole('menuitem', { name: 'Add a transaction' }).click();
       await expect(page.getByRole('heading', { level: 2, name: /DEMA/ }).first()).toBeVisible();
+    });
+
+    test('Edit sector (คอมเท่านั้น): เติมค่าเดิม · บันทึกแล้วจำค่า · ว่าง = ล้างค่า · Esc ปิดแล้วโฟกัสกลับปุ่ม ⋯', async ({ page }) => {
+      test.skip(w.width < 1024, 'ช่อง sector มีเฉพาะบนคอม');
+      await page.route((url) => !/^(localhost|127.0.0.1)$/.test(url.hostname), (route) => route.abort());
+      await page.goto('/harness.html?seed=1&investDemo=cat#/invest/portfolio/holdings');
+      const more = page.getByRole('button', { name: 'Actions for DEMA' });
+      await expect(more).toBeVisible({ timeout: 20_000 });
+      await more.click();
+      await page.getByRole('menu', { name: 'Actions for DEMA' }).getByRole('menuitem', { name: 'Edit sector' }).click();
+      const dialog = page.getByRole('dialog', { name: /Edit sector/ });
+      const input = dialog.getByLabel('Sector', { exact: true });
+      await expect(input).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(more).toBeFocused();
+
+      await more.click();
+      await page.getByRole('menu', { name: 'Actions for DEMA' }).getByRole('menuitem', { name: 'Edit sector' }).click();
+      await input.fill('Health Care');
+      await dialog.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByText('Sector saved')).toBeVisible();
+      await expect(dialog).toHaveCount(0);
+
+      await more.click();
+      await page.getByRole('menu', { name: 'Actions for DEMA' }).getByRole('menuitem', { name: 'Edit sector' }).click();
+      await expect(input).toHaveValue('Health Care');
+      await input.fill('');
+      await dialog.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByText('Sector cleared')).toBeVisible();
     });
   });
 }

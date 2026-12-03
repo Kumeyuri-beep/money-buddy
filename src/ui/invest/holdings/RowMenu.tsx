@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-export type RowAction = 'add' | 'open' | 'edit' | 'delete' | 'deleteAsset';
-const MENU_H = 5 * 44 + 40; // ความสูงเมนูโดยประมาณ (สูงสุด 5 รายการ × 44px + บรรทัดเหตุผล + ขอบ)
+export type RowAction = 'add' | 'open' | 'edit' | 'sector' | 'delete' | 'deleteAsset';
+const MENU_H = 6 * 44 + 40; // ความสูงเมนูโดยประมาณ (สูงสุด 6 รายการ × 44px + บรรทัดเหตุผล + ขอบ)
 const ITEMS: { id: RowAction; label: string; hint?: string }[] = [
   { id: 'add', label: 'Add a transaction' },
   { id: 'open', label: 'Open holding' },
   { id: 'edit', label: 'Edit', hint: 'Edit the latest price and exchange rate' },
+  { id: 'sector', label: 'Edit sector' },
   { id: 'delete', label: 'Delete all records' },
 ];
 
 /** เมนู ⋯ ของแถว: คีย์บอร์ดใช้ได้ (ลูกศรขึ้น/ลง · Esc ปิดแล้วโฟกัสกลับปุ่ม) · วางตำแหน่งแบบ fixed ไม่ถูกตารางเลื่อนตัด */
 /**
+ * sector: ไม่ส่ง/false = ไม่แสดงรายการ "Edit sector" (มือถือ · ช่อง sector มีเฉพาะบนคอม)
  * deleteAsset: ไม่ส่ง = ไม่แสดงรายการ "Delete asset" (มือถือ) · reason = null แปลว่ากดได้ · มีข้อความ = ปิดและแสดงเหตุผลใต้ชื่อรายการ
  */
-export function RowMenu({ label, onPick, deleteAsset }: { label: string; onPick: (a: RowAction, from: HTMLElement) => void; deleteAsset?: { reason: string | null } }) {
+export function RowMenu({ label, onPick, deleteAsset, sector = false }: { label: string; onPick: (a: RowAction, from: HTMLElement) => void; deleteAsset?: { reason: string | null }; sector?: boolean }) {
   const [open, setOpen] = useState<{ top: number; right: number; up: boolean } | null>(null);
   // วางเมนูใน body ทุกขนาดจอ: การ์ดกระจก (backdrop-filter) ทำให้ position: fixed ของลูกอิงกรอบการ์ด ไม่ใช่หน้าจอ เมนูจึงเปิดไกลจากปุ่มหรือหลุดนอกจอ
   // (พบบนคอมตอนทำ Delete asset · ยืนยันบนมือถือ/แท็บเล็ต 26 พ.ย. 2569)
@@ -83,7 +85,7 @@ export function RowMenu({ label, onPick, deleteAsset }: { label: string; onPick:
       </button>
       {open && inBody(
         <div ref={menu} role="menu" aria-label={label} className="hd-menu" style={{ top: open.top, right: open.right, transform: open.up ? 'translateY(-100%)' : undefined }} onKeyDown={onKey}>
-          {ITEMS.map((it) => (
+          {ITEMS.filter((it) => it.id !== 'sector' || sector).map((it) => (
             <button
               key={it.id}
               type="button"

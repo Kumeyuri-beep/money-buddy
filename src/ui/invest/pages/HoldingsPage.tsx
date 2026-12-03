@@ -61,6 +61,7 @@ export function HoldingsPage({ addSignal }: { addSignal: number }) {
     setMessage(null);
     if (a === 'add') ask({ panel: 'trade', assetId: row.assetId });
     else if (a === 'edit') ask({ panel: 'price', assetId: row.assetId });
+    else if (a === 'sector') ask({ panel: 'sector', assetId: row.assetId });
     else if (a === 'open') setOpenId((id) => (id === row.assetId ? '' : row.assetId));
     else if (a === 'deleteAsset') {
       if (data && planAssetDelete(data.trades, row.assetId).ok) setConfirm({ row, from, kind: 'asset' });
@@ -391,7 +392,7 @@ function HoldingTr(props: { needsRate: boolean; deleteAsset?: { reason: string |
           </td>
         ))}
         <td className="hd-actions">
-          <RowMenu label={`Actions for ${label}`} onPick={(a, from) => onPick(r, a, from)} deleteAsset={deleteAsset} />
+          <RowMenu label={`Actions for ${label}`} onPick={(a, from) => onPick(r, a, from)} deleteAsset={deleteAsset} sector={deleteAsset !== undefined} />
         </td>
       </tr>
       {open && (

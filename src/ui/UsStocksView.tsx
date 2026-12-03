@@ -37,7 +37,7 @@ interface Props {
   formsOnly?: boolean;
 }
 
-export type UsStocksRequest = { nonce: number } & ({ panel: 'stock' } | { panel: 'exchange' } | { panel: 'cash' } |{ panel: 'trade'; assetId: string; kind?: UsTradeKind } | { panel: 'price'; assetId: string } | { panel: 'edit'; tradeId: string });
+export type UsStocksRequest = { nonce: number } & ({ panel: 'stock' } | { panel: 'exchange' } | { panel: 'cash' } |{ panel: 'trade'; assetId: string; kind?: UsTradeKind } | { panel: 'price'; assetId: string } | { panel: 'sector'; assetId: string } | { panel: 'edit'; tradeId: string });
 
 type Panel =
   | { type: 'exchange' }
@@ -45,6 +45,8 @@ type Panel =
   | { type: 'cash' }
   | { type: 'trade'; assetId: string; kind: UsTradeKind; /** มี = กำลังแก้รายการนี้ (ฟอร์มเดียวกับ Add เติมค่าเดิม · บันทึกผ่าน replaceTrade) */ editId?: string }
   | { type: 'price'; assetId: string }
+  /** แก้ sector ของหุ้นที่มีอยู่ (บนคอม · บันทึกผ่าน saveCategories ช่องทางเดียวกับตอนเพิ่มหุ้น ไม่แตะฐานข้อมูลส่วนอื่น) */
+  | { type: 'sector'; assetId: string }
   | null;
 
 function StockShell({ desktop, onClose, children, labelledBy = 'us-stock-title' }: { desktop: boolean; onClose: () => void; children: ReactNode; labelledBy?: string }) {
@@ -158,6 +160,8 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
   const [cashId, setCashId] = useState('');
   const [stockForm, setStockForm] = useState({ name: '', ticker: '', exchange: 'NASDAQ', sector: '' });
   const [stockError, setStockError] = useState('');
+  const [sectorForm, setSectorForm] = useState('');
+  const [sectorError, setSectorError] = useState('');
   const [cashName, setCashName] = useState('USD cash');
   const [cashError, setCashError] = useState('');
   const [tradeForm, setTradeForm] = useState<UsTradeForm>(emptyUsTradeForm('', 'buy', today));
@@ -268,6 +272,25 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
       await finish('USD cash account created');
     } catch (err) {
       fail(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** บันทึก sector ของหุ้นที่มีอยู่ · ว่าง = ล้างค่า · อ่านหมวดล่าสุดมาส่งกลับตามเดิม (ไม่ทับหมวดที่แก้จากที่อื่น) เหมือนตอนเพิ่มหุ้น */
+  const submitSector = async (e: FormEvent, assetId: string) => {
+    e.preventDefault();
+    if (busy) return;
+    const sector = sectorForm.trim();
+    if (sector !== '' && !validSector(sector)) return setSectorError('Sector must be 1-60 characters without control characters (leave it empty to clear it)');
+    setSectorError('');
+    setBusy(true);
+    try {
+      const latest = await repo.loadInvestments();
+      await repo.saveCategories(latest.categories ?? [], [{ assetId, sector: sector === '' ? null : sector }]);
+      await finish(sector === '' ? 'Sector cleared' : 'Sector saved');
+    } catch (err) {
+      setSectorError(investError(err)); // อยู่ติดปุ่ม Save ฟอร์มยังเปิด ค่าที่กรอกยังอยู่
     } finally {
       setBusy(false);
     }
@@ -453,6 +476,10 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
     if (!row) return;
     if (request.panel === 'trade') {
       openTrade(row, request.kind ?? 'buy', document.activeElement instanceof HTMLElement ? document.activeElement : document.body);
+    } else if (request.panel === 'sector') {
+      setSectorForm(data?.assets.find((a) => a.id === row.assetId)?.sector ?? '');
+      setSectorError('');
+      open({ type: 'sector', assetId: row.assetId }, document.activeElement instanceof HTMLElement ? document.activeElement : undefined);
     } else {
       setPriceForm({ date: today, price: '', fxRate: '' });
       setPriceError('');
@@ -677,6 +704,49 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
               </button>
               <button type="submit" className="btn btn-primary btn-small" aria-disabled={busy || undefined}>
                 {formBusy ? 'Saving…' : 'Add stock'}
+              </button>
+            </div>
+          </form>
+        </StockShell>
+      )}
+
+      {panel?.type === 'sector' && (
+        <StockShell desktop={desktop} onClose={close} labelledBy="us-sector-title">
+          <h2 id="us-sector-title" ref={headingRef} tabIndex={-1}>
+            Edit sector · {stockRow(panel.assetId)?.ticker}
+          </h2>
+          <form onSubmit={(e) => void submitSector(e, panel.assetId)} onKeyDown={closeOnEscape} className="settings-form" noValidate>
+            <div className="field">
+              <label htmlFor="us-sector-input">Sector</label>
+              <input
+                id="us-sector-input"
+                type="text"
+                list="us-sector-list"
+                autoComplete="off"
+                placeholder="Choose or type, e.g. Information Technology"
+                value={sectorForm}
+                readOnly={formBusy || undefined}
+                aria-describedby="us-sector-help"
+                onChange={(e) => setSectorForm(e.target.value)}
+              />
+              <datalist id="us-sector-list">
+                {GICS_SECTORS.map((x) => (
+                  <option key={x} value={x} />
+                ))}
+              </datalist>
+              <p id="us-sector-help" className="muted small">Used by Analytics → Diversification and Portfolio → Categories. Leave it empty to clear it. Your categories stay as they are.</p>
+            </div>
+            {sectorError && (
+              <p className="avg-err" role="alert">
+                {sectorError}
+              </p>
+            )}
+            <div className="dialog-actions">
+              <button type="button" className="btn btn-ghost btn-small" onClick={close}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary btn-small" aria-disabled={busy || undefined}>
+                {formBusy ? 'Saving…' : 'Save'}
               </button>
             </div>
           </form>
