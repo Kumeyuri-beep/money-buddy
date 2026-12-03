@@ -6,7 +6,7 @@ import type { Asset, InvestmentData, TradeRecord } from '../../src/domain/invest
 const asset = (id: string, ticker: string): Asset => ({ id, name: `Demo ${ticker}`, kind: 'stock', accountId: 'inv-us', currency: 'USD', ticker, exchange: 'NASDAQ' }) as Asset;
 let n = 0;
 const trade = (assetId: string, kind: TradeRecord['kind'], date: string, amount: number, extra: Partial<TradeRecord> = {}): TradeRecord =>
-  ({ id: `t${++n}`, assetId, kind, date, createdAt: `${date}T03:00:00.000Z`, units: kind === 'dividend' ? undefined : 1_000_000_000, amount, fee: 0, withholding: 0, memo: '', fxRateMicro: 30_000_000, ...extra }) as TradeRecord;
+  ({ id: `t${++n}`, assetId, kind, date, createdAt: `${date}T03:00:00.000Z`, units: kind === 'dividend' ? undefined : '100000000', ...(kind === 'sell' ? { priceMicro: 100_000_000 } : { amount }), fee: 0, withholding: 0, memo: '', fxRateMicro: 30_000_000, ...extra }) as TradeRecord;
 
 function data(trades: TradeRecord[]): InvestmentData {
   return {
@@ -44,6 +44,11 @@ describe('R25.6 เทียบ 12 เดือนก่อนหน้า', () 
   it('ปีก่อนเป็น 0 = null', () => {
     expect(dividendChangeBps(500, 0)).toBeNull();
     expect(dividendChangeBps(0, 0)).toBeNull();
+  });
+  it('ใกล้ 2^53 / ไม่ใช่จำนวนเต็มปลอดภัย = RangeError', () => {
+    expect(() => dividendChangeBps(2 ** 53, 1)).toThrow(RangeError);
+    expect(() => dividendChangeBps(1, 2 ** 53)).toThrow(RangeError);
+    expect(() => dividendChangeBps(1, 0.5)).toThrow(RangeError);
   });
   it('ลดลงหมด = −100%', () => expect(dividendChangeBps(0, 7_300)).toBe(-10_000));
 });
@@ -121,6 +126,30 @@ describe('buildDividendsView', () => {
     expect(v.months[11]!.key).toBe('2026-11');
     expect(v.months.find((m) => m.key === '2026-03')!.gross).toBe(400);
     expect(v.monthsTotal).toBe(700);
+  });
+  it('วันสิ้นเดือน 31 มี.ค.: ปันผลตรงขอบทั้งสองวัน (ขอบล่างไม่รวม ขอบบนรวม)', () => {
+    const d = data([trade('a', 'buy', '2024-01-02', 10_000), trade('a', 'dividend', '2025-03-31', 111), trade('a', 'dividend', '2026-03-31', 300), trade('a', 'dividend', '2027-03-31', 600)]);
+    const v = buildDividendsView(d, '2027-03-31', 'USD');
+    // ปัจจุบัน (2026-03-31, 2027-03-31] = 600 · ก่อนหน้า (2025-03-31, 2026-03-31] = 300 (2025-03-31 ไม่รวม)
+    expect(v.annual).toBe(600);
+    expect(v.changeBps).toBe(10_000);
+  });
+  it('THB: changeBps เป็นตัวเลขจากยอดที่แปลงทีละรายการ', () => {
+    const d = data([trade('a', 'buy', '2024-01-02', 10_000), trade('a', 'dividend', '2025-06-01', 300, { fxRateMicro: 36_000_000 }), trade('a', 'dividend', '2026-06-01', 300, { fxRateMicro: 30_000_000 })]);
+    const v = buildDividendsView(d, today, 'THB');
+    expect(v.changeBps).toBe(dividendChangeBps(9_000, 10_800));
+    expect(buildDividendsView(d, today, 'USD').changeBps).toBe(0);
+  });
+  it('ปันผลไม่มีเรตในช่วง: สัดส่วนเป็น null และกราฟรายเดือนไม่นับรายการนั้น · เหตุผล missing-rate', () => {
+    const d = data([trade('a', 'buy', '2024-01-02', 10_000), trade('a', 'dividend', '2026-06-01', 600), trade('a', 'dividend', '2026-07-01', 500, { fxRateMicro: undefined })]);
+    const v = buildDividendsView(d, today, 'USD');
+    expect(v.holdings.every((h) => h.shareBps === null)).toBe(true);
+    expect(v.months.find((m) => m.key === '2026-07')!.gross).toBe(0);
+    expect(v.changeNa).toBe('missing-rate');
+  });
+  it('หุ้นที่ขายหมดแล้วและไม่มีปันผลใน 12 เดือนไม่อยู่ในรายการ', () => {
+    const d = data([trade('a', 'buy', '2024-01-02', 10_000), trade('b', 'buy', '2024-01-02', 10_000), trade('b', 'sell', '2024-06-02', 10_000), trade('a', 'dividend', '2026-06-01', 600)]);
+    expect(buildDividendsView(d, today, 'USD').holdings.map((h) => h.assetId)).toEqual(['a']);
   });
   it('ไม่มีหุ้น USD = ศูนย์ทั้งหมด ไม่ล้ม', () => {
     const v = buildDividendsView({ assets: [], trades: [], prices: [] }, today, 'USD');

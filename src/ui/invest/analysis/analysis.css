@@ -76,3 +76,11 @@ dl.avg-result .an-pos, dl.avg-result .an-neg { font-weight: 600; }
   .dv-pair { grid-template-columns: 1fr 1fr; align-items: start; }
   .dv-pi-body { grid-template-columns: minmax(240px, 1fr) 1.4fr; }
 }
+.dv-soon { display: grid; gap: 16px; }
+.dv-change-na { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.dv-change-na .iv-tip, .dv-stat-head .iv-pct .iv-tip { left: auto; right: 0; transform: none; }
+/* ป้ายยอดบนแท่งของการ์ดคู่ถูกตัดกลางคำที่ <1440px: ซ่อน (ยอดรวมและรายการสำหรับโปรแกรมอ่านหน้าจอยังมี) */
+@media (max-width: 1439px) { .dv-pair .iv-bar-val { visibility: hidden; } }
+@media (min-width: 1024px) { .dv-soon { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; } }
+/* ลดความโปร่งใส: การ์ดสรุปเป็นพื้นทึบ (CLAUDE.md) */
+@media (prefers-reduced-transparency: reduce) { .dv-page .iv-card { background: var(--surface-fallback); box-shadow: none; } }

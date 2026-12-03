@@ -8,7 +8,8 @@ import { roundHalfUpBig } from '../money/round';
 import { safeAdd } from '../money/safe';
 import { allocateBps } from './allocation';
 import type { DisplayCurrency } from './displayCurrency';
-import { addMonthsClamped, computeDividendMetrics, listUsdDividends } from './metrics';
+import { addMonthsClamped, computeDividendMetrics, listUsdDividends, replayWithFees } from './metrics';
+import { toTradesFx } from './tradesFx';
 import { assetCurrency, type InvestmentData } from './types';
 import { toSafeSatang } from './units';
 
@@ -63,6 +64,8 @@ export interface DividendsView {
   changeBps: number | null;
   /** R25.6 เป็น null เพราะประวัติไม่ถึง 24 เดือน */
   historyShort: boolean;
+  /** เหตุผลที่ R25.6 เป็น null (หน้าจอใช้บอกผู้ใช้) · null = คำนวณได้ */
+  changeNa: 'history' | 'missing-rate' | 'no-previous' | null;
   yieldBps: number | null;
   yieldOnCostBps: number | null;
   /** หุ้น USD ที่มีปันผลใน 12 เดือน หรือถืออยู่ · เรียงปันผลมากไปน้อย */
@@ -106,6 +109,7 @@ export function buildDividendsView(data: InvestmentData, today: string, currency
   const historyShort = firstUsd === null || firstUsd > from24;
   const windowMissing = missingRateDates.some((d) => inCur(d) || inPrev(d));
   const changeBps = historyShort || windowMissing ? null : dividendChangeBps(annual, previous);
+  const changeNa = changeBps !== null ? null : historyShort ? 'history' : windowMissing ? 'missing-rate' : 'no-previous';
 
   // รายหุ้น: R25.2 ของหุ้นนั้น (ข้อมูลของหุ้นนั้นเท่านั้น) · ปันผล 12 เดือนจากรายการเดียวกับยอดรวม
   const holdings: DividendHoldingRow[] = [];
@@ -117,9 +121,11 @@ export function buildDividendsView(data: InvestmentData, today: string, currency
       trades: data.trades.filter((t) => t.assetId === asset.id),
       prices: data.prices.filter((p) => p.assetId === asset.id),
       ...(data.fxRates ? { fxRates: data.fxRates } : {}),
+      ...(data.fxExchanges ? { fxExchanges: data.fxExchanges } : {}),
     };
     const m = computeDividendMetrics(sub, today);
-    const held = m.yieldOnCostBps !== null || sub.trades.some((t) => t.kind === 'buy');
+    // ถืออยู่ ณ วันนี้ (หุ้นที่ขายหมดแล้วและไม่มีปันผลใน 12 เดือนไม่แสดง)
+    const held = replayWithFees(toTradesFx(sub.trades.filter((t) => t.date <= today && t.fxRateMicro !== undefined))).position.units > 0n;
     if (gross === 0 && !held) continue;
     holdings.push({ assetId: asset.id, ticker: asset.ticker ?? '', name: asset.name, gross, yieldBps: m.yieldBps, yieldOnCostBps: m.yieldOnCostBps, shareBps: null });
   }
@@ -148,6 +154,7 @@ export function buildDividendsView(data: InvestmentData, today: string, currency
     incomplete: dm.incomplete,
     changeBps,
     historyShort,
+    changeNa,
     yieldBps: dm.yieldBps,
     yieldOnCostBps: dm.yieldOnCostBps,
     holdings,

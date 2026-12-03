@@ -69,17 +69,17 @@ export function DividendsPage() {
             <YieldPayoutCard view={view} />
           </div>
           <PassiveIncomeCard view={view} />
-          <div className="dv-pair">
+          <div className="dv-soon">
             <CardUnavailable id="dv-rating" title="Dividend rating">
               Reliability of each company&apos;s dividend needs automatic market data.
             </CardUnavailable>
             <CardUnavailable id="dv-growth" title="Average annual growth">
               Five-year dividend growth of each company needs automatic market data.
             </CardUnavailable>
+            <CardUnavailable id="dv-future" title="Future payments">
+              Upcoming payment dates and amounts need automatic market data.
+            </CardUnavailable>
           </div>
-          <CardUnavailable id="dv-future" title="Future payments">
-            Upcoming payment dates and amounts need automatic market data.
-          </CardUnavailable>
           <div className="dv-pair">
             <ReceivedCard view={view} />
             <ByHoldingCard view={view} />
@@ -117,25 +117,32 @@ function YieldCard({ view }: { view: DividendsView }) {
 function DividendsCard({ view }: { view: DividendsView }) {
   const c = view.currency;
   const change = view.changeBps;
-  const why = view.historyShort ? 'Needs 2 years of history' : 'Needs dividends in the previous 12 months, each with an exchange rate';
+  const why =
+    view.changeNa === 'history'
+      ? 'Needs 2 years of history: your first US stock transaction is less than 2 years ago.'
+      : view.changeNa === 'missing-rate'
+        ? 'Some dividends in the last 2 years have no exchange rate, so the two periods cannot be compared.'
+        : 'No dividends in the 12 months before, so there is nothing to compare with.';
   return (
     <section className="iv-card dv-stat" aria-labelledby="dv-div-title">
       <div className="dv-stat-head">
         <Title id="dv-div-title" tip="Dividends received in the last 12 months, before tax. The percentage compares them with the 12 months before.">
           Dividends
         </Title>
-        <span className={`iv-pct ${change === null ? 'muted' : change > 0 ? 'is-pos' : change < 0 ? 'is-neg' : ''}`}>
-          <span className="sr-only">Change from the previous 12 months </span>
-          {change === null ? (
-            <Dash why={why} />
-          ) : (
-            <>
-              <span aria-hidden="true">{change > 0 ? '▲ ' : change < 0 ? '▼ ' : ''}</span>
-              {signedPercentBps(change)}
-              {c === 'THB' && <InfoTip label="About the change in baht" tip="In baht this change also includes the effect of exchange rates on each dividend date." />}
-            </>
-          )}
-        </span>
+        {change === null ? (
+          <span className="dv-change-na muted">
+            vs prior 12 months: <span aria-hidden="true">—</span>
+            <span className="sr-only">not available</span>
+            <InfoTip label="Why the change is not shown" tip={why} />
+          </span>
+        ) : (
+          <span className={`iv-pct ${change > 0 ? 'is-pos' : change < 0 ? 'is-neg' : ''}`}>
+            <span className="sr-only">Change from the previous 12 months </span>
+            <span aria-hidden="true">{change > 0 ? '▲ ' : change < 0 ? '▼ ' : ''}</span>
+            {signedPercentBps(change)}
+            {c === 'THB' && <InfoTip label="About the change in baht" tip="In baht this change also includes the effect of exchange rates on each dividend date." />}
+          </span>
+        )}
       </div>
       <p className="iv-big num">
         {money(c, view.annual)}
@@ -197,7 +204,7 @@ function YieldPayoutCard({ view }: { view: DividendsView }) {
           <Bars
             items={rows.map((r) => ({ key: r.assetId, value: r.yieldBps ?? 0, extra: r.yieldOnCostBps, text: r.ticker }))}
             label="Dividend yield and yield on cost by holding. The list below has the same values."
-            render={(v) => percentBps(v)}
+            render={() => ''}
           />
           <ul className="iv-legend dv-legend" aria-label="Legend">
             <li>
