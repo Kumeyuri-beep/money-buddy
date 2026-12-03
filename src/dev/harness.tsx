@@ -17,7 +17,7 @@ import { editedTradeOf } from '../domain/invest/editImpact';
 import type { TradeRecord } from '../domain/invest/types';
 import { categoriesDemoRepository } from './categoriesDemo';
 import { rebalanceDemoRepository, type RebalanceDemoKind } from './rebalanceDemo';
-import { demoCashLedger, demoInvestments, demoInvestmentsNoRate, demoInvestmentsWithHistory, demoTransactionsData, demoTransactionsDataWithThai, demoTransactionsLedger } from './investDemo';
+import { demoCashLedger, demoInvestments, demoInvestmentsNoRate, demoInvestmentsZeroPrice, demoInvestmentsWithHistory, demoTransactionsData, demoTransactionsDataWithThai, demoTransactionsLedger } from './investDemo';
 import { AccountContext } from '../ui/AuthContext';
 import { MigrationWizard } from '../ui/MigrationWizard';
 import { wizardDemoRepository, type WizardDemoKind } from './wizardDemo';
@@ -87,8 +87,8 @@ function Harness() {
           <RepositoryProvider repository={categoriesDemoRepository()}>
             <App />
           </RepositoryProvider>
-        ) : params.get('investDemo') === '1' || params.get('investDemo') === 'report' || params.get('investDemo') === 'norate' || params.get('investDemo') === 'cash' || params.get('investDemo') === 'cashneg' || params.get('investDemo') === 'tx' || params.get('investDemo') === 'txthb' ? (
-          <RepositoryProvider repository={params.get('investDemo') === 'report' ? { ...localLedgerRepository(), loadInvestments: () => Promise.resolve(demoInvestmentsWithHistory()) } : params.get('investDemo') === 'norate' ? { ...localLedgerRepository(), loadInvestments: () => Promise.resolve(demoInvestmentsNoRate()) } : params.get('investDemo') === 'cash' || params.get('investDemo') === 'cashneg' ? cashDemoRepository(params.get('investDemo') === 'cashneg') : params.get('investDemo') === 'tx' ? txRepository() : params.get('investDemo') === 'txthb' ? txRepository(true) : demoRepository()}>
+        ) : params.get('investDemo') === '1' || params.get('investDemo') === 'report' || params.get('investDemo') === 'norate' || params.get('investDemo') === 'zeroprice' || params.get('investDemo') === 'cash' || params.get('investDemo') === 'cashneg' || params.get('investDemo') === 'tx' || params.get('investDemo') === 'txthb' ? (
+          <RepositoryProvider repository={params.get('investDemo') === 'report' ? { ...localLedgerRepository(), loadInvestments: () => Promise.resolve(demoInvestmentsWithHistory()) } : params.get('investDemo') === 'norate' ? { ...localLedgerRepository(), loadInvestments: () => Promise.resolve(demoInvestmentsNoRate()) } : params.get('investDemo') === 'zeroprice' ? { ...localLedgerRepository(), loadInvestments: () => Promise.resolve(demoInvestmentsZeroPrice()) } : params.get('investDemo') === 'cash' || params.get('investDemo') === 'cashneg' ? cashDemoRepository(params.get('investDemo') === 'cashneg') : params.get('investDemo') === 'tx' ? txRepository() : params.get('investDemo') === 'txthb' ? txRepository(true) : demoRepository()}>
             <App />
           </RepositoryProvider>
         ) : params.get('importRetry') !== null ? (

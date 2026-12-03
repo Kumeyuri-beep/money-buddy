@@ -303,7 +303,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
     if (busy) return;
     if (stockForm.name.trim() === '' || stockForm.ticker.trim() === '') return setStockError('Enter the stock name and ticker (for example, AAPL)');
     const sector = stockForm.sector.trim();
-    if (sector !== '' && !validSector(sector)) return setStockError('Sector must be 1-60 characters without control characters (leave it empty if you are not sure)');
+    if (sector !== '' && !validSector(sector)) return setStockError('Sector must be 1-60 characters. Leave it empty if you are not sure.');
     setStockError('');
     setBusy(true);
     try {
@@ -1074,9 +1074,10 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
         </section>
       )}
 
-      {!formsOnly && view.rows.length > 0 && t.valueThb > 0 && (
+      {!formsOnly && view.rows.length > 0 && (
         <p className="muted small" role="note">
-          Allocation by value: {view.allocation.map((s) => `${s.key === 'other' ? 'Other' : (view.rows.find((r) => r.assetId === s.key)?.ticker ?? s.key)} ${formatBps(s.bps)}`).join(' · ')} · Total realized gain {signed(t.realizedGainThb)}{t.complete ? '' : ' (incomplete)'} (for reference only, not a figure for tax filing)
+          {/* เอาสัดส่วน "Allocation by value" ออก (เจ้าของสั่ง 3 ธ.ค. 2569): คิดเป็นบาทเสมอและข้ามหุ้นไม่มีราคา · ใช้คอลัมน์ Weight ของตารางแทน */}
+          Total realized gain {signed(t.realizedGainThb)}{t.complete ? '' : ' (incomplete)'} (for reference only, not a figure for tax filing)
           · Total net dividends received {usdSigned(view.dividendNetUsdTotal)}{t.complete ? '' : ' (incomplete)'}
         </p>
       )}

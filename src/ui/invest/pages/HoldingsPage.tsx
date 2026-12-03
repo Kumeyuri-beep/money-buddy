@@ -383,6 +383,7 @@ function HoldingTr(props: { desktop: boolean; needsRate: boolean; deleteAsset?: 
             {r.ticker !== '' && <span className="hd-name">{r.name}</span>}
             {r.sold && <span className="hd-badge">Sold</span>}
             {needsRate && <span className="hd-badge">Needs rate</span>}
+            {!needsRate && r.units > 0n && r.missing !== 'error' && r.priceMicro === null && <span className="hd-badge">No price</span>}
           </span>
         </th>
         {cols.map((c) => (

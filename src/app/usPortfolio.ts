@@ -163,6 +163,8 @@ export function buildUsPortfolio(accounts: readonly Account[], entries: readonly
     const pos = replay.position;
     let latest: { priceMicro: number; date: string } | null = null;
     for (const p of data.prices) if (p.assetId === asset.id && p.date <= today && (latest === null || p.date > latest.date)) latest = { priceMicro: p.priceMicro, date: p.date };
+    // ราคาล่าสุดเป็น 0 (หรือติดลบ) = ไม่มีราคา (R20.7 · เจ้าของสั่ง 3 ธ.ค. 2569) ห้ามย้อนไปใช้ราคาเก่า และห้ามนับเป็นข้อผิดพลาด
+    if (latest !== null && latest.priceMicro <= 0) latest = null;
     const price = latest ? (() => { const days = daysBetween(latest.date, today); return { ...latest, days, stale: days > WEALTH_STALE_DAYS }; })() : null;
 
     let valueUsd: number | null = null;
@@ -245,4 +247,9 @@ export function buildUsPortfolio(accounts: readonly Account[], entries: readonly
     negativeCash: cash.filter((c) => c.cents < 0),
     allocation,
   };
+}
+
+/** ชื่อย่อหุ้นที่ยังถืออยู่แต่ไม่มีราคา (ไม่มีราคาเลย หรือราคาล่าสุดเป็น 0) · ไม่รวมแถวที่ขาดเรตหรือคำนวณผิดพลาด (มีป้ายของตัวเอง) · ใช้บอกผู้ใช้ว่าต้องกรอกราคาตัวไหน */
+export function stocksWithoutPrice(us: UsPortfolio): string[] {
+  return us.rows.filter((r) => r.units > 0n && r.price === null && !r.needsRate && r.error === undefined).map((r) => r.ticker || r.name);
 }

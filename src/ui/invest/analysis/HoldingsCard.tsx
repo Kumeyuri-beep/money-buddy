@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { usdPrice } from '../../../app/usdFormat';
+import { stocksWithoutPrice } from '../../../app/usPortfolio';
 import { formatBps } from '../../../domain/invest/allocation';
 import { formatUnits } from '../../../domain/invest/units';
 import { Dash } from './Dash';
@@ -33,6 +34,7 @@ export function HoldingsCard({ model, currency, initialSub = 'general' }: { mode
   const refs = useRef<Record<Sub, HTMLButtonElement | null>>({ general: null, dividend: null, profit: null });
   const { us, rows } = model;
   const complete = us.totals.complete;
+  const noPrice = stocksWithoutPrice(us);
 
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next = -1;
@@ -90,7 +92,8 @@ export function HoldingsCard({ model, currency, initialSub = 'general' }: { mode
       </div>
       {!complete && (
         <p className="muted small" role="status">
-          ⚠ Incomplete: some stocks have no price or exchange rate. Cost is never used in place of value. Enter them under Portfolio → Holdings.
+          ⚠ Incomplete: some stocks have no price or exchange rate. Cost is never used in place of value. Enter them on the Holdings page under Portfolio.
+          {noPrice.length > 0 && ` No price: ${noPrice.join(', ')}.`}
         </p>
       )}
       <div id="an-sub-panel" role="tabpanel" aria-labelledby={`an-sub-${sub}`}>
