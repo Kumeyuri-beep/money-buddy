@@ -4,7 +4,6 @@ import { investError } from './invest/investError';
 import { MissingRateNotice } from './invest/MissingRateNotice';
 import { fxRateText, usd } from '../app/usdFormat';
 import { buildUsPortfolio } from '../app/usPortfolio';
-import { formatBps } from '../domain/invest/allocation';
 import { emptyInvestments, type InvestmentData } from '../domain/invest/types';
 import type { Account, Entry } from '../domain/ledger/types';
 import { useRepository } from './RepositoryContext';
@@ -123,24 +122,6 @@ export function UsOverview({ today, accounts, entries, investments }: { today: s
           <p className="muted">Cannot be split yet because there are no holdings with both a price and an exchange rate</p>
         )}
       </section>
-
-      {view.allocation.length > 0 && (
-        <section className="solid card" aria-labelledby="uso-alloc-title">
-          <h2 id="uso-alloc-title">US stock allocation</h2>
-          <ul className="bill-list">
-            {view.allocation.map((s) => (
-              <li key={s.key} className="tx bill-row">
-                <div className="tx-main">
-                  <strong>{s.key === 'other' ? 'Other' : (view.rows.find((r) => r.assetId === s.key)?.ticker ?? s.key)}</strong>
-                </div>
-                <div className="bill-figures">
-                  <span className="num">{formatBps(s.bps)}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }

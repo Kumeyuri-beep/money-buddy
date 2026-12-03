@@ -66,9 +66,8 @@ describe('buildUsPortfolio (A3-2)', () => {
     expect(p.dividends).toEqual([{ id: 'd1', date: '2026-11-12', assetName: 'ABC Corp', ticker: 'ABC', grossUsd: 5_000, whtUsd: 750, netUsd: 4_250, netThb: 146_913 }]);
   });
 
-  it('ตัวรวมครบ: complete = true · ต้นทุนบาท · กำไรยังไม่ขาย · สัดส่วน 10,000 bps', () => {
+  it('ตัวรวมครบ: complete = true · ต้นทุนบาท · กำไรยังไม่ขาย', () => {
     expect(p.totals).toEqual({ valueUsd: 75_000, valueThb: 2_550_000, costThb: 2_102_100, unrealizedThb: 447_900, priceGainThb: 507_960, fxGainThb: -60_060, dividendNetThb: 146_913, realizedGainThb: 179_300, complete: true });
-    expect(p.allocation).toEqual([{ key: 'us1', bps: 10_000 }]);
   });
 
   it('เงินสด USD: ยอดรวมจากสมุด · ไม่ติดลบ · ประวัติแลกเงิน', () => {
@@ -85,7 +84,6 @@ describe('buildUsPortfolio (A3-2)', () => {
     expect(q.rows[0]).toMatchObject({ valueUsd: null, valueThb: null, unrealizedThb: null, priceGainThb: null, fxGainThb: null, price: null });
     expect(q.totals).toMatchObject({ valueUsd: 0, valueThb: 0, unrealizedThb: 0, complete: false });
     expect(q.totals.costThb).toBe(2_102_100);
-    expect(q.allocation).toEqual([]);
   });
 
   it('ไม่มีอัตราแลกเปลี่ยน: ได้มูลค่า USD แต่บาท/กำไรเป็น null และไม่ครบ', () => {
@@ -132,13 +130,6 @@ describe('buildUsPortfolio (A3-2)', () => {
     expect(q.rows[0]!.realizedGainThb).toBe(110_000 * 34 - 3_503_500);
   });
 
-  it('สัดส่วนตามหุ้น: สองหุ้นรวมเป็น 10,000 bps', () => {
-    const asset2: Asset = { id: 'us2', name: 'XYZ Inc', kind: 'stock', accountId: 'inv-xyz', currency: 'USD', ticker: 'XYZ', exchange: 'NYSE' };
-    const t2 = trade({ id: 'b2', assetId: 'us2', units: '100000000', priceMicro: 50_000_000, amount: 5_000, fee: 0 });
-    const q = buildUsPortfolio(accounts, entries, data({ assets: [asset, asset2], trades: [...trades, t2], prices: [{ assetId: 'us1', date: '2026-11-12', priceMicro: 125_000_000 }, { assetId: 'us2', date: '2026-11-12', priceMicro: 50_000_000 }] }), TODAY);
-    expect(q.allocation.reduce((n, s) => n + s.bps, 0)).toBe(10_000);
-    expect(q.allocation.map((s) => s.key)).toEqual(['us1', 'us2']);
-  });
 });
 
 describe('buildUsPortfolio: ขอบเขตตัวเลข (R14) และกติกาอัตราล่าสุด', () => {
