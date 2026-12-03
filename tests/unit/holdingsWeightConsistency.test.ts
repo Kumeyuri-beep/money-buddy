@@ -97,7 +97,7 @@ describe('Portfolio → Holdings: สัดส่วนเท่ากับแ�
       expect(page).toEqual(div);
     }
   });
-  it('ราคา 0 ทุกตัว: ไม่มีตัวเลขสัดส่วนทั้งสองที่ (หน้า Holdings นับราคา 0 เป็นแถวผิดพลาด · แดชบอร์ดนับเป็นไม่มีราคา · ผลสัดส่วนเหมือนกันคือ "—")', () => {
+  it('ราคา 0 ทุกตัว: ไม่มีตัวเลขสัดส่วนทั้งสองที่ (ราคา 0 = ไม่มีราคาทุกที่ · R20.7)', () => {
     const d = data({ a: 0, b: 0, c: 0 });
     for (const c of ['THB', 'USD'] as const) {
       const all = buildHoldingsView(d, TODAY, c).rows;

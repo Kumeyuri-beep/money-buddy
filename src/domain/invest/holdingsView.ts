@@ -173,7 +173,8 @@ function baseOf(asset: Asset, data: InvestmentData, today: string): Base {
   let divThb = 0;
   let latest: { priceMicro: number; date: string } | null = null;
   for (const p of data.prices) if (p.assetId === asset.id && p.date <= today && (latest === null || p.date > latest.date)) latest = { priceMicro: p.priceMicro, date: p.date };
-  const priceMicro = latest ? latest.priceMicro : null;
+  // ราคาล่าสุดเป็น 0 (หรือติดลบ) = ไม่มีราคา (R20.7) · แถวยังถือหน่วยเดิม แสดง "No price" ไม่ใช่ข้อผิดพลาด
+  const priceMicro = latest && latest.priceMicro > 0 ? latest.priceMicro : null;
   try {
     for (const t of own) {
       if (t.kind !== 'dividend' || t.fxRateMicro === undefined) continue;

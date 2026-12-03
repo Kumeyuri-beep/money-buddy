@@ -17,6 +17,19 @@ for (const width of WIDTHS) {
   test.describe(`Analytics · Diversification ${width}px`, () => {
     test.use({ viewport: { width, height: width >= 1024 ? 900 : 800 }, locale: 'en-US', timezoneId: 'Asia/Bangkok' });
 
+    test('ราคาล่าสุด 0 = ไม่มีราคา: ไม่แสดงสัดส่วน และบอกชื่อหุ้นที่ขาดราคา', async ({ page }) => {
+      const seen = watch(page);
+      await open(page, 'zeroprice');
+      const all = page.locator('section[aria-labelledby="dz-all-title"]');
+      await expect(all).toContainText('Shares are not shown');
+      await expect(all).toContainText('No price: DEMB');
+      // หน้า Common: ธง Incomplete บอกชื่อหุ้นที่ขาดราคา
+      await page.goto('/harness.html?seed=1&investDemo=zeroprice#/invest/analytics/common');
+      await expect(page.getByText(/Incomplete: some stocks have no price.*No price: DEMB./)).toBeVisible({ timeout: 20_000 });
+      expect(await overflowing(page)).toEqual([]);
+      expect(seen.errors).toEqual([]);
+    });
+
     test('All holdings · กลุ่ม 5 แบบ · Buy in · Show holdings · X-Ray Soon · ไม่ล้นจอ', async ({ page }) => {
       const seen = watch(page);
       await open(page, '1');

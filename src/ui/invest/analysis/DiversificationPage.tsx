@@ -111,12 +111,13 @@ function BuyIn({ basis, onBasis }: { basis: DiversificationBasis; onBasis: (b: D
   );
 }
 
+const noPriceNote = (view: DiversificationView): string => (view.basis === 'value' && view.noPrice.length > 0 ? ` No price: ${view.noPrice.join(', ')}. Enter a price under Portfolio → Holdings.` : '');
 const unavailable = (view: DiversificationView) =>
-  view.incompleteReason === 'zero'
+  (view.incompleteReason === 'zero'
     ? 'Shares are not shown: the total is zero, so there is nothing to divide.'
     : view.basis === 'value'
       ? 'Shares are not shown: a stock you hold has no price, or an exchange rate is missing. Cost is not used instead.'
-      : 'Shares are not shown: a stock you hold has a transaction without an exchange rate, or could not be calculated.';
+      : 'Shares are not shown: a stock you hold has a transaction without an exchange rate, or could not be calculated.') + noPriceNote(view);
 
 function HoldingsCard({ view, basis, onBasis }: { view: DiversificationView; basis: DiversificationBasis; onBasis: (b: DiversificationBasis) => void }) {
   const [active, setActive] = useState<string | null>(null);

@@ -53,6 +53,13 @@ export function demoInvestmentsNoRate(): InvestmentData {
   return { ...d, trades: d.trades.map((t) => { if (t.id !== 'div-d1') return t; const { fxRateMicro: _drop, ...rest } = t; return rest as TradeRecord; }) };
 }
 
+/** ข้อมูลสมมติที่ราคาล่าสุดของ DEMB เป็น 0 (?investDemo=zeroprice · ทดสอบป้าย Needs price / Incomplete · ราคา 0 = ไม่มีราคา R20.7) */
+export function demoInvestmentsZeroPrice(): InvestmentData {
+  const d = demoInvestments();
+  const latest = d.prices.filter((p) => p.assetId === 'd2').reduce((a, b) => (b.date > a.date ? b : a));
+  return { ...d, prices: [...d.prices, { assetId: 'd2', date: latest.date, priceMicro: 0 }].filter((p) => !(p.assetId === 'd2' && p.date === latest.date && p.priceMicro !== 0)) };
+}
+
 /**
  * ข้อมูลสมมติสำหรับหน้า Transactions (?investDemo=tx · ชุดของหน้านี้เอง): ซื้อ 6 ตัว + ขายล่าสุดของ DEMB + ปันผล DEMA (มีเรต) + ปันผล DEMC ไม่มีเรต
  * + แลกเงิน 1 รายการ · ลดข้อมูลให้เป็นของสมมติทั้งหมด ห้ามใช้ข้อมูลจริง

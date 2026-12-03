@@ -8,7 +8,7 @@
 import { allocateBps } from '../domain/invest/allocation';
 import type { Asset } from '../domain/invest/types';
 import { safeAdd } from '../domain/money/safe';
-import type { UsPortfolio } from './usPortfolio';
+import { stocksWithoutPrice, type UsPortfolio } from './usPortfolio';
 
 export type DiversificationBasis = 'value' | 'cost';
 export type DiversificationGroup = 'sector' | 'class' | 'currency' | 'region' | 'country';
@@ -41,6 +41,8 @@ export interface DiversificationView {
   incompleteReason: 'missing' | 'zero' | null;
   /** มีหุ้นที่ถืออยู่อย่างน้อยหนึ่งตัวที่ใส่ sector (ไม่มีเลย = หน้าเปิดแท็บ Classes ก่อน) */
   hasSector: boolean;
+  /** ชื่อย่อหุ้นที่ถืออยู่แต่ไม่มีราคา (ราคา 0 = ไม่มีราคา) · ใช้บอกผู้ใช้ว่าต้องกรอกราคาตัวไหน */
+  noPrice: string[];
   /** ทุกหุ้นที่ถือมีมูลค่า/ต้นทุนครบ (สัดส่วนคำนวณได้) */
   complete: boolean;
   total: number | null;
@@ -106,5 +108,5 @@ export function buildDiversification(us: UsPortfolio, assets: readonly Asset[], 
   }
   const incompleteReason = complete ? null : priced ? 'zero' : 'missing';
   const hasSector = rows.some((x) => (assetOf.get(x.r.assetId)?.sector?.trim() ?? '') !== '');
-  return { basis, incompleteReason, hasSector, complete, total, holdings, groups };
+  return { basis, incompleteReason, hasSector, noPrice: stocksWithoutPrice(us), complete, total, holdings, groups };
 }

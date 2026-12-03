@@ -188,7 +188,7 @@ for (const w of WIDTHS) {
       await more.click();
       const menu = page.getByRole('menu', { name: 'Actions for DEMA' });
       // คอม: มี 'Edit sector' และ 'Delete asset' (ปิดเพราะ DEMA ยังมีรายการ · เหตุผลอยู่ในข้อความ) · มือถือ: ไม่มีสองรายการนี้ (หน้าตาเหมือนเดิม)
-      await expect(menu.getByRole('menuitem')).toHaveText(w.width >= 1024 ? ['Add a transaction', 'Open holding', 'Edit', 'Edit sector', 'Delete all records', /^Delete asset/] : ['Add a transaction', 'Open holding', 'Edit', 'Delete all records']);
+      await expect(menu.getByRole('menuitem')).toHaveText(w.width >= 1024 ? ['Add a transaction', 'Open holding', 'Update price/rate', 'Edit sector', 'Delete all records', /^Delete asset/] : ['Add a transaction', 'Open holding', 'Update price/rate', 'Delete all records']);
       await expect(menu.getByRole('menuitem').first()).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(menu).toHaveCount(0);
@@ -240,6 +240,22 @@ for (const w of WIDTHS) {
       await input.fill('');
       await dialog.getByRole('button', { name: 'Save' }).click();
       await expect(page.getByText('Sector cleared')).toBeVisible();
+    });
+
+    test('ราคาล่าสุด 0 = ไม่มีราคา: ป้าย Needs price · หน่วยยังอยู่ · Weight เป็น — ทุกแถว · ไม่มีข้อความ Allocation by value', async ({ page }) => {
+      const seen = watch(page);
+      await page.route((url) => !/^(localhost|127.0.0.1)$/.test(url.hostname), (route) => route.abort());
+      await page.goto('/harness.html?seed=1&investDemo=zeroprice#/invest/portfolio/holdings');
+      const row = page.getByRole('row', { name: /Demo Beta Health/ });
+      await expect(row).toBeVisible({ timeout: 20_000 });
+      await expect(row).toContainText('Needs price');
+      await expect(row).toContainText('40'); // หน่วยยังอยู่ ไม่กลายเป็น 0
+      await expect(row).not.toContainText("Couldn't load");
+      await expect(page.getByRole('row', { name: /Demo Alpha Tech/ })).not.toContainText('Needs price');
+      await expect(page.getByText('Some holdings have no price or exchange rate')).toBeVisible();
+      await expect(page.getByText('Allocation by value')).toHaveCount(0);
+      expect(await overflowing(page)).toEqual([]);
+      expect(seen.errors).toEqual([]);
     });
   });
 }
