@@ -13,7 +13,7 @@ import './analysis/analysis.css';
  * แท็บ "Analytics" (เมนู Analytics → Common และ Growth · Growth = ตารางผลตอบแทนรายเดือน) (แบบ A แนว Snowball · ลูกน้อง 2): ตารางหุ้นที่ถือ (ทั่วไป/ปันผล/กำไร) ผลตอบแทนรายเดือน สัดส่วนสกุลเงิน ปันผลเทียบเงินลงทุน
  * ตัวเลขทุกตัวมาจากฟังก์ชันใน src/domain (ผ่าน analysis/analysisModel) ไม่มีสูตรเงินในคอมโพเนนต์ · สกุลที่แสดงตามปุ่ม ฿/USD ที่หัวโหมด
  */
-export function AnalysisTab({ part }: { part: 'common' | 'growth' }) {
+export function AnalysisTab({ part }: { part: 'common' }) {
   const { today, accounts, entries, data, currency } = useInvest();
   const built = useMemo(() => {
     if (data === null) return { model: null, failed: false };
@@ -29,7 +29,7 @@ export function AnalysisTab({ part }: { part: 'common' | 'growth' }) {
   return (
     <div className="invest-tab invest-analysis">
       <header className="an-head">
-        <h2 id="inv-analysis-title">{part === 'growth' ? 'Analytics · Growth' : 'Analytics'}</h2>
+        <h2 id="inv-analysis-title">Analytics</h2>
         <p className="muted">Every figure is calculated from your recorded transactions. Prices are never guessed.</p>
       </header>
       {built.failed ? (
@@ -46,12 +46,7 @@ export function AnalysisTab({ part }: { part: 'common' | 'growth' }) {
           <p className="muted">Add a stock and record a purchase under Portfolio → Holdings, then come back to see your holdings, monthly returns and dividends here.</p>
         </section>
       ) : (
-        part === 'growth' ? (
-          <>
-            <MissingRateNotice trades={model.us.missingRate} tickerOf={(id) => model.us.rows.find((r) => r.assetId === id)?.ticker ?? ''} />
-            <MonthlyReturnsCard model={model} />
-          </>
-        ) : (
+        (
           <>
             <MissingRateNotice trades={model.us.missingRate} tickerOf={(id) => model.us.rows.find((r) => r.assetId === id)?.ticker ?? ''} />
             <HoldingsCard model={model} currency={currency} />

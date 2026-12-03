@@ -5,6 +5,7 @@ import type { Asset, InvestmentData, TradeRecord } from '../../src/domain/invest
 import type { Account, Entry } from '../../src/domain/ledger/types';
 import { computeProfitSources } from '../../src/domain/invest/metrics';
 import { AnalysisTab } from '../../src/ui/invest/AnalysisTab';
+import { GrowthPage } from '../../src/ui/invest/analysis/GrowthPage';
 import { InvestContext, type InvestContextValue } from '../../src/ui/invest/InvestContext';
 import { buildAnalysisModel } from '../../src/ui/invest/analysis/analysisModel';
 import { percentBps, signedPercentBps } from '../../src/ui/invest/analysis/format';
@@ -95,7 +96,7 @@ describe('การ์ด Where the profit comes from (ProfitSourcesCard)', () =
 
 const ctx = (data: InvestmentData, currency: 'THB' | 'USD' = 'THB'): InvestContextValue => ({ today: TODAY, accounts: [], entries: [], wallets: [], data, loadError: '', reload: async () => undefined, onLedgerChanged: () => undefined, currency, setCurrency: () => undefined });
 // หน้า Analytics แยกเป็น Common + Growth: เรนเดอร์ทั้งสองส่วนรวมกัน เพื่อคงการตรวจเดิมทุกข้อ
-const render = (data: InvestmentData, currency: 'THB' | 'USD' = 'THB'): string => renderToStaticMarkup(createElement(InvestContext.Provider, { value: ctx(data, currency) }, createElement('div', null, createElement(AnalysisTab, { part: 'common' }), createElement(AnalysisTab, { part: 'growth' }))));
+const render = (data: InvestmentData, currency: 'THB' | 'USD' = 'THB'): string => renderToStaticMarkup(createElement(InvestContext.Provider, { value: ctx(data, currency) }, createElement('div', null, createElement(AnalysisTab, { part: 'common' }), createElement(GrowthPage))));
 
 describe('กรณีขอบ', () => {
   it('ผลตอบแทนติดลบผ่านโมเดล: ราคาปลาย ก.พ. $99 → -10.00% และทั้งปี -0.38%', () => {
