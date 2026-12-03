@@ -273,8 +273,11 @@ export function buildHoldingsView(data: InvestmentData, today: string, currency:
   const rows = data.assets.filter((a) => assetCurrency(a) === 'USD').map((a) => buildRow(baseOf(a, data, today), data, today, currency, rateMicro));
 
   // สัดส่วนมูลค่าเฉพาะที่ถืออยู่ · ต้องมีมูลค่าครบทุกตัว ไม่งั้นไม่แบ่ง (ไม่เดา)
+  // หุ้นที่คำนวณผิดพลาด (หน่วยกลายเป็น 0) หรือมีรายการไม่มีเรตวันรายการ (แม้ขายหมดแล้ว) = ไม่แบ่งทุกแถว ห้ามข้ามไปเงียบๆ
+  //   (เจ้าของสั่ง 3 ธ.ค. 2569 · ให้ตรงกับการ์ด Portfolio ของแดชบอร์ดและหน้า Diversification)
   const held = rows.filter((r) => r.units > 0n);
-  if (held.length > 0 && held.every((r) => r.value !== null)) {
+  const broken = rows.some((r) => r.missing === 'error' || r.missing === 'rate');
+  if (!broken && held.length > 0 && held.every((r) => r.value !== null)) {
     const shares = guard(() => allocateBps(held.map((r) => ({ key: r.assetId, weight: r.value as number }))), []);
     const bps = new Map(shares.map((s) => [s.key, s.bps]));
     if (shares.length > 0) for (const r of held) r.weightBps = bps.get(r.assetId) ?? 0;
