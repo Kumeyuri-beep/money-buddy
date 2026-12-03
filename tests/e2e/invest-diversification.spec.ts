@@ -23,7 +23,9 @@ for (const width of WIDTHS) {
       const all = page.locator('section[aria-labelledby="dz-all-title"]');
       await expect(all).toContainText('%');
       await expect(page.getByText('X-Ray Funds')).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Economy sectors', level: 2 })).toBeVisible();
+      // ข้อมูลสมมติไม่มี sector: เปิดที่ Classes ก่อน พร้อมข้อความบอกวิธีตั้ง sector
+      await expect(page.getByRole('heading', { name: 'Asset classes', level: 2 })).toBeVisible();
+      await expect(page.getByText('No stock has a sector yet')).toBeVisible();
       for (const [btn, title] of [['Classes', 'Asset classes'], ['Currencies', 'Currencies'], ['Regions', 'Regions'], ['Countries', 'Countries'], ['Sectors', 'Economy sectors']] as const) {
         await page.getByRole('group', { name: 'Group by' }).getByRole('button', { name: btn, exact: true }).click();
         await expect(page.getByRole('heading', { name: title, level: 2, exact: true })).toBeVisible();
@@ -37,6 +39,12 @@ for (const width of WIDTHS) {
       expect(await obscured(page), 'ถูกบัง').toEqual([]);
       expect(seen.external, 'คำขอออกนอกเครื่อง').toEqual([]);
       expect(seen.errors, 'error ใน console').toEqual([]);
+    });
+
+    test('ลิงก์ตั้ง sector พาไป Portfolio → Holdings', async ({ page }) => {
+      await open(page, '1');
+      await page.getByRole('link', { name: 'Portfolio → Holdings' }).click();
+      await expect(page).toHaveURL(/#\/invest\/portfolio\/holdings$/);
     });
 
     test('รายการไม่มีเรต: ไม่แสดงสัดส่วน บอกเหตุผล ไม่ใช้ต้นทุนแทน', async ({ page }) => {

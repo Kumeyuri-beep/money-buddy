@@ -181,7 +181,7 @@ export default function InvestMode({ today, accounts, entries, wallets, onLedger
           ) : page === 'analytics/common' ? (
             <AnalysisTab part="common" />
           ) : page === 'analytics/diversification' ? (
-            <DiversificationPage />
+            <DiversificationPage onHoldings={() => navigate('portfolio/holdings')} />
           ) : page === 'analytics/dividends' ? (
             <DividendsPage />
           ) : page === 'analytics/growth' ? (

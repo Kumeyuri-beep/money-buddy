@@ -39,6 +39,8 @@ export interface DiversificationView {
   basis: DiversificationBasis;
   /** เหตุผลที่ไม่ครบ · null = ครบ */
   incompleteReason: 'missing' | 'zero' | null;
+  /** มีหุ้นที่ถืออยู่อย่างน้อยหนึ่งตัวที่ใส่ sector (ไม่มีเลย = หน้าเปิดแท็บ Classes ก่อน) */
+  hasSector: boolean;
   /** ทุกหุ้นที่ถือมีมูลค่า/ต้นทุนครบ (สัดส่วนคำนวณได้) */
   complete: boolean;
   total: number | null;
@@ -103,5 +105,6 @@ export function buildDiversification(us: UsPortfolio, assets: readonly Asset[], 
       .sort((a, b) => (b.bps ?? -1) - (a.bps ?? -1) || (a.key === 'Not set' || a.key === 'Unknown' ? 1 : 0) - (b.key === 'Not set' || b.key === 'Unknown' ? 1 : 0) || a.key.localeCompare(b.key));
   }
   const incompleteReason = complete ? null : priced ? 'zero' : 'missing';
-  return { basis, incompleteReason, complete, total, holdings, groups };
+  const hasSector = rows.some((x) => (assetOf.get(x.r.assetId)?.sector?.trim() ?? '') !== '');
+  return { basis, incompleteReason, hasSector, complete, total, holdings, groups };
 }
