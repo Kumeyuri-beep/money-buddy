@@ -126,9 +126,10 @@ try {
   // 4) ด่าน RLS ด้วย token จริงตอนยังไม่เปลี่ยนรหัส
   const readBefore = await user.from('accounts').select('id');
   check('ยังไม่เปลี่ยนรหัส: อ่านตาราง accounts ไม่ได้ (ว่างหรือ error)', !readBefore.error ? (readBefore.data ?? []).length === 0 : true);
-  // ทุกคำสั่งเขียนส่ง x-expected-user เหมือนเว็บ (ตั้งแต่ 20261210000100 ไม่ส่ง = PT428) · ต้องถูกปฏิเสธที่ด่าน RLS ไม่ใช่เพราะไม่ส่งหัวคำขอ
+  // ทุกคำสั่งเขียนส่ง x-expected-user เหมือนเว็บ (ตั้งแต่ 20261210000100 ไม่ส่ง = PT428) · ต้องถูกปฏิเสธที่ด่าน RLS จริง:
+  // policy ของ accounts เป็น with check (private.can_use_data()) ซึ่งปฏิเสธด้วย 42501 · รหัสอื่น (PT428 PT412 เน็ต ตารางไม่มี) ต้องไม่นับว่าผ่าน
   const writeBefore = await user.from('accounts').insert({ id: 'spike-acc', type: 'asset', name: 'spike', currency: 'THB' }).setHeader('x-expected-user', userId);
-  check('ยังไม่เปลี่ยนรหัส: เขียนตาราง accounts ไม่ได้ (ด่าน RLS ไม่ใช่ PT428)', !!writeBefore.error && writeBefore.error?.code !== 'PT428', `code=${writeBefore.error?.code ?? '-'}`);
+  check('ยังไม่เปลี่ยนรหัส: เขียนตาราง accounts ไม่ได้ เพราะด่าน RLS (42501)', writeBefore.error?.code === '42501', `code=${writeBefore.error?.code ?? '-'}`);
 
   // 5) เปลี่ยนรหัส: รหัสเดิมซ้ำถูกปฏิเสธ รหัสใหม่ผ่าน ธงถูกเคลียร์
   const same = await user.auth.updateUser({ password: tempPassword });
