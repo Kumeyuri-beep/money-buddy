@@ -6,6 +6,7 @@
  *   - กำไร/ขาดทุนที่ยังไม่ขายเป็นค่าแสดงผล ไม่ลงสมุดบัญชี
  */
 
+import { latestUsablePrice } from '../domain/invest/latestPrice';
 import { daysBetween } from '../domain/bills/calendar';
 import { hasCode, type ErrorParams } from '../domain/errors/coded';
 import { averageCostMicro, type Position } from '../domain/invest/costBasis';
@@ -65,10 +66,9 @@ export function buildPortfolio(data: InvestmentData, today: string): Portfolio {
 
   for (const asset of [...data.assets].sort(byName)) {
     const trades = data.trades.filter((t) => t.assetId === asset.id);
-    // ราคาที่ลงวันที่ในอนาคต (พิมพ์ปีผิด) ไม่ถูกใช้เป็นราคาล่าสุด
-    const prices = data.prices.filter((p) => p.assetId === asset.id && p.date <= today).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-    const last = prices.at(-1);
-    const latestPrice = last ? { priceMicro: last.priceMicro, date: last.date } : null;
+    // ราคาที่ลงวันที่ในอนาคต (พิมพ์ปีผิด) ไม่ถูกใช้เป็นราคาล่าสุด · ราคาล่าสุด 0/ติดลบ = ยังไม่มีราคา (R20.7 · เจ้าของสั่ง 3 ธ.ค. 2569)
+    //   ไม่ย้อนใช้ราคาเก่า · ต้นทุน/ขายแล้ว/ปันผลยังนับ · มูลค่าไม่นับและเพิ่ม unpriced (เดิมโยน error แถวผิดพลาด ต้นทุนหลุดจากยอดรวม)
+    const latestPrice = latestUsablePrice(data.prices, asset.id, today);
     const priceStale = latestPrice !== null && daysBetween(latestPrice.date, today) > STALE_PRICE_DAYS;
     let row: AssetRowView;
     try {
