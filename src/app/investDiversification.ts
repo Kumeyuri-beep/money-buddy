@@ -1,7 +1,7 @@
 /**
  * หน้า Analytics · Diversification (แบบร่าง docs/design/invest-v2/11-analytics-diversification) · ฟังก์ชันล้วน ไม่แตะ DOM/ฐานข้อมูล
- * ไม่มีสูตรเงินใหม่ (R17): มูลค่า/ต้นทุนมาจาก buildUsPortfolio · สัดส่วนจาก allocateBps · น้ำหนักเป็นสตางค์ (valueThb / costThb)
- *   เหมือนการ์ด Portfolio ของแดชบอร์ด (สัดส่วนจึงเท่ากันทั้งมุมมอง ฿ และ $) · ยอดของกลุ่ม = ผลบวกยอดที่แปลงแล้วของแต่ละแถว (R26)
+ * ไม่มีสูตรเงินใหม่ (R17): มูลค่า/ต้นทุนมาจาก buildUsPortfolio · สัดส่วนจาก allocateBps · น้ำหนัก = ยอดในสกุลที่แสดง (R26: มุมมอง $ ใช้เซนต์ต้นทาง ไม่ต้องใช้เรต)
+ *   สัดส่วนในมุมมอง ฿ กับ $ จึงต่างกันได้ (ต้นทุนบาทใช้เรตวันซื้อ) · ยอดของกลุ่ม = ผลบวกยอดของแต่ละแถว (R26) · เหตุผล docs/decisions/2026-12-03-diversification-weights.md
  * "Buy in" = แบ่งตามต้นทุนของที่ยังถืออยู่แทนมูลค่าตลาด · ข้อมูลไม่ครบ (ไม่มีราคา/เรต) = สัดส่วน null ห้ามใช้ต้นทุนแทนมูลค่า (R20.7)
  * Sector มาจากที่ผู้ใช้ใส่เอง (ไม่ใส่ = Not set) · ประเทศ/ภูมิภาคดูจากตลาดที่ซื้อ (NYSE/NASDAQ = สหรัฐ · อื่นๆ = Unknown)
  */
@@ -37,6 +37,8 @@ export interface DiversificationSlice {
 }
 export interface DiversificationView {
   basis: DiversificationBasis;
+  /** เหตุผลที่ไม่ครบ · null = ครบ */
+  incompleteReason: 'missing' | 'zero' | null;
   /** ทุกหุ้นที่ถือมีมูลค่า/ต้นทุนครบ (สัดส่วนคำนวณได้) */
   complete: boolean;
   total: number | null;
@@ -63,13 +65,13 @@ function groupKey(group: DiversificationGroup, asset: Asset | undefined): string
 }
 
 export function buildDiversification(us: UsPortfolio, assets: readonly Asset[], currency: 'THB' | 'USD', basis: DiversificationBasis): DiversificationView {
-  const held = us.rows.filter((r) => r.units > 0n);
+  // แถวที่คำนวณผิดพลาด (error) อาจมี units = 0 ต้องอยู่ในรายการเพื่อทำให้ "ไม่ครบ" ไม่ใช่หายไปเงียบๆ
+  const held = us.rows.filter((r) => r.units > 0n || r.error !== undefined);
   const assetOf = new Map(assets.map((a) => [a.id, a]));
   const rows = held.map((r) => {
     const ok = !r.needsRate && r.error === undefined;
-    const weight = !ok ? null : basis === 'value' ? r.valueThb : r.costThb;
     const amount = !ok ? null : basis === 'value' ? (currency === 'THB' ? r.valueThb : r.valueUsd) : currency === 'THB' ? r.costThb : r.costUsd;
-    return { r, weight, amount };
+    return { r, weight: amount, amount };
   });
   // รายการ USD ที่ไม่มีเรต (หุ้นนั้นอาจหลุดจากหน่วยที่ถือ) = ไม่ครบ ไม่แบ่งสัดส่วนจากส่วนที่เหลือเงียบๆ (R26)
   const priced = rows.length > 0 && us.missingRate.length === 0 && rows.every((x) => x.weight !== null && x.amount !== null);
@@ -100,5 +102,6 @@ export function buildDiversification(us: UsPortfolio, assets: readonly Asset[], 
       .map(([key, g]) => ({ key, label: key, amount: complete ? g.amount : null, bps: gShares ? (gShares.get(key) ?? 0) : null, tickers: g.tickers.sort() }))
       .sort((a, b) => (b.bps ?? -1) - (a.bps ?? -1) || (a.key === 'Not set' || a.key === 'Unknown' ? 1 : 0) - (b.key === 'Not set' || b.key === 'Unknown' ? 1 : 0) || a.key.localeCompare(b.key));
   }
-  return { basis, complete, total, holdings, groups };
+  const incompleteReason = complete ? null : priced ? 'zero' : 'missing';
+  return { basis, incompleteReason, complete, total, holdings, groups };
 }

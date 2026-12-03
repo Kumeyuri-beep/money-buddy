@@ -104,3 +104,6 @@ dl.avg-result .an-pos, dl.avg-result .an-neg { font-weight: 600; }
 .dz-list li.s1 { --bar: var(--chart-slice1); } .dz-list li.s2 { --bar: var(--chart-slice2); } .dz-list li.s3 { --bar: var(--chart-slice3); } .dz-list li.s4 { --bar: var(--chart-slice4); }
 .dz-list li.s5 { --bar: var(--chart-slice5); } .dz-list li.s6 { --bar: var(--chart-slice6); } .dz-list li.s7 { --bar: var(--chart-slice7); }
 .dz-tickers { grid-column: 1 / -1; }
+
+.dz-list li.sother, .dv-pi-list li.sother { --bar: var(--chart-slice-other); }
+.dz-list li:focus-visible, .dv-pi-list li:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; background: var(--ov-6); }

@@ -58,6 +58,41 @@ describe('buildDiversification', () => {
     expect(build(noRate, 'THB', 'value').complete).toBe(false);
     expect(build(noRate, 'THB', 'cost').complete).toBe(false);
   });
+  it('ราคา 0 (ระบบถือว่าราคาไม่ถูกต้อง แถวนั้นคำนวณไม่ได้) = ไม่ครบ ไม่ล้ม ไม่แบ่งสัดส่วนจากที่เหลือ', () => {
+    expect(build(data({ a: 0, b: 0, c: 0 }), 'USD', 'value').complete).toBe(false);
+    const someZero = build(data({ a: 200_000_000, b: 100_000_000, c: 0 }), 'USD', 'value');
+    expect(someZero.complete).toBe(false);
+    expect(someZero.holdings.every((h) => h.bps === null)).toBe(true);
+  });
+  it('ขายหมดแล้ว: ไม่อยู่ในรายการ และไม่ทำให้ไม่ครบ', () => {
+    const as = [mk('a', 'AAA'), mk('b', 'BBB')];
+    const sell = { id: 's1', assetId: 'b', kind: 'sell', date: '2026-11-05', createdAt: '2026-11-05T03:00:00.000Z', units: '1000000000', priceMicro: 100_000_000, fee: 0, withholding: 0, memo: '', fxRateMicro: 35_000_000 } as TradeRecord;
+    const v = build(data({ a: 100_000_000, b: 100_000_000 }, as, [buy('a'), buy('b'), sell]), 'USD', 'value');
+    expect(v.complete).toBe(true);
+    expect(v.holdings.map((h) => h.ticker)).toEqual(['AAA']);
+  });
+  it('คำนวณหุ้นตัวหนึ่งไม่ได้ (ขายเกินที่ถือ) = ไม่ครบ ไม่แบ่งสัดส่วนจากที่เหลือเงียบๆ', () => {
+    const as = [mk('a', 'AAA'), mk('b', 'BBB')];
+    const oversell = { id: 's2', assetId: 'b', kind: 'sell', date: '2026-11-05', createdAt: '2026-11-05T03:00:00.000Z', units: '2000000000', priceMicro: 100_000_000, fee: 0, withholding: 0, memo: '', fxRateMicro: 35_000_000 } as TradeRecord;
+    const v = build(data({ a: 100_000_000, b: 100_000_000 }, as, [buy('a'), buy('b'), oversell]), 'USD', 'value');
+    expect(v.complete).toBe(false);
+  });
+  it('Buy in มุมมอง USD ใช้เซนต์ต้นทาง (R26): ซื้อ $ เท่ากันที่เรตต่างกัน = สัดส่วนเท่ากัน · มุมมอง ฿ ต่างกันตามเรตวันซื้อ', () => {
+    const as = [mk('a', 'AAA'), mk('b', 'BBB')];
+    const d2 = data({ a: 100_000_000, b: 100_000_000 }, as, [buy('a', 30_000_000), buy('b', 40_000_000)]);
+    expect(build(d2, 'USD', 'cost').holdings.map((h) => h.bps)).toEqual([5_000, 5_000]);
+    expect(build(d2, 'THB', 'cost').holdings.map((h) => h.bps)).toEqual([5_714, 4_286]);
+  });
+  it('ไม่มีเรตล่าสุดแต่มีราคา: มุมมอง USD คำนวณได้ (ไม่ต้องใช้เรต) · มุมมอง ฿ ไม่ครบ', () => {
+    const d2 = { ...data({ a: 100_000_000, b: 100_000_000, c: 100_000_000 }), fxRates: [] };
+    expect(build(d2, 'USD', 'value').complete).toBe(true);
+    expect(build(d2, 'THB', 'value').complete).toBe(false);
+  });
+  it('ทุกกลุ่มรวมได้ 10,000 พอดี · ยอดมุมมอง ฿ = ผลบวกยอดแถว', () => {
+    const v = build(d, 'THB', 'value');
+    for (const g of Object.values(v.groups)) expect(g.reduce((n, sl) => n + (sl.bps ?? 0), 0)).toBe(10_000);
+    expect(v.total).toBe(v.holdings.reduce((n, h) => n + (h.amount ?? 0), 0));
+  });
   it('ไม่มีหุ้นที่ถือ: ว่าง ไม่ล้ม', () => {
     const v = build({ assets: [], trades: [], prices: [] }, 'USD', 'value');
     expect(v.holdings).toEqual([]);

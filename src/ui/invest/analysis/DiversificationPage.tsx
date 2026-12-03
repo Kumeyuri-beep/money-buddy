@@ -3,13 +3,14 @@ import { baht } from '../../../app/bahtFormat';
 import { buildDiversification, DIVERSIFICATION_GROUPS, type DiversificationBasis, type DiversificationGroup, type DiversificationSlice, type DiversificationView } from '../../../app/investDiversification';
 import { buildUsPortfolio } from '../../../app/usPortfolio';
 import { usd } from '../../../app/usdFormat';
-import { formatBps, groupSmallShares } from '../../../domain/invest/allocation';
+import { groupSmallShares } from '../../../domain/invest/allocation';
 import { useInvest } from '../InvestContext';
 import { MissingRateNotice } from '../MissingRateNotice';
 import { InfoTip } from '../Tip';
 import { Donut } from '../dashboard/PortfolioCard';
 import { barPercent } from '../dashboard/dashboardView';
 import '../dashboard/dashboard.css';
+import { percentBps } from './format';
 import './analysis.css';
 
 /**
@@ -17,7 +18,20 @@ import './analysis.css';
  * ตัวเลขทั้งหมดมาจาก buildDiversification (src/app/investDiversification.ts · R17 allocateBps) ไม่มีสูตรเงินในคอมโพเนนต์
  * X-Ray Funds (หุ้นข้างในกองทุน) ต้องใช้ข้อมูลตลาด (เฟส B) จึงแสดงเป็น Soon
  */
-const MAX_PIECES = 9;
+/** 7 ชิ้น (ชิ้นที่ 7 อาจเป็น Other) = ใช้สีได้ไม่ซ้ำกัน (มี 7 สี) */
+const MAX_PIECES = 7;
+
+/** ชิ้นโดนัท + สีและชิ้นของแต่ละแถวในรายการ (แถวที่ถูกรวมเป็น Other ใช้สีและไฮไลต์ของ Other) */
+function donutFor(items: readonly { key: string; label: string; bps: number }[]) {
+  const grouped = groupSmallShares(items.map((i) => ({ key: i.key, bps: i.bps })), MAX_PIECES);
+  const pieces = grouped.map((g) => ({ key: g.key, label: g.key === 'other' ? 'Other' : (items.find((i) => i.key === g.key)?.label ?? g.key), bps: g.bps }));
+  const index = new Map(pieces.map((p, i) => [p.key, i]));
+  const pieceOf = (key: string): string => (index.has(key) ? key : 'other');
+  const colorOf = (key: string): string => (pieceOf(key) === 'other' ? 'sother' : `s${String((index.get(key) ?? 0) + 1)}`);
+  return { pieces, pieceOf, colorOf };
+}
+/** ไฮไลต์จากเมาส์และคีย์บอร์ด (Tab ไปที่แถว) */
+const hover = (key: string, setActive: (k: string | null) => void) => ({ tabIndex: 0, onMouseEnter: () => setActive(key), onMouseLeave: () => setActive(null), onFocus: () => setActive(key), onBlur: () => setActive(null) });
 const NOUN: Record<DiversificationGroup, [string, string]> = { sector: ['sector', 'sectors'], class: ['class', 'classes'], currency: ['currency', 'currencies'], region: ['region', 'regions'], country: ['country', 'countries'] };
 const money = (c: 'THB' | 'USD', v: number): string => (c === 'THB' ? baht(v) : usd(v));
 
@@ -26,12 +40,12 @@ export function DiversificationPage() {
   const [basis, setBasis] = useState<DiversificationBasis>('value');
   const [group, setGroup] = useState<DiversificationGroup>('sector');
   const built = useMemo(() => {
-    if (data === null) return { view: null, missing: [], failed: false };
+    if (data === null) return { view: null, missing: [], tickers: new Map<string, string>(), failed: false };
     try {
       const us = buildUsPortfolio(accounts, entries, data, today);
-      return { view: buildDiversification(us, data.assets, currency, basis), missing: us.missingRate, failed: false };
+      return { view: buildDiversification(us, data.assets, currency, basis), missing: us.missingRate, tickers: new Map(us.rows.map((r) => [r.assetId, r.ticker])), failed: false };
     } catch (e) {
-      if (e instanceof RangeError) return { view: null, missing: [], failed: true };
+      if (e instanceof RangeError) return { view: null, missing: [], tickers: new Map<string, string>(), failed: true };
       throw e;
     }
   }, [accounts, entries, data, today, currency, basis]);
@@ -64,7 +78,7 @@ export function DiversificationPage() {
         </section>
       ) : (
         <>
-          <MissingRateNotice trades={built.missing} tickerOf={(id) => view.holdings.find((h) => h.assetId === id)?.ticker ?? ''} />
+          <MissingRateNotice trades={built.missing} tickerOf={(id) => built.tickers.get(id) ?? ''} />
           <HoldingsCard view={view} basis={basis} onBasis={setBasis} />
           <div className="iv-seg dz-groups" role="group" aria-label="Group by">
             {DIVERSIFICATION_GROUPS.map((g) => (
@@ -91,13 +105,17 @@ function BuyIn({ basis, onBasis }: { basis: DiversificationBasis; onBasis: (b: D
   );
 }
 
-const unavailable = (basis: DiversificationBasis) =>
-  basis === 'value' ? 'Shares are not shown: a stock you hold has no price or exchange rate. Cost is not used instead.' : 'Shares are not shown: a stock you hold has a transaction without an exchange rate.';
+const unavailable = (view: DiversificationView) =>
+  view.incompleteReason === 'zero'
+    ? 'Shares are not shown: the total is zero, so there is nothing to divide.'
+    : view.basis === 'value'
+      ? 'Shares are not shown: a stock you hold has no price, or an exchange rate is missing. Cost is not used instead.'
+      : 'Shares are not shown: a stock you hold has a transaction without an exchange rate, or could not be calculated.';
 
 function HoldingsCard({ view, basis, onBasis }: { view: DiversificationView; basis: DiversificationBasis; onBasis: (b: DiversificationBasis) => void }) {
   const [active, setActive] = useState<string | null>(null);
   const c = useInvest().currency;
-  const pieces = view.complete ? groupSmallShares(view.holdings.map((h) => ({ key: h.assetId, bps: h.bps ?? 0 })), MAX_PIECES).map((s) => ({ key: s.key, label: s.key === 'other' ? 'Other' : (view.holdings.find((h) => h.assetId === s.key)?.ticker ?? s.key), bps: s.bps })) : [];
+  const d = donutFor(view.complete ? view.holdings.map((h) => ({ key: h.assetId, label: h.ticker, bps: h.bps ?? 0 })) : []);
   return (
     <section className="solid card an-card" aria-labelledby="dz-all-title">
       <div className="an-card-head">
@@ -108,17 +126,17 @@ function HoldingsCard({ view, basis, onBasis }: { view: DiversificationView; bas
         <BuyIn basis={basis} onBasis={onBasis} />
       </div>
       {!view.complete ? (
-        <p className="muted">{unavailable(basis)}</p>
+        <p className="muted">{unavailable(view)}</p>
       ) : (
         <div className="dv-pi-body">
-          <Donut pieces={pieces} active={active} onActive={setActive} center={{ top: `${String(view.holdings.length)} holding${view.holdings.length === 1 ? '' : 's'}`, main: money(c, view.total ?? 0) }} ariaLabel="Share of each holding. The list has the same values." />
+          <Donut pieces={d.pieces} active={active} onActive={setActive} center={{ top: `${String(view.holdings.length)} holding${view.holdings.length === 1 ? '' : 's'}`, main: money(c, view.total ?? 0) }} ariaLabel="Share of each holding. The list has the same values." />
           <ul className="dz-list">
-            {view.holdings.map((h, i) => (
-              <li key={h.assetId} className={`s${String((i % 7) + 1)}${active === h.assetId ? ' is-active' : ''}`} onMouseEnter={() => setActive(h.assetId)} onMouseLeave={() => setActive(null)}>
+            {view.holdings.map((h) => (
+              <li key={h.assetId} className={`${d.colorOf(h.assetId)}${active === d.pieceOf(h.assetId) ? ' is-active' : ''}`} {...hover(d.pieceOf(h.assetId), setActive)}>
                 <span className="dz-dot" aria-hidden="true" />
                 <span className="dz-badge">{h.ticker}</span>
                 <span className="dz-name">{h.name}</span>
-                <span className="dz-val num">{formatBps(h.bps ?? 0)}</span>
+                <span className="dz-val num">{percentBps(h.bps ?? 0)}</span>
               </li>
             ))}
           </ul>
@@ -136,11 +154,13 @@ function GroupCard({ view, group, basis, onBasis }: { view: DiversificationView;
   const meta = DIVERSIFICATION_GROUPS.find((g) => g.id === group)!;
   const slices: DiversificationSlice[] = view.groups[group];
   const titleId = `dz-group-title-${group}`;
+  const d = donutFor(view.complete ? slices.map((sl) => ({ key: sl.key, label: sl.label, bps: sl.bps ?? 0 })) : []);
   return (
     <section className="solid card an-card" aria-labelledby={titleId}>
       <div className="an-card-head">
         <div className="iv-card-title">
           <h2 id={titleId}>{meta.title}</h2>
+          <InfoTip label={`About ${meta.title}`} tip={`Share of your US stocks by ${meta.label.toLowerCase()}.`} />
         </div>
         <span className="dz-opts">
           <BuyIn basis={basis} onBasis={onBasis} />
@@ -151,22 +171,22 @@ function GroupCard({ view, group, basis, onBasis }: { view: DiversificationView;
         </span>
       </div>
       {!view.complete ? (
-        <p className="muted">{unavailable(basis)}</p>
+        <p className="muted">{unavailable(view)}</p>
       ) : (
         <div className="dv-pi-body">
           <Donut
-            pieces={slices.map((s) => ({ key: s.key, label: s.label, bps: s.bps ?? 0 }))}
+            pieces={d.pieces}
             active={active}
             onActive={setActive}
             center={{ top: `${String(slices.length)} ${NOUN[group][slices.length === 1 ? 0 : 1]}`, main: money(c, view.total ?? 0) }}
             ariaLabel={`Share by ${meta.label.toLowerCase()}. The list has the same values.`}
           />
           <ul className="dv-pi-list">
-            {slices.map((s, i) => (
-              <li key={s.key} className={`s${String((i % 7) + 1)}${active === s.key ? ' is-active' : ''}`} onMouseEnter={() => setActive(s.key)} onMouseLeave={() => setActive(null)}>
+            {slices.map((s) => (
+              <li key={s.key} className={`${d.colorOf(s.key)}${active === d.pieceOf(s.key) ? ' is-active' : ''}`} {...hover(d.pieceOf(s.key), setActive)}>
                 <span className="dv-pi-name">{s.label}</span>
                 <span className="dv-pi-val num">
-                  {formatBps(s.bps ?? 0)} <span className="muted">({money(c, s.amount ?? 0)})</span>
+                  {percentBps(s.bps ?? 0)} <span className="muted">({money(c, s.amount ?? 0)})</span>
                 </span>
                 <span className="dv-pi-track" aria-hidden="true">
                   <span style={{ width: `${barPercent(s.bps ?? 0, 10_000)}%` }} />
