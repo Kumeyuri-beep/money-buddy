@@ -169,8 +169,19 @@ describe('R24.6 (แก้ 3 ธ.ค. 2569): สัดส่วนตามม�
   it('หุ้นคำนวณผิดพลาด (ขายเกินที่ถือ หน่วยเป็น 0): null ทุกแถว ไม่ข้ามไปเงียบๆ', () => {
     const base = data({ a: 200_000_000, b: 100_000_000, c: 50_000_000 });
     const d = { ...base, trades: [...base.trades, sell('c', '2000000000')] };
-    const rows = buildHoldingRows(us(d), 'USD');
-    expect(rows.every((r) => r.bps === null)).toBe(true);
-    expect(same(d, 'USD').dash.size).toBeGreaterThan(0);
+    for (const c of ['THB', 'USD'] as const) {
+      const rows = buildHoldingRows(us(d), c);
+      expect(rows.every((r) => r.bps === null)).toBe(true);
+      expect(rows.some((r) => r.assetId === 'c')).toBe(false); // หน่วย 0 ไม่อยู่ในตาราง แต่ทำให้ไม่ครบ
+      const div = buildDiversification(us(d), d.assets, c, 'value');
+      expect(div.holdings.find((h) => h.assetId === 'c')?.bps).toBeNull();
+    }
+  });
+  it('มุมมอง USD ราคา 0 ทุกตัว (มูลค่ารวม 0): null ทุกแถว', () => {
+    expect(buildHoldingRows(us(data({ a: 0, b: 0, c: 0 })), 'USD').every((r) => r.bps === null)).toBe(true);
+  });
+  it('ไม่มีเรตล่าสุด: มุมมอง $ ยังแบ่งได้จากเซนต์ต้นทาง (มูลค่าเท่ากัน = แจกเศษรวม 10,000)', () => {
+    const d = { ...data({ a: 100_000_000, b: 100_000_000, c: 100_000_000 }), fxRates: [] };
+    expect(buildHoldingRows(us(d), 'USD').map((r) => r.bps)).toEqual([3_334, 3_333, 3_333]);
   });
 });
