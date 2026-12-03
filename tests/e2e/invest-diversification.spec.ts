@@ -41,6 +41,22 @@ for (const width of WIDTHS) {
       expect(seen.errors, 'error ใน console').toEqual([]);
     });
 
+    test('รายการข้างโดนัท: Tab หยุดแถวแรกครั้งเดียว ลูกศรเลื่อนแถวและไฮไลต์ตาม', async ({ page }) => {
+      await open(page, '1');
+      const rows = page.getByRole('list', { name: /^Holdings. Use arrow keys/ }).getByRole('listitem');
+      expect(await rows.count()).toBeGreaterThan(1);
+      await expect(rows.first()).toHaveAttribute('tabindex', '0');
+      await expect(rows.nth(1)).toHaveAttribute('tabindex', '-1');
+      await rows.first().focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(rows.nth(1)).toBeFocused();
+      await expect(rows.nth(1)).toHaveClass(/is-active/);
+      await page.keyboard.press('End');
+      await expect(rows.last()).toBeFocused();
+      await page.keyboard.press('Home');
+      await expect(rows.first()).toBeFocused();
+    });
+
     test('ลิงก์ตั้ง sector พาไป Portfolio → Holdings', async ({ page }) => {
       await open(page, '1');
       await page.getByRole('link', { name: 'Portfolio → Holdings' }).click();
