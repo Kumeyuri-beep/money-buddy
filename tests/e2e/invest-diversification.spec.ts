@@ -30,6 +30,17 @@ for (const width of WIDTHS) {
       expect(seen.errors).toEqual([]);
     });
 
+    test('ราคาล่าสุด 0: แดชบอร์ด · Growth · Report · Dividends ไม่ขึ้นข้อผิดพลาด (นับเป็นไม่มีราคา)', async ({ page }) => {
+      const seen = watch(page);
+      await page.route((url) => !/^(localhost|127.0.0.1)$/.test(url.hostname), (route) => route.abort());
+      for (const path of ['', 'analytics/growth', 'analytics/report', 'analytics/dividends']) {
+        await page.goto(`/harness.html?seed=1&investDemo=zeroprice#/invest${path ? `/${path}` : ''}`);
+        await expect(page.locator('main h2').first()).toBeVisible({ timeout: 20_000 });
+        await expect(page.getByRole('alert').filter({ hasText: /too large|could not|couldn't/i })).toHaveCount(0);
+      }
+      expect(seen.errors).toEqual([]);
+    });
+
     test('All holdings · กลุ่ม 5 แบบ · Buy in · Show holdings · X-Ray Soon · ไม่ล้นจอ', async ({ page }) => {
       const seen = watch(page);
       await open(page, '1');

@@ -15,6 +15,7 @@ import { splitTradesByRate } from './tradesFx';
 import { problem } from './errorCodes';
 import { convertMinor } from './fx';
 import { latestFxRate } from './fxRate';
+import { latestUsablePrice } from './latestPrice';
 import { toReplayTrades } from './rules';
 import { assetCurrency, type Asset, type InvestmentData } from './types';
 import { valueInSatang } from './units';
@@ -133,11 +134,8 @@ export function wealthSummary(accounts: readonly Account[], entries: readonly En
   }
 
   // ---- สินทรัพย์: จำนวนหน่วยที่ถือ × ราคาล่าสุดที่กรอก ----
-  const latestPrice = (asset: Asset): { date: string; priceMicro: number } | undefined => {
-    let best: { date: string; priceMicro: number } | undefined;
-    for (const p of inv.prices) if (p.assetId === asset.id && p.date <= asOf && (!best || p.date > best.date)) best = { date: p.date, priceMicro: p.priceMicro };
-    return best;
-  };
+  // ราคาล่าสุด 0/ติดลบ = ไม่มีราคา (R20.7): ไม่นับมูลค่า และแจ้งใน missing ห้ามนับเป็น 0
+  const latestPrice = (asset: Asset): { date: string; priceMicro: number } | undefined => latestUsablePrice(inv.prices, asset.id, asOf) ?? undefined;
   for (const asset of inv.assets) {
     const own = inv.trades.filter((t) => t.assetId === asset.id && t.date <= asOf);
     let units: bigint;
