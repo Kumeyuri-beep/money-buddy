@@ -1,20 +1,20 @@
 /**
  * โมเดลของแท็บ "วิเคราะห์" · ประกอบผลจากฟังก์ชัน domain เท่านั้น ไม่มีสูตรเงินใหม่ (R24/R25/R17/R20.7)
- *   ตารางถือครอง: buildUsPortfolio · สัดส่วนต่อหุ้น: allocateBps · ผลตอบแทนรายเดือน: computeMonthlyReturns
+ *   ตารางถือครอง: buildUsPortfolio · สัดส่วนต่อหุ้น: buildDiversification (ตามสกุลที่แสดง · ตัวเดียวกับแดชบอร์ด) · ผลตอบแทนรายเดือน: computeMonthlyReturns
  *   ปันผล: computeDividendMetrics · แหล่งกำไร: computeProfitSources · เงินสด USD เป็นบาท: convertMinor ที่อัตราล่าสุดที่กรอก
  * ข้อมูลไม่ครบ = null (หน้าจอแสดง "—" หรือการ์ดไม่พร้อม) ห้ามใช้ต้นทุนแทนมูลค่าตลาดและห้ามเดา
  */
 import { buildUsPortfolio, type UsPortfolio, type UsStockRow } from '../../../app/usPortfolio';
-import { allocateBps, type AllocationShare } from '../../../domain/invest/allocation';
 import { computeDividendMetrics, computeMonthlyReturns, computeProfitSources, type DividendMetrics, type MonthReturn, type ProfitResult } from '../../../domain/invest/metrics';
 import type { InvestmentData } from '../../../domain/invest/types';
 import type { Account, Entry } from '../../../domain/ledger/types';
 import { safeAdd } from '../../../domain/money/safe';
 import { buildDashboardView, type DonutSlice } from '../dashboard/dashboardView';
+import { buildDiversification } from '../../../app/investDiversification';
 
 export interface AnalysisRow {
   row: UsStockRow;
-  /** สัดส่วนมูลค่าบาท (bps) · null = ยังไม่มีมูลค่า (ไม่มีราคา/อัตรา) */
+  /** สัดส่วนตามมูลค่าในสกุลที่แสดง (bps · ตัวเดียวกับการ์ด Portfolio ของแดชบอร์ด) · null = ไม่ได้ถือแล้ว หรือพอร์ตไม่ครบ (ไม่มีราคา/เรต · มีหุ้นผิดพลาด) จึงไม่แบ่งทุกแถว */
   shareBps: number | null;
   /** ลำดับสีของแถบสี 0-6 (ตามลำดับแถว) */
   colorIndex: number;
@@ -49,18 +49,20 @@ export interface AnalysisModel {
   currencyShares: CurrencyShares;
 }
 
-export function buildAnalysisModel(accounts: readonly Account[], entries: readonly Entry[], data: InvestmentData, today: string): AnalysisModel {
+export function buildAnalysisModel(accounts: readonly Account[], entries: readonly Entry[], data: InvestmentData, today: string, currency: 'THB' | 'USD' = 'THB'): AnalysisModel {
   const us = buildUsPortfolio(accounts, entries, data, today);
   const hasStocks = us.rows.length > 0;
 
-  let shares: AllocationShare[] = [];
+  // สัดส่วนตามสกุลที่แสดง ใช้ตัวเดียวกับการ์ด Portfolio ของแดชบอร์ดและหน้า Diversification (เจ้าของสั่ง 3 ธ.ค. 2569)
+  //   ไม่ครบ (ไม่มีราคา · ไม่มีเรต · หุ้นผิดพลาด · มูลค่ารวม 0) = ไม่แบ่งทุกแถว ห้ามแบ่งเฉพาะตัวที่มีมูลค่า
+  const shareOf = new Map<string, number>();
   try {
-    shares = allocateBps(us.rows.filter((r) => r.valueThb !== null && r.valueThb > 0).map((r) => ({ key: r.assetId, weight: r.valueThb! })));
+    const div = buildDiversification(us, [], currency, 'value');
+    if (div.complete) for (const h of div.holdings) if (h.bps !== null) shareOf.set(h.assetId, h.bps);
   } catch {
-    shares = []; // ตัวเลขนอกช่วงปลอดภัย: ไม่แสดงสัดส่วน (ไม่ทำให้หน้าล้ม)
+    shareOf.clear(); // ตัวเลขนอกช่วงปลอดภัย: ไม่แสดงสัดส่วน (ไม่ทำให้หน้าล้ม)
   }
-  const shareOf = new Map(shares.map((s) => [s.key, s.bps]));
-  const rows: AnalysisRow[] = us.rows.map((row, i) => ({ row, shareBps: shareOf.get(row.assetId) ?? null, colorIndex: i % 7 }));
+  const rows: AnalysisRow[] = us.rows.map((row, i) => ({ row, shareBps: row.units > 0n ? (shareOf.get(row.assetId) ?? null) : null, colorIndex: i % 7 }));
 
   const mr = guard(() => computeMonthlyReturns(data, today), { months: [], years: {} });
   const monthly = monthlyRowsOf(mr);

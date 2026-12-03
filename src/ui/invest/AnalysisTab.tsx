@@ -18,12 +18,12 @@ export function AnalysisTab({ part }: { part: 'common' }) {
   const built = useMemo(() => {
     if (data === null) return { model: null, failed: false };
     try {
-      return { model: buildAnalysisModel(accounts, entries, data, today), failed: false };
+      return { model: buildAnalysisModel(accounts, entries, data, today, currency), failed: false };
     } catch (e) {
       if (e instanceof RangeError) return { model: null, failed: true }; // ตัวเลขใหญ่เกินช่วงปลอดภัย: ไม่ให้ทั้งแอปล้ม
       throw e;
     }
-  }, [accounts, entries, data, today]);
+  }, [accounts, entries, data, today, currency]);
   const model = built.model;
 
   return (
