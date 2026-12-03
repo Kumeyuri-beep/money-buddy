@@ -24,8 +24,10 @@ for (const width of WIDTHS) {
       await expect(page.getByRole('heading', { name: 'Portfolio performance', level: 2 })).toBeVisible();
       await expect(page.locator('.gr-soon').getByText('Available after automatic data is enabled')).toHaveCount(2);
 
-      const ret = page.locator('section[aria-labelledby="gr-ret-title"]');
+      const ret = page.locator('section[aria-labelledby^="gr-ret-title"]');
       await expect(ret.getByRole('img', { name: /Monthly returns chart/ })).toBeVisible();
+      await expect(ret.getByText('Based on THB values (R25)')).toBeVisible(); // สลับ $ แล้วไม่งง: บอกว่าคิดจากมูลค่าบาท
+      await expect(ret.getByText('0%', { exact: true })).toBeVisible();
       const periods = ret.getByRole('group', { name: 'Period' });
       await periods.getByRole('button', { name: 'All', exact: true }).click();
       await expect(periods.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
