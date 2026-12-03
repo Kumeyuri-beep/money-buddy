@@ -146,6 +146,10 @@ dl.avg-result .an-pos, dl.avg-result .an-neg { font-weight: 600; }
 .gr-hold .gr-ticker { color: var(--text); }
 .gr-bars.is-sparse { height: 140px; }
 @media (max-width: 1023px) { .gr-val { visibility: hidden; } .gr-month { font-size: 10px; } .gr-yr { display: none; } }
+.gr-basis { padding: 2px 8px; border-radius: 6px; background: var(--ov-6); color: var(--muted); font-size: 12px; font-weight: 500; }
+.gr-chart { position: relative; padding-left: 30px; margin-top: 8px; }
+.gr-chart > .gr-bars { margin-top: 0; }
+.gr-zero { position: absolute; left: 0; top: 50%; transform: translateY(-50%); font-size: 12px; }
 .dz-nosector { margin: 0; }
 .dz-link { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .dz-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
