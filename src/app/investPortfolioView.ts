@@ -4,7 +4,8 @@
  * ที่เพิ่มเองมีแค่ "กำไรของแต่ละตัว = มูลค่า − ต้นทุนที่ยังถืออยู่" (ลบจำนวนเต็มปลอดภัย) และการเลือก/เรียงข้อมูลแสดงผล
  * ข้อมูลไม่ครบ (ไม่มีราคา/อัตรา) = null เสมอ ห้ามใช้ 0 หรือต้นทุนแทน (R20.7)
  */
-import { allocateBps, groupSmallShares } from '../domain/invest/allocation';
+import { groupSmallShares } from '../domain/invest/allocation';
+import { buildDiversification } from './investDiversification';
 import { profitPercentBps } from '../domain/invest/metrics';
 import { safeSub } from '../domain/money/safe';
 import type { UsPortfolio, UsStockRow } from './usPortfolio';
@@ -59,11 +60,11 @@ const heldRows = (us: UsPortfolio): UsStockRow[] => us.rows.filter((r) => r.unit
 /** แถวหุ้นที่ถืออยู่ เรียงสัดส่วนมาก→น้อย (เท่ากันเรียงตามชื่อย่อ ให้ผลคงที่) */
 export function buildHoldingRows(us: UsPortfolio, currency: PortfolioCurrency): HoldingRow[] {
   const held = heldRows(us);
-  const priced = held.length > 0 && held.every((r) => r.valueThb !== null);
-  const shares = priced ? allocateBps(held.map((r) => ({ key: r.assetId, weight: r.valueThb as number }))) : [];
-  // มูลค่ารวม 0 (เช่น กรอกราคา 0 ทุกตัว) = ไม่มีฐานให้แบ่งสัดส่วน → null ไม่ใช่ 0% ทุกแถว
-  const complete = priced && shares.length > 0;
-  const bpsOf = new Map(shares.map((s) => [s.key, s.bps]));
+  // R24.6 (แก้ 3 ธ.ค. 2569): สัดส่วนตามมูลค่าในสกุลที่แสดง ใช้ตัวเดียวกับหน้า Diversification ให้ได้ตัวเลขเดียวกันเสมอ
+  //   ไม่ครบ (ไม่มีราคา · รายการ USD ไม่มีเรต · หุ้นคำนวณผิดพลาดแม้หน่วย 0 · บาทไม่มีเรตล่าสุด · มูลค่ารวม 0) = null ทุกแถว
+  const div = buildDiversification(us, [], currency, 'value');
+  const complete = div.complete;
+  const bpsOf = new Map(div.holdings.map((h) => [h.assetId, h.bps ?? 0]));
   const rows = held.map<HoldingRow>((r) => {
     const value = currency === 'THB' ? r.valueThb : r.valueUsd;
     const invested = currency === 'THB' ? r.costThb : r.costUsd;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildConcentration, buildDonutPieces, buildHoldingRows, CONCENTRATION_LIMIT_BPS, type HoldingRow } from '../../src/app/investPortfolioView';
+import { buildDiversification } from '../../src/app/investDiversification';
 import { buildUsPortfolio } from '../../src/app/usPortfolio';
 import type { Asset, InvestmentData, TradeRecord } from '../../src/domain/invest/types';
 
@@ -135,5 +136,41 @@ describe('R24.6 per-stock profit: the rule example and edge cases', () => {
       expect(r!.gain).toBe(r!.value);
       expect(r!.gainBps).toBeNull();
     }
+  });
+});
+
+describe('R24.6 (แก้ 3 ธ.ค. 2569): สัดส่วนตามมูลค่าในสกุลที่แสดง · เท่ากับหน้า Diversification', () => {
+  const sell = (assetId: string, units: string): TradeRecord => ({ id: `s${++seq}`, assetId, kind: 'sell', date: '2026-11-05', createdAt: '2026-11-05T03:00:00.000Z', units, priceMicro: 100_000_000, fee: 0, withholding: 0, memo: '', fxRateMicro: 35_000_000 } as TradeRecord);
+  const same = (d: InvestmentData, c: 'THB' | 'USD') => {
+    const p = us(d);
+    const dash = new Map(buildHoldingRows(p, c).map((r) => [r.assetId, r.bps]));
+    const div = buildDiversification(p, d.assets, c, 'value');
+    return { dash, div: new Map(div.holdings.map((h) => [h.assetId, h.bps])) };
+  };
+  it('ทั้งสองสกุล: แดชบอร์ดกับ Diversification ได้ bps เดียวกันทุกแถว', () => {
+    for (const c of ['THB', 'USD'] as const) {
+      const { dash, div } = same(data({ a: 200_000_000, b: 100_000_000, c: 50_000_000 }), c);
+      expect(dash).toEqual(div);
+    }
+  });
+  it('มุมมอง USD ไม่มีเรตล่าสุด: ยังแสดงสัดส่วนได้ (R26 ไม่ต้องใช้เรต) · มุมมองบาท = null ทุกแถว', () => {
+    const d = { ...data({ a: 200_000_000, b: 100_000_000, c: 50_000_000 }), fxRates: [] };
+    expect(buildHoldingRows(us(d), 'USD').map((r) => r.bps)).toEqual([5_714, 2_857, 1_429]);
+    expect(buildHoldingRows(us(d), 'THB').every((r) => r.bps === null)).toBe(true);
+    expect(same(d, 'USD').dash).toEqual(same(d, 'USD').div);
+  });
+  it('มีรายการซื้อ USD ที่ไม่มีเรตวันรายการ: null ทุกแถว ทั้งสองมุมมอง', () => {
+    const base = data({ a: 200_000_000, b: 100_000_000, c: 50_000_000 });
+    const noRate = { ...buy('c'), id: 'nr1' } as TradeRecord;
+    delete (noRate as { fxRateMicro?: number }).fxRateMicro;
+    const d = { ...base, trades: [...base.trades, noRate] };
+    for (const c of ['THB', 'USD'] as const) expect(buildHoldingRows(us(d), c).every((r) => r.bps === null)).toBe(true);
+  });
+  it('หุ้นคำนวณผิดพลาด (ขายเกินที่ถือ หน่วยเป็น 0): null ทุกแถว ไม่ข้ามไปเงียบๆ', () => {
+    const base = data({ a: 200_000_000, b: 100_000_000, c: 50_000_000 });
+    const d = { ...base, trades: [...base.trades, sell('c', '2000000000')] };
+    const rows = buildHoldingRows(us(d), 'USD');
+    expect(rows.every((r) => r.bps === null)).toBe(true);
+    expect(same(d, 'USD').dash.size).toBeGreaterThan(0);
   });
 });
