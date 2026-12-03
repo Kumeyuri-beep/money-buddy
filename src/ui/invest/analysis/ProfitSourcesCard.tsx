@@ -6,7 +6,11 @@ import { Dash } from './Dash';
 import { toneOf } from './format';
 
 /** เหตุผลสั้นของ "—" (ธงด้านล่างอธิบายเต็ม) */
-const WHY: Record<NonNullable<SourceRow['why']>, string> = { price: 'Needs current prices', rate: 'Needs the latest exchange rate', usd: 'Not applicable in the USD view' };
+const WHY: Record<NonNullable<SourceRow['why']>, string> = { price: 'Needs current prices', rate: 'Needs the latest exchange rate', priceRate: 'Needs current prices and the latest exchange rate', usd: 'Not applicable in the USD view' };
+
+/** ข้อความธงไม่ครบ: สาเหตุ และสิ่งที่ต้องกรอก */
+const FLAG_CAUSE: Record<NonNullable<SourceRow['why']>, string> = { price: 'a stock you hold has no price', rate: 'there is no latest exchange rate', priceRate: 'a stock you hold has no price and there is no latest exchange rate', usd: 'a stock you hold has no price' };
+const FLAG_NEED: Record<NonNullable<SourceRow['why']>, string> = { price: 'current prices', rate: 'the latest rate', priceRate: 'current prices and the latest rate', usd: 'current prices' };
 
 /** ป้ายอังกฤษของ 6 แหล่งกำไร (ป้ายไทยใน dashboardView ไม่ถูกใช้ที่นี่) */
 const LABELS: Record<SourceRow['key'], string> = {
@@ -66,7 +70,7 @@ export function ProfitSourcesCard({ profit, currency }: { profit: ProfitResult; 
           </dl>
           {src === null ? (
             <p className="muted small" role="status">
-              <span aria-hidden="true">⚠ </span>Incomplete: {totalWhy === 'rate' ? 'there is no latest exchange rate' : 'a stock you hold has no price'}. Sold profit, options, dividends, fees and tax are shown; unsold gain{currency === 'THB' ? ', currency effect' : ''} and the total need {totalWhy === 'rate' ? 'the latest rate' : 'current prices'}.
+              <span aria-hidden="true">⚠ </span>Incomplete: {FLAG_CAUSE[totalWhy]}. Sold profit, options, dividends, fees and tax are shown; unsold gain{currency === 'THB' ? ', currency effect' : ''} and the total need {FLAG_NEED[totalWhy]}.
             </p>
           ) : (
             <p className="muted small">The sources add up to total profit. Currency effect applies to the THB view only.</p>

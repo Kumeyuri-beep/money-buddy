@@ -1,6 +1,9 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { computeProfitSources } from '../../src/domain/invest/metrics';
 import type { Asset, InvestmentData, TradeRecord } from '../../src/domain/invest/types';
+import { ProfitSourcesCard } from '../../src/ui/invest/analysis/ProfitSourcesCard';
 import { profitSourceRows } from '../../src/ui/invest/dashboard/dashboardView';
 
 /**
@@ -97,5 +100,22 @@ describe('กำไรแยกแหล่ง: แสดงส่วนที�
     expect(r.known!.usd.priceRealized).toBeLessThan(0);
     expect(r.known!.thb.priceRealized).toBeLessThan(0);
     expect(Object.is(r.known!.usd.options, -0)).toBe(false);
+  });
+  it('ขาดทั้งราคาและอัตราล่าสุด: มุมมองบาทบอกเหตุผลทั้งสองอย่าง (priceRate) · มุมมอง USD บอกแค่ขาดราคา · ตัวเลขที่รู้ค่ายังแสดง', () => {
+    const r = computeProfitSources({ ...base(0), fxRates: [] }, TODAY, { strictRate: true });
+    expect([r.thb, r.usd]).toEqual([null, null]);
+    expect(r.missing).toEqual(expect.arrayContaining([{ kind: 'price', assetId: 'b' }, { kind: 'fx' }]));
+    const thb = profitSourceRows(r, 'THB')!;
+    expect(thb.find((x) => x.key === 'priceUnrealized')).toMatchObject({ value: null, why: 'priceRate' });
+    expect(thb.find((x) => x.key === 'fx')).toMatchObject({ value: null, why: 'priceRate' });
+    expect(thb.find((x) => x.key === 'priceRealized')?.value).toBe(r.known!.thb.priceRealized);
+    const usd = profitSourceRows(r, 'USD')!;
+    expect(usd.find((x) => x.key === 'priceUnrealized')).toMatchObject({ value: null, why: 'price' });
+    expect(usd.find((x) => x.key === 'fx')).toMatchObject({ value: null, why: 'usd' });
+    const html = (c: 'THB' | 'USD') => renderToStaticMarkup(createElement(ProfitSourcesCard, { profit: r, currency: c }));
+    expect(html('THB')).toContain('a stock you hold has no price and there is no latest exchange rate');
+    expect(html('THB')).toContain('need current prices and the latest rate');
+    expect(html('USD')).toContain('Incomplete: a stock you hold has no price.');
+    expect(html('USD')).not.toContain('exchange rate');
   });
 });

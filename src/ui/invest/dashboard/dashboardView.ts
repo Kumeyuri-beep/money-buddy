@@ -33,8 +33,8 @@ export interface SourceRow {
   label: string;
   /** null = แสดง "—" (เช่น ค่าเงินในมุมมอง USD) */
   value: number | null;
-  /** เหตุที่เป็น "—": usd = ไม่ใช้ในมุมมอง USD · price = หุ้นที่ถืออยู่ขาดราคา · rate = มุมมองบาทขาดอัตราล่าสุด (ราคาครบ) */
-  why?: 'usd' | 'price' | 'rate';
+  /** เหตุที่เป็น "—": usd = ไม่ใช้ในมุมมอง USD · price = หุ้นที่ถืออยู่ขาดราคา · rate = มุมมองบาทขาดอัตราล่าสุด (ราคาครบ) · priceRate = มุมมองบาทขาดทั้งราคาและอัตราล่าสุด */
+  why?: 'usd' | 'price' | 'rate' | 'priceRate';
 }
 
 export interface DashboardView {
@@ -161,8 +161,9 @@ export function profitSourceRows(profit: ProfitResult, currency: DashCurrency): 
   if (full === null) {
     if (profit.known === null) return null;
     const k = currency === 'THB' ? profit.known.thb : profit.known.usd;
-    // มุมมองบาท: ถ้ามุมมอง USD คำนวณได้ แปลว่าราคาครบ สิ่งที่ขาดคืออัตราล่าสุด
-    const why = currency === 'THB' && profit.usd !== null ? 'rate' : 'price';
+    // มุมมองบาท: ถ้ามุมมอง USD คำนวณได้ แปลว่าราคาครบ สิ่งที่ขาดคืออัตราล่าสุด · ถ้าขาดราคาและไม่มีอัตราล่าสุดด้วย บอกทั้งสองอย่าง
+    const noFx = profit.missing.some((m) => m.kind === 'fx');
+    const why: SourceRow['why'] = currency !== 'THB' ? 'price' : profit.usd !== null ? 'rate' : noFx ? 'priceRate' : 'price';
     return [
       { key: 'priceUnrealized', label: 'Price gain (unsold)', value: null, why },
       { key: 'priceRealized', label: 'Price gain (sold)', value: k.priceRealized },
