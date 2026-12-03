@@ -92,16 +92,7 @@ export function DiversificationPage({ onHoldings }: { onHoldings: () => void }) 
               </button>
             ))}
           </div>
-          {!view.hasSector && (
-            <p className="muted small dz-nosector">
-              No stock has a sector yet, so this opens on Classes. You can choose a sector when you add a stock under{' '}
-              <a href={investUrl('portfolio/holdings', window.location)} onClick={(e) => { e.preventDefault(); onHoldings(); }}>
-                Portfolio → Holdings
-              </a>
-              .
-            </p>
-          )}
-          <GroupCard view={view} group={group} basis={basis} onBasis={setBasis} />
+          <GroupCard view={view} group={group} basis={basis} onBasis={setBasis} onHoldings={onHoldings} />
         </>
       )}
     </div>
@@ -160,7 +151,7 @@ function HoldingsCard({ view, basis, onBasis }: { view: DiversificationView; bas
   );
 }
 
-function GroupCard({ view, group, basis, onBasis }: { view: DiversificationView; group: DiversificationGroup; basis: DiversificationBasis; onBasis: (b: DiversificationBasis) => void }) {
+function GroupCard({ view, group, basis, onBasis, onHoldings }: { view: DiversificationView; group: DiversificationGroup; basis: DiversificationBasis; onBasis: (b: DiversificationBasis) => void; onHoldings: () => void }) {
   const [active, setActive] = useState<string | null>(null);
   const [showHoldings, setShowHoldings] = useState(false);
   const showId = useId();
@@ -184,6 +175,23 @@ function GroupCard({ view, group, basis, onBasis }: { view: DiversificationView;
           </span>
         </span>
       </div>
+      {!view.hasSector && (
+        <p className="muted small dz-nosector">
+          No stock has a sector yet. You can choose one when you add a stock under{' '}
+          <a
+            className="dz-link"
+            href={investUrl('portfolio/holdings', window.location)}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; // เปิดแท็บใหม่ได้ตามปกติ
+              e.preventDefault();
+              onHoldings();
+            }}
+          >
+            Portfolio → Holdings
+          </a>
+          .
+        </p>
+      )}
       {!view.complete ? (
         <p className="muted">{unavailable(view)}</p>
       ) : (
