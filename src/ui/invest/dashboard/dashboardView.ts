@@ -33,6 +33,8 @@ export interface SourceRow {
   label: string;
   /** null = แสดง "—" (เช่น ค่าเงินในมุมมอง USD) */
   value: number | null;
+  /** เหตุที่เป็น "—": usd = ไม่ใช้ในมุมมอง USD · price = ต้องใช้ราคา/อัตราล่าสุดที่ยังขาด */
+  why?: 'usd' | 'price';
 }
 
 export interface DashboardView {
@@ -149,8 +151,25 @@ export function buildDashboardView(accounts: readonly Account[], entries: readon
   };
 }
 
-/** 6 แหล่งกำไรตามสกุลที่เลือก · null = ไม่ครบ (ไม่มีราคา/อัตรา) */
+/**
+ * 6 แหล่งกำไรตามสกุลที่เลือก
+ * ขาดราคา/อัตราล่าสุด: แหล่งที่ไม่ใช้ราคาปัจจุบันยังแสดง (profit.known) · กำไรจากราคายังไม่ขาย/ผลค่าเงิน = null why price (เจ้าของสั่ง 3 ธ.ค. 2569)
+ * null = ไม่มีตัวเลขเลย (มีรายการไม่มีเรต)
+ */
 export function profitSourceRows(profit: ProfitResult, currency: DashCurrency): SourceRow[] | null {
+  const full = currency === 'THB' ? profit.thb : profit.usd;
+  if (full === null) {
+    if (profit.known === null) return null;
+    const k = currency === 'THB' ? profit.known.thb : profit.known.usd;
+    return [
+      { key: 'priceUnrealized', label: 'Price gain (unsold)', value: null, why: 'price' },
+      { key: 'priceRealized', label: 'Price gain (sold)', value: k.priceRealized },
+      { key: 'options', label: 'Options', value: k.options },
+      { key: 'dividendGross', label: 'Dividends (before tax)', value: k.dividendGross },
+      { key: 'fx', label: 'Currency effect', value: null, why: currency === 'THB' ? 'price' : 'usd' },
+      { key: 'feesAndTax', label: 'Fees and tax withheld', value: k.feesAndTax },
+    ];
+  }
   if (currency === 'THB') {
     const s = profit.thb;
     if (s === null) return null;
@@ -170,7 +189,7 @@ export function profitSourceRows(profit: ProfitResult, currency: DashCurrency): 
     { key: 'priceRealized', label: 'Price gain (sold)', value: s.priceRealized },
     { key: 'options', label: 'Options', value: s.options },
     { key: 'dividendGross', label: 'Dividends (before tax)', value: s.dividendGross },
-    { key: 'fx', label: 'Currency effect', value: null },
+    { key: 'fx', label: 'Currency effect', value: null, why: 'usd' },
     { key: 'feesAndTax', label: 'Fees and tax withheld', value: s.feesAndTax },
   ];
 }

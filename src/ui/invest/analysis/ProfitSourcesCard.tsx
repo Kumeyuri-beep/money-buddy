@@ -5,6 +5,9 @@ import { barPercent, profitSourceRows, type SourceRow } from '../dashboard/dashb
 import { Dash } from './Dash';
 import { toneOf } from './format';
 
+/** เหตุผลของ "—" ในแถวที่ต้องใช้ราคาปัจจุบัน */
+const NEEDS_PRICE = 'Needs a current price for every stock you hold';
+
 /** ป้ายอังกฤษของ 6 แหล่งกำไร (ป้ายไทยใน dashboardView ไม่ถูกใช้ที่นี่) */
 const LABELS: Record<SourceRow['key'], string> = {
   priceUnrealized: 'Price gain (unsold)',
@@ -26,9 +29,9 @@ export function ProfitSourcesCard({ profit, currency }: { profit: ProfitResult; 
   return (
     <section className="solid card an-card" aria-labelledby="an-src-title">
       <h2 id="an-src-title">Where the profit comes from</h2>
-      {rows === null || src === null ? (
+      {rows === null ? (
         <p className="muted" role="status">
-          Not shown yet: a price for every stock you hold{currency === 'THB' ? ' and an exchange rate' : ''} is needed.
+          Not shown yet: a transaction has no exchange rate for its date, so cost and sold profit are not correct yet.
         </p>
       ) : (
         <>
@@ -39,7 +42,9 @@ export function ProfitSourcesCard({ profit, currency }: { profit: ProfitResult; 
                 <li key={r.key}>
                   <div className="an-bar-head">
                     <span>{LABELS[r.key]}</span>
-                    <span className={r.value === null ? 'num' : `num an-${toneOf(r.value)}`}>{r.value === null ? <Dash why="Not applicable in the USD view" /> : fmt(r.value)}</span>
+                    <span className={r.value === null ? 'num' : `num an-${toneOf(r.value)}`}>
+                      {r.value === null ? <Dash why={r.why === 'price' ? NEEDS_PRICE : 'Not applicable in the USD view'} /> : fmt(r.value)}
+                    </span>
                   </div>
                   <div className="an-bar" aria-hidden="true">
                     <span className={r.value !== null && r.value < 0 ? 'an-bar-neg' : undefined} style={{ width: `${r.value === null ? 0 : barPercent(r.value, max)}%` }} />
@@ -51,10 +56,16 @@ export function ProfitSourcesCard({ profit, currency }: { profit: ProfitResult; 
           <dl className="avg-result an-src-total">
             <div>
               <dt>Total profit ({currency === 'THB' ? 'THB' : 'USD'})</dt>
-              <dd className={`num an-${toneOf(src.total)}`}>{fmt(src.total)}</dd>
+              <dd className={src === null ? 'num' : `num an-${toneOf(src.total)}`}>{src === null ? <Dash why={NEEDS_PRICE} /> : fmt(src.total)}</dd>
             </div>
           </dl>
-          <p className="muted small">The sources add up to total profit. Currency effect applies to the THB view only.</p>
+          {src === null ? (
+            <p className="muted small" role="status">
+              ⚠ Incomplete: a stock you hold has no price{currency === 'THB' ? ' or there is no latest exchange rate' : ''}. Sold profit, dividends, fees and tax are shown; the rest needs a current price.
+            </p>
+          ) : (
+            <p className="muted small">The sources add up to total profit. Currency effect applies to the THB view only.</p>
+          )}
         </>
       )}
     </section>

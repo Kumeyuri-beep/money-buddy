@@ -241,6 +241,19 @@ export interface ProfitResult {
   usd: ProfitSourcesUsd | null;
   /** ส่วนประกอบเดิมของกำไรรวมบาท (R20.4): ยังไม่ขาย + ขายแล้ว + ปันผลสุทธิ · null เมื่อไม่ครบ */
   parts: { unrealizedThb: number; realizedThb: number; dividendNetThb: number } | null;
+  /**
+   * แหล่งกำไรที่ไม่ใช้ราคาปัจจุบัน (ขายแล้ว · ออปชั่น · ปันผลก่อนภาษี · ค่าธรรมเนียมและภาษี) ใช้แสดงต่อเมื่อหุ้นที่ถืออยู่ขาดราคา/อัตราล่าสุด
+   * (เจ้าของสั่ง 3 ธ.ค. 2569) · ค่าเท่ากับช่องเดียวกันใน thb/usd เสมอ · null = มีรายการไม่มีเรต (strictRate) ต้นทุน/กำไรที่ขายแล้วยังไม่ถูกต้อง
+   */
+  known: { thb: KnownSources; usd: KnownSources } | null;
+}
+
+/** แหล่งกำไรที่ไม่ขึ้นกับราคาปัจจุบันหรืออัตราล่าสุด (บาทใช้อัตราวันรายการ) */
+export interface KnownSources {
+  priceRealized: number;
+  options: number;
+  dividendGross: number;
+  feesAndTax: number;
 }
 
 interface Holdings {
@@ -298,7 +311,7 @@ export function computeProfitSources(data: InvestmentData, asOf: string, opts: {
   // ส่วนที่ไม่ขึ้นกับมูลค่าปัจจุบัน
   // มีรายการที่ไม่มีเรต: หน่วย/ต้นทุน/ปันผลขาด ยอดรวมจึงไม่ครบ ไม่แสดงตัวเลข ไม่นับเป็น 0 (R26)
   const noRate = usdMissingRate(data, asOf);
-  if (opts.strictRate && noRate.length > 0) return { complete: false, missing: [...missing, { kind: 'rate', tradeIds: noRate.map((t) => t.id) }], thb: null, usd: null, parts: null };
+  if (opts.strictRate && noRate.length > 0) return { complete: false, missing: [...missing, { kind: 'rate', tradeIds: noRate.map((t) => t.id) }], thb: null, usd: null, parts: null, known: null };
   let priceRealizedThb = 0;
   let priceRealizedUsd = 0;
   let realizedThb = 0;
@@ -350,7 +363,11 @@ export function computeProfitSources(data: InvestmentData, asOf: string, opts: {
     thb = { priceUnrealized, priceRealized: priceRealizedThb, options: 0, dividendGross: divGrossThb, fx: fxPart || 0, feesAndTax: feesAndTaxThb, total };
     parts = { unrealizedThb, realizedThb, dividendNetThb: divNetThb };
   }
-  return { complete: missing.length === 0, missing, thb, usd, parts };
+  const known = {
+    thb: { priceRealized: priceRealizedThb, options: 0, dividendGross: divGrossThb, feesAndTax: feesAndTaxThb },
+    usd: { priceRealized: priceRealizedUsd, options: 0, dividendGross: divGrossUsd, feesAndTax: feesAndTaxUsd },
+  };
+  return { complete: missing.length === 0, missing, thb, usd, parts, known };
 }
 
 // ───────────────────────── R25.1-R25.2 ปันผลต่อปีและ yield ─────────────────────────
