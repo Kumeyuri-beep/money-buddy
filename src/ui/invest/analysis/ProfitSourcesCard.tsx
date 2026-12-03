@@ -5,8 +5,8 @@ import { barPercent, profitSourceRows, type SourceRow } from '../dashboard/dashb
 import { Dash } from './Dash';
 import { toneOf } from './format';
 
-/** เหตุผลของ "—" ในแถวที่ต้องใช้ราคาปัจจุบัน */
-const NEEDS_PRICE = 'Needs a current price for every stock you hold';
+/** เหตุผลสั้นของ "—" (ธงด้านล่างอธิบายเต็ม) */
+const WHY: Record<NonNullable<SourceRow['why']>, string> = { price: 'Needs current prices', rate: 'Needs the latest exchange rate', usd: 'Not applicable in the USD view' };
 
 /** ป้ายอังกฤษของ 6 แหล่งกำไร (ป้ายไทยใน dashboardView ไม่ถูกใช้ที่นี่) */
 const LABELS: Record<SourceRow['key'], string> = {
@@ -25,6 +25,10 @@ const LABELS: Record<SourceRow['key'], string> = {
 export function ProfitSourcesCard({ profit, currency }: { profit: ProfitResult; currency: 'THB' | 'USD' }) {
   const rows = profitSourceRows(profit, currency);
   const src = currency === 'THB' ? profit.thb : profit.usd;
+  const partial = rows !== null && src === null;
+  // ขาดราคา: แถวที่หายอาจเป็นแหล่งใหญ่สุด แถบเทียบกันจะหลอกตา จึงซ่อนแถบทั้งชุด (เหลือตัวเลข)
+  const max = rows === null ? 0 : rows.reduce((m, x) => Math.max(m, Math.abs(x.value ?? 0)), 0);
+  const totalWhy = rows?.find((x) => x.key === 'priceUnrealized')?.why ?? 'price';
   const fmt = (n: number) => (currency === 'THB' ? signed(n) : n > 0 ? `+${usd(n)}` : usd(n));
   return (
     <section className="solid card an-card" aria-labelledby="an-src-title">
@@ -37,18 +41,19 @@ export function ProfitSourcesCard({ profit, currency }: { profit: ProfitResult; 
         <>
           <ul className="an-bars an-srcbars">
             {rows.map((r) => {
-              const max = rows.reduce((m, x) => Math.max(m, Math.abs(x.value ?? 0)), 0);
               return (
                 <li key={r.key}>
                   <div className="an-bar-head">
                     <span>{LABELS[r.key]}</span>
                     <span className={r.value === null ? 'num' : `num an-${toneOf(r.value)}`}>
-                      {r.value === null ? <Dash why={r.why === 'price' ? NEEDS_PRICE : 'Not applicable in the USD view'} /> : fmt(r.value)}
+                      {r.value === null ? <Dash why={WHY[r.why ?? 'usd']} /> : fmt(r.value)}
                     </span>
                   </div>
-                  <div className="an-bar" aria-hidden="true">
-                    <span className={r.value !== null && r.value < 0 ? 'an-bar-neg' : undefined} style={{ width: `${r.value === null ? 0 : barPercent(r.value, max)}%` }} />
-                  </div>
+                  {!partial && (
+                    <div className="an-bar" aria-hidden="true">
+                      <span className={r.value !== null && r.value < 0 ? 'an-bar-neg' : undefined} style={{ width: `${r.value === null ? 0 : barPercent(r.value, max)}%` }} />
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -56,12 +61,12 @@ export function ProfitSourcesCard({ profit, currency }: { profit: ProfitResult; 
           <dl className="avg-result an-src-total">
             <div>
               <dt>Total profit ({currency === 'THB' ? 'THB' : 'USD'})</dt>
-              <dd className={src === null ? 'num' : `num an-${toneOf(src.total)}`}>{src === null ? <Dash why={NEEDS_PRICE} /> : fmt(src.total)}</dd>
+              <dd className={src === null ? 'num' : `num an-${toneOf(src.total)}`}>{src === null ? <Dash why={WHY[totalWhy]} /> : fmt(src.total)}</dd>
             </div>
           </dl>
           {src === null ? (
             <p className="muted small" role="status">
-              ⚠ Incomplete: a stock you hold has no price{currency === 'THB' ? ' or there is no latest exchange rate' : ''}. Sold profit, dividends, fees and tax are shown; the rest needs a current price.
+              <span aria-hidden="true">⚠ </span>Incomplete: {totalWhy === 'rate' ? 'there is no latest exchange rate' : 'a stock you hold has no price'}. Sold profit, options, dividends, fees and tax are shown; unsold gain{currency === 'THB' ? ', currency effect' : ''} and the total need {totalWhy === 'rate' ? 'the latest rate' : 'current prices'}.
             </p>
           ) : (
             <p className="muted small">The sources add up to total profit. Currency effect applies to the THB view only.</p>

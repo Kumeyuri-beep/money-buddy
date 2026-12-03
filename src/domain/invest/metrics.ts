@@ -243,7 +243,7 @@ export interface ProfitResult {
   parts: { unrealizedThb: number; realizedThb: number; dividendNetThb: number } | null;
   /**
    * แหล่งกำไรที่ไม่ใช้ราคาปัจจุบัน (ขายแล้ว · ออปชั่น · ปันผลก่อนภาษี · ค่าธรรมเนียมและภาษี) ใช้แสดงต่อเมื่อหุ้นที่ถืออยู่ขาดราคา/อัตราล่าสุด
-   * (เจ้าของสั่ง 3 ธ.ค. 2569) · ค่าเท่ากับช่องเดียวกันใน thb/usd เสมอ · null = มีรายการไม่มีเรต (strictRate) ต้นทุน/กำไรที่ขายแล้วยังไม่ถูกต้อง
+   * (เจ้าของสั่ง 3 ธ.ค. 2569) · ค่าเท่ากับช่องเดียวกันใน thb/usd เสมอ · null = มีรายการไม่มีเรต (เฉพาะเมื่อส่ง strictRate · ไม่ส่ง strictRate จะไม่กรองรายการไม่มีเรต จึงใช้แสดงผลไม่ได้)
    */
   known: { thb: KnownSources; usd: KnownSources } | null;
 }

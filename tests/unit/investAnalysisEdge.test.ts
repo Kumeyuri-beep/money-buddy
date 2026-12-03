@@ -98,7 +98,9 @@ describe('การ์ด Where the profit comes from (ProfitSourcesCard)', () =
     expect(h).not.toContain('Not shown yet');
     expect(h).toContain('Incomplete');
     expect(h).toContain('+฿123.45');
-    expect(h).toContain('Needs a current price');
+    expect(h).toContain('Needs current prices');
+    expect(h).not.toContain('฿190.34'); // ไม่มีผลบวกของแถวที่รู้ค่า (12,345 + 6,789 − 100) แอบเป็นยอดรวม
+    expect(h).not.toContain('an-bar"'); // ขาดราคา: ไม่มีแถบเทียบ
   });
 });
 

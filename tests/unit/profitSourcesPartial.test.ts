@@ -77,4 +77,25 @@ describe('กำไรแยกแหล่ง: แสดงส่วนที�
     expect(r.complete).toBe(true);
     expect(r.usd?.priceRealized).toBe(r.known?.usd.priceRealized);
   });
+
+  it('ราคาครบแต่ไม่มีอัตราล่าสุด: thb null · usd ครบ · มุมมองบาทใช้ known.thb ค่าเท่ากับตอนมีอัตรา · เหตุผล rate', () => {
+    const withFx = computeProfitSources(base(105_000_000), TODAY, { strictRate: true });
+    const r = computeProfitSources({ ...base(105_000_000), fxRates: [] }, TODAY, { strictRate: true });
+    expect(r.thb).toBeNull();
+    expect(r.usd).toEqual(withFx.usd);
+    expect(r.known).toEqual(withFx.known);
+    const rows = profitSourceRows(r, 'THB')!;
+    expect(rows.find((x) => x.key === 'priceUnrealized')).toMatchObject({ value: null, why: 'rate' });
+    expect(rows.find((x) => x.key === 'priceRealized')?.value).toBe(withFx.thb!.priceRealized);
+    expect(profitSourceRows(r, 'USD')!.find((x) => x.key === 'priceUnrealized')?.value).toBe(r.usd!.priceUnrealized);
+  });
+
+  it('ขายขาดทุนตอนขาดราคา: priceRealized ติดลบ ไม่ใช่ -0', () => {
+    const d = base(0);
+    const loss = { ...d, trades: d.trades.map((t) => (t.id === 'sc' ? { ...t, priceMicro: 80_000_000 } : t)) };
+    const r = computeProfitSources(loss, TODAY, { strictRate: true });
+    expect(r.known!.usd.priceRealized).toBeLessThan(0);
+    expect(r.known!.thb.priceRealized).toBeLessThan(0);
+    expect(Object.is(r.known!.usd.options, -0)).toBe(false);
+  });
 });

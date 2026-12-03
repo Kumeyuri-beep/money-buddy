@@ -33,8 +33,8 @@ export interface SourceRow {
   label: string;
   /** null = แสดง "—" (เช่น ค่าเงินในมุมมอง USD) */
   value: number | null;
-  /** เหตุที่เป็น "—": usd = ไม่ใช้ในมุมมอง USD · price = ต้องใช้ราคา/อัตราล่าสุดที่ยังขาด */
-  why?: 'usd' | 'price';
+  /** เหตุที่เป็น "—": usd = ไม่ใช้ในมุมมอง USD · price = หุ้นที่ถืออยู่ขาดราคา · rate = มุมมองบาทขาดอัตราล่าสุด (ราคาครบ) */
+  why?: 'usd' | 'price' | 'rate';
 }
 
 export interface DashboardView {
@@ -161,18 +161,19 @@ export function profitSourceRows(profit: ProfitResult, currency: DashCurrency): 
   if (full === null) {
     if (profit.known === null) return null;
     const k = currency === 'THB' ? profit.known.thb : profit.known.usd;
+    // มุมมองบาท: ถ้ามุมมอง USD คำนวณได้ แปลว่าราคาครบ สิ่งที่ขาดคืออัตราล่าสุด
+    const why = currency === 'THB' && profit.usd !== null ? 'rate' : 'price';
     return [
-      { key: 'priceUnrealized', label: 'Price gain (unsold)', value: null, why: 'price' },
+      { key: 'priceUnrealized', label: 'Price gain (unsold)', value: null, why },
       { key: 'priceRealized', label: 'Price gain (sold)', value: k.priceRealized },
       { key: 'options', label: 'Options', value: k.options },
       { key: 'dividendGross', label: 'Dividends (before tax)', value: k.dividendGross },
-      { key: 'fx', label: 'Currency effect', value: null, why: currency === 'THB' ? 'price' : 'usd' },
+      { key: 'fx', label: 'Currency effect', value: null, why: currency === 'THB' ? why : 'usd' },
       { key: 'feesAndTax', label: 'Fees and tax withheld', value: k.feesAndTax },
     ];
   }
   if (currency === 'THB') {
-    const s = profit.thb;
-    if (s === null) return null;
+    const s = full as NonNullable<ProfitResult['thb']>;
     return [
       { key: 'priceUnrealized', label: 'Price gain (unsold)', value: s.priceUnrealized },
       { key: 'priceRealized', label: 'Price gain (sold)', value: s.priceRealized },
