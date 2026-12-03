@@ -1074,7 +1074,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
         </section>
       )}
 
-      {!formsOnly && view.rows.length > 0 && t.valueThb > 0 && (
+      {!formsOnly && view.rows.length > 0 && (
         <p className="muted small" role="note">
           {/* เอาสัดส่วน "Allocation by value" ออก (เจ้าของสั่ง 3 ธ.ค. 2569): คิดเป็นบาทเสมอและข้ามหุ้นไม่มีราคา · ใช้คอลัมน์ Weight ของตารางแทน */}
           Total realized gain {signed(t.realizedGainThb)}{t.complete ? '' : ' (incomplete)'} (for reference only, not a figure for tax filing)

@@ -6,7 +6,7 @@ const MENU_H = 6 * 44 + 40; // ความสูงเมนูโดยปร�
 const ITEMS: { id: RowAction; label: string; hint?: string }[] = [
   { id: 'add', label: 'Add a transaction' },
   { id: 'open', label: 'Open holding' },
-  { id: 'edit', label: 'Update price/rate', hint: 'Edit the latest price and exchange rate' },
+  { id: 'edit', label: 'Update price/rate' },
   { id: 'sector', label: 'Edit sector' },
   { id: 'delete', label: 'Delete all records' },
 ];

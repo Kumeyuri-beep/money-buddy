@@ -92,7 +92,7 @@ export function HoldingsCard({ model, currency, initialSub = 'general' }: { mode
       </div>
       {!complete && (
         <p className="muted small" role="status">
-          ⚠ Incomplete: some stocks have no price or exchange rate. Cost is never used in place of value. Enter them under Portfolio → Holdings.
+          ⚠ Incomplete: some stocks have no price or exchange rate. Cost is never used in place of value. Enter them on the Holdings page under Portfolio.
           {noPrice.length > 0 && ` No price: ${noPrice.join(', ')}.`}
         </p>
       )}

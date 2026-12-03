@@ -55,6 +55,12 @@ describe('ราคา 0 = ไม่มีราคา', () => {
       expect(buildAnalysisModel([], [], DATA, TODAY, c).rows.every((r) => r.shareBps === null)).toBe(true);
     }
   });
+  it('ราคาติดลบ (ข้อมูลเก่า/นำเข้า) = ไม่มีราคาเหมือนราคา 0', () => {
+    const d = { ...DATA, prices: DATA.prices.map((p) => (p.priceMicro === 0 ? { ...p, priceMicro: -1 } : p)) };
+    const b = buildUsPortfolio([], [], d, TODAY).rows.find((r) => r.assetId === 'b')!;
+    expect([b.error, b.price]).toEqual([undefined, null]);
+    expect(buildHoldingsView(d, TODAY, 'USD').rows.find((r) => r.assetId === 'b')?.missing).toBe('price');
+  });
   it('มุมมอง Buy in (ต้นทุน) ไม่ต้องใช้ราคา: ยังแบ่งได้', () => {
     const div = buildDiversification(buildUsPortfolio([], [], DATA, TODAY), DATA.assets, 'USD', 'cost');
     expect(div.complete).toBe(true);
