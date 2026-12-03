@@ -11,6 +11,7 @@ import { DashboardTab } from './DashboardTab';
 import { DEFAULT_PORTFOLIO_NAME, InvestContext, type InvestCurrency, type PortfolioSettings } from './InvestContext';
 import { ComingSoonPage } from './ComingSoonPage';
 import { DividendsPage } from './analysis/DividendsPage';
+import { DiversificationPage } from './analysis/DiversificationPage';
 import { InvestTopBar } from './InvestTopBar';
 import { CashPage } from './pages/CashPage';
 import { CategoriesPage } from './pages/CategoriesPage';
@@ -178,6 +179,8 @@ export default function InvestMode({ today, accounts, entries, wallets, onLedger
             <DashboardTab />
           ) : page === 'analytics/common' ? (
             <AnalysisTab part="common" />
+          ) : page === 'analytics/diversification' ? (
+            <DiversificationPage />
           ) : page === 'analytics/dividends' ? (
             <DividendsPage />
           ) : page === 'analytics/growth' ? (

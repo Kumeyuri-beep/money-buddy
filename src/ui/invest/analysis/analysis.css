@@ -84,3 +84,23 @@ dl.avg-result .an-pos, dl.avg-result .an-neg { font-weight: 600; }
 @media (min-width: 1024px) { .dv-soon { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; } }
 /* ลดความโปร่งใส: การ์ดสรุปเป็นพื้นทึบ (CLAUDE.md) */
 @media (prefers-reduced-transparency: reduce) { .dv-page .iv-card { background: var(--surface-fallback); box-shadow: none; } }
+
+/* Analytics · Diversification (แบบร่าง 11) · การ์ดทั้งหมดพื้นทึบ */
+.dz-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.dz-xray { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.dz-soon { padding: 2px 8px; border-radius: 6px; background: var(--ov-10); color: var(--text); font-size: 12px; font-weight: 700; }
+.dz-check { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.dz-check input { width: 18px; height: 18px; }
+.dz-opts { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
+.dz-groups { flex-wrap: wrap; justify-self: start; max-width: 100%; }
+.dz-groups .iv-seg-btn { min-height: 44px; padding: 0 16px; border: 0; border-radius: 11px; background: transparent; color: var(--muted); font-size: 15px; font-weight: 600; }
+.dz-groups .iv-seg-btn.is-active { background: var(--gold); color: var(--on-gold); }
+.dz-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dz-list li { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; }
+.dz-list li.is-active { background: var(--ov-6); }
+.dz-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bar, var(--chart-slice3)); }
+.dz-badge { padding: 1px 6px; border-radius: 6px; background: var(--ov-10); font-size: 12px; font-weight: 700; }
+.dz-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dz-list li.s1 { --bar: var(--chart-slice1); } .dz-list li.s2 { --bar: var(--chart-slice2); } .dz-list li.s3 { --bar: var(--chart-slice3); } .dz-list li.s4 { --bar: var(--chart-slice4); }
+.dz-list li.s5 { --bar: var(--chart-slice5); } .dz-list li.s6 { --bar: var(--chart-slice6); } .dz-list li.s7 { --bar: var(--chart-slice7); }
+.dz-tickers { grid-column: 1 / -1; }
