@@ -25,6 +25,8 @@ export interface AssetRowView {
   /** ราคาเฉลี่ยต่อหน่วย (micro-baht) ค่าแสดงผล · ไม่มีหน่วย/คำนวณไม่ได้ = null */
   avgCostMicro: number | null;
   latestPrice: { priceMicro: number; date: string } | null;
+  /** มีราคาที่ไม่เกินวันนี้ แต่ราคาล่าสุดใช้ไม่ได้ (0 หรือติดลบ · R20.7) · ใช้บอกสาเหตุบนหน้าจอเท่านั้น ไม่ใช้คิดเงิน */
+  unusablePrice?: boolean;
   priceStale: boolean;
   market: MarketSummary | null;
   /** กำไร/ขาดทุนที่ขายแล้ว (สตางค์) */
@@ -70,6 +72,7 @@ export function buildPortfolio(data: InvestmentData, today: string): Portfolio {
     //   ไม่ย้อนใช้ราคาเก่า · ต้นทุน/ขายแล้ว/ปันผลยังนับ · มูลค่าไม่นับและเพิ่ม unpriced (เดิมโยน error แถวผิดพลาด ต้นทุนหลุดจากยอดรวม)
     const latestPrice = latestUsablePrice(data.prices, asset.id, today);
     const priceStale = latestPrice !== null && daysBetween(latestPrice.date, today) > STALE_PRICE_DAYS;
+    const unusablePrice = latestPrice === null && data.prices.some((p) => p.assetId === asset.id && p.date <= today);
     let row: AssetRowView;
     try {
       const dividendsNet = trades
@@ -85,7 +88,7 @@ export function buildPortfolio(data: InvestmentData, today: string): Portfolio {
         avg = null; // ต้นทุนเฉลี่ยต่อหน่วยล้นช่วงแสดงผล (หน่วยน้อยมาก) ไม่กระทบต้นทุนรวม
       }
       const market = position.units > 0n ? marketSummary(position, latestPrice?.priceMicro ?? null) : null;
-      row = { asset, position, avgCostMicro: avg, latestPrice, priceStale, market, realizedGain: replay.realizedGain, dividendsNet };
+      row = { asset, position, avgCostMicro: avg, latestPrice, unusablePrice, priceStale, market, realizedGain: replay.realizedGain, dividendsNet };
       next.cost = safeAdd(next.cost, position.cost);
       next.realized = safeAdd(next.realized, replay.realizedGain);
       next.dividends = safeAdd(next.dividends, dividendsNet);
@@ -102,6 +105,7 @@ export function buildPortfolio(data: InvestmentData, today: string): Portfolio {
         position: { units: 0n, cost: 0 },
         avgCostMicro: null,
         latestPrice,
+        unusablePrice,
         priceStale,
         market: null,
         realizedGain: 0,
