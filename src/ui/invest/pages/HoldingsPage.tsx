@@ -290,7 +290,7 @@ export function HoldingsPage({ addSignal }: { addSignal: number }) {
                       </thead>
                       <tbody>
                         {shown.map((r) => (
-                          <HoldingTr key={r.assetId} needsRate={needsRateIds.has(r.assetId)} deleteAsset={desktop ? { reason: deleteAssetReason(data?.trades ?? [], r.assetId) } : undefined} r={r} cols={cols} currency={currency} open={openId === r.assetId} onPick={onPick} />
+                          <HoldingTr key={r.assetId} desktop={desktop} needsRate={needsRateIds.has(r.assetId)} deleteAsset={desktop ? { reason: deleteAssetReason(data?.trades ?? [], r.assetId) } : undefined} r={r} cols={cols} currency={currency} open={openId === r.assetId} onPick={onPick} />
                         ))}
                       </tbody>
                       <tfoot>
@@ -370,7 +370,7 @@ function deleteAssetReason(trades: Parameters<typeof planAssetDelete>[0], assetI
   return plan.ok ? null : `Delete its ${plan.count} ${plan.count === 1 ? 'transaction' : 'transactions'} first`;
 }
 
-function HoldingTr(props: { needsRate: boolean; deleteAsset?: { reason: string | null }; r: HoldingRow; cols: ColumnId[]; currency: 'USD' | 'THB'; open: boolean; onPick: (r: HoldingRow, a: RowAction, from: HTMLElement) => void }) {
+function HoldingTr(props: { desktop: boolean; needsRate: boolean; deleteAsset?: { reason: string | null }; r: HoldingRow; cols: ColumnId[]; currency: 'USD' | 'THB'; open: boolean; onPick: (r: HoldingRow, a: RowAction, from: HTMLElement) => void }) {
   const { r, cols, currency, open, onPick, needsRate, deleteAsset } = props;
   const label = r.ticker || r.name;
   return (
@@ -392,7 +392,7 @@ function HoldingTr(props: { needsRate: boolean; deleteAsset?: { reason: string |
           </td>
         ))}
         <td className="hd-actions">
-          <RowMenu label={`Actions for ${label}`} onPick={(a, from) => onPick(r, a, from)} deleteAsset={deleteAsset} sector={deleteAsset !== undefined} />
+          <RowMenu label={`Actions for ${label}`} onPick={(a, from) => onPick(r, a, from)} deleteAsset={deleteAsset} sector={props.desktop} />
         </td>
       </tr>
       {open && (

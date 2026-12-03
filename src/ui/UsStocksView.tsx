@@ -205,7 +205,8 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
   }, [panel, desktop]);
 
   // ระหว่างบันทึกราคา/อัตรา ห้ามปิดหรือเปลี่ยนฟอร์ม: ข้อความผลการบันทึกอยู่ในฟอร์มนี้ ปิดไปผู้ใช้จะไม่รู้ผล
-  const savingPrice = formBusy && panel?.type === 'price';
+  // ฟอร์มที่บันทึกแล้วแสดงผลในตัวฟอร์มเอง (ราคา/อัตรา · sector): ระหว่างบันทึกห้ามปิดหรือเปิดฟอร์มอื่นทับ
+  const savingLocked = formBusy && (panel?.type === 'price' || panel?.type === 'sector');
   // นับครั้งที่ถูกกัน: ข้อความสลับมีช่องว่างท้าย ทำให้ role=status ประกาศซ้ำเมื่อลองเปิดอีกรอบ
   const [blockedNote, setBlockedNote] = useState(0);
   useEffect(() => {
@@ -217,7 +218,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
     headingRef.current?.focus();
   };
   const open = (next: Panel, opener?: HTMLElement) => {
-    if (savingPrice) return stayWhileSaving();
+    if (savingLocked) return stayWhileSaving();
     openerRef.current = opener ?? null;
     setMessage(null);
     setPanel(next);
@@ -230,7 +231,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
     if (el && el.isConnected) window.setTimeout(() => el.focus(), 0);
   };
   const dismiss = () => {
-    if (!savingPrice) close();
+    if (!savingLocked) close();
   };
   const closeOnEscape = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && !e.defaultPrevented && !(e.target instanceof HTMLSelectElement)) dismiss();
@@ -282,13 +283,14 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
     e.preventDefault();
     if (busy) return;
     const sector = sectorForm.trim();
-    if (sector !== '' && !validSector(sector)) return setSectorError('Sector must be 1-60 characters without control characters (leave it empty to clear it)');
+    if (sector !== '' && !validSector(sector)) return setSectorError('Sector must be 1-60 characters. Leave it empty to clear it.');
     setSectorError('');
     setBusy(true);
     try {
       const latest = await repo.loadInvestments();
       await repo.saveCategories(latest.categories ?? [], [{ assetId, sector: sector === '' ? null : sector }]);
-      await finish(sector === '' ? 'Sector cleared' : 'Sector saved');
+      const name = stockRow(assetId)?.ticker ?? '';
+      await finish(`${sector === '' ? 'Sector cleared' : 'Sector saved'}${name ? ` for ${name}` : ''}`);
     } catch (err) {
       setSectorError(investError(err)); // อยู่ติดปุ่ม Save ฟอร์มยังเปิด ค่าที่กรอกยังอยู่
     } finally {
@@ -460,7 +462,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
   useEffect(() => {
     if (!request || !requestReady || handledRequest.current === request.nonce) return;
     handledRequest.current = request.nonce;
-    if (savingPrice) {
+    if (savingLocked) {
       stayWhileSaving(); // ฟอร์มเดิมกำลังบันทึก: ไม่รับคำสั่งเปิดใหม่ และไม่ล้างค่าที่กรอก
       return;
     }
@@ -500,7 +502,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
     <div className="us-stocks">
       {/* ประกาศสถานะให้โปรแกรมอ่านหน้าจอ: ชื่อปุ่มที่เปลี่ยนเป็น Saving… ขณะโฟกัสอยู่ไม่ถูกอ่านเสมอ */}
       <p className="sr-only" role="status">
-        {blockedNote > 0 ? `Still saving the price/rate. Wait until it finishes, then open the other form.${blockedNote % 2 === 0 ? '\u00a0' : ''}` : formBusy && panel ? 'Saving…' : ''}
+        {blockedNote > 0 ? `Still saving the ${panel?.type === 'sector' ? 'sector' : 'price/rate'}. Wait until it finishes, then open the other form.${blockedNote % 2 === 0 ? '\u00a0' : ''}` : formBusy && panel ? 'Saving…' : ''}
       </p>
       <FieldsBusy.Provider value={formBusy}>
       {!formsOnly && (
@@ -711,7 +713,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
       )}
 
       {panel?.type === 'sector' && (
-        <StockShell desktop={desktop} onClose={close} labelledBy="us-sector-title">
+        <StockShell desktop={desktop} onClose={dismiss} labelledBy="us-sector-title">
           <h2 id="us-sector-title" ref={headingRef} tabIndex={-1}>
             Edit sector · {stockRow(panel.assetId)?.ticker}
           </h2>
@@ -726,7 +728,8 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                 placeholder="Choose or type, e.g. Information Technology"
                 value={sectorForm}
                 readOnly={formBusy || undefined}
-                aria-describedby="us-sector-help"
+                aria-invalid={sectorError ? true : undefined}
+                aria-describedby={sectorError ? 'us-sector-help us-sector-err' : 'us-sector-help'}
                 onChange={(e) => setSectorForm(e.target.value)}
               />
               <datalist id="us-sector-list">
@@ -734,15 +737,15 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                   <option key={x} value={x} />
                 ))}
               </datalist>
-              <p id="us-sector-help" className="muted small">Used by Analytics → Diversification and Portfolio → Categories. Leave it empty to clear it. Your categories stay as they are.</p>
+              <p id="us-sector-help" className="muted small">Used by Analytics → Diversification and Portfolio → Categories. Clear the box to see all sectors, or leave it empty to remove the sector. Your own categories are not changed.</p>
             </div>
             {sectorError && (
-              <p className="avg-err" role="alert">
+              <p id="us-sector-err" className="avg-err" role="alert">
                 {sectorError}
               </p>
             )}
             <div className="dialog-actions">
-              <button type="button" className="btn btn-ghost btn-small" onClick={close}>
+              <button type="button" className="btn btn-ghost btn-small" onClick={dismiss} aria-disabled={formBusy || undefined}>
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary btn-small" aria-disabled={busy || undefined}>
@@ -942,7 +945,7 @@ export function UsStocksView({ today, accounts, entries, wallets, onLedgerChange
                             type="button"
                             className="btn btn-ghost btn-small"
                             onClick={(e) => {
-                              if (savingPrice) return stayWhileSaving();
+                              if (savingLocked) return stayWhileSaving();
                               setPriceForm({ date: today, price: '', fxRate: '' });
                               setPriceError('');
                               open({ type: 'price', assetId: r.assetId }, e.currentTarget);

@@ -14,7 +14,7 @@ async function openPriceForm(page: Page, priceSave: string) {
   const menu = page.getByRole('button', { name: /^Actions for / }).first();
   await expect(menu).toBeVisible({ timeout: 20_000 });
   await menu.click();
-  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^Update price\/rate/ })).toBeFocused();
   await page.getByLabel('Latest stock price (USD per share)').fill('150');
   await page.getByLabel('Latest exchange rate (THB per 1 USD)').fill('35');
@@ -98,7 +98,7 @@ for (const width of WIDTHS) {
       const title = await page.getByRole('heading', { name: /^Update price\/rate/ }).innerText();
       await pressSave(page);
       await page.getByRole('button', { name: /^Actions for / }).nth(1).click();
-      await page.getByRole('menuitem', { name: 'Edit' }).click();
+      await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
       await expect(page.getByRole('alert').filter({ hasText: 'Price saved' })).toBeVisible();
       await expect(page.getByRole('heading', { name: /^Update price\/rate/ })).toHaveText(title);
       await expect(page.getByLabel('Latest stock price (USD per share)')).toHaveValue('150');
@@ -109,7 +109,7 @@ for (const width of WIDTHS) {
       await openPriceForm(page, 'ok');
       await pressSave(page);
       await page.getByRole('button', { name: /^Actions for / }).nth(1).click();
-      await page.getByRole('menuitem', { name: 'Edit' }).click();
+      await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Still saving the price/rate' })).toHaveCount(1);
       await expect(page.getByText('Price/rate saved')).toBeVisible();
       await expect(page.getByRole('status').filter({ hasText: 'Still saving' })).toHaveCount(0);
@@ -121,7 +121,7 @@ for (const width of WIDTHS) {
       const menu = page.getByRole('button', { name: /^Actions for / }).first();
       await expect(menu).toBeVisible({ timeout: 20_000 });
       await menu.click();
-      await page.getByRole('menuitem', { name: 'Edit' }).click();
+      await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
       await expect(page.getByRole('heading', { name: /^Update price\/rate/ })).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(page.getByRole('heading', { name: /^Update price\/rate/ })).toHaveCount(0);
