@@ -258,7 +258,7 @@ function PassiveIncomeCard({ view }: { view: DividendsView }) {
           />
           <ul className="dv-pi-list">
             {payers.map((h, i) => (
-              <li key={h.assetId} className={`s${String((i % 7) + 1)}${active === h.assetId ? ' is-active' : ''}`} onMouseEnter={() => setActive(h.assetId)} onMouseLeave={() => setActive(null)}>
+              <li key={h.assetId} className={`s${String((i % 7) + 1)}${active === h.assetId ? ' is-active' : ''}`} tabIndex={0} onMouseEnter={() => setActive(h.assetId)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(h.assetId)} onBlur={() => setActive(null)}>
                 <span className="dv-pi-name">
                   <strong>{h.ticker}</strong> {h.name}
                 </span>

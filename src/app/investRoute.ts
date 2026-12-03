@@ -49,7 +49,7 @@ const soon = (id: InvestPageId, title: string, about: string, needs: string, sou
 export const INVEST_PAGES: readonly InvestPage[] = [
   live('dashboard', 'Dashboard'),
   live('analytics/common', 'Analytics'),
-  soon('analytics/diversification', 'Diversification', 'How your portfolio is spread across asset types, currencies and sectors.', 'Sector and country need automatic market data; asset type and currency can come from your own records.', 'own'),
+  live('analytics/diversification', 'Diversification'),
   live('analytics/dividends', 'Dividends'),
   live('analytics/growth', 'Growth'),
   soon('analytics/metrics', 'Metrics', 'Return measures such as money-weighted return and yield on cost.', 'Needs current prices to be meaningful — available after automatic market data is enabled.', 'market'),

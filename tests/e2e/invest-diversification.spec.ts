@@ -1,0 +1,47 @@
+import { expect, test, type Page } from '@playwright/test';
+import { obscured, overflowing, watch } from './helpers/layoutChecks';
+
+/**
+ * Analytics · Diversification (แบบร่าง 11) บนหน้าทดสอบ (ข้อมูลสมมติ ไม่ต่อฐานข้อมูล)
+ * ?investDemo=1 = มีหุ้นราคาครบ · ?investDemo=norate = รายการหนึ่งไม่มีเรต (สัดส่วนไม่แสดง)
+ */
+const WIDTHS = [360, 390, 1280, 1440] as const;
+
+async function open(page: Page, demo: string | null) {
+  await page.route((url) => !/^(localhost|127\.0\.0\.1)$/.test(url.hostname), (route) => route.abort());
+  await page.goto(`/harness.html?seed=1${demo ? `&investDemo=${demo}` : ''}#/invest/analytics/diversification`);
+  await expect(page.getByRole('heading', { name: 'Analytics · Diversification', level: 2 })).toBeVisible({ timeout: 20_000 });
+}
+
+for (const width of WIDTHS) {
+  test.describe(`Analytics · Diversification ${width}px`, () => {
+    test.use({ viewport: { width, height: width >= 1024 ? 900 : 800 }, locale: 'en-US', timezoneId: 'Asia/Bangkok' });
+
+    test('All holdings · กลุ่ม 5 แบบ · Buy in · Show holdings · X-Ray Soon · ไม่ล้นจอ', async ({ page }) => {
+      const seen = watch(page);
+      await open(page, '1');
+      const all = page.locator('section[aria-labelledby="dz-all-title"]');
+      await expect(all).toContainText('%');
+      await expect(page.getByText('X-Ray Funds')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Economy sectors', level: 2 })).toBeVisible();
+      for (const [btn, title] of [['Classes', 'Asset classes'], ['Currencies', 'Currencies'], ['Regions', 'Regions'], ['Countries', 'Countries'], ['Sectors', 'Economy sectors']] as const) {
+        await page.getByRole('group', { name: 'Group by' }).getByRole('button', { name: btn, exact: true }).click();
+        await expect(page.getByRole('heading', { name: title, level: 2, exact: true })).toBeVisible();
+      }
+      const buyIn = page.getByRole('checkbox', { name: 'Buy in' }).first();
+      await buyIn.check();
+      await expect(page.getByRole('checkbox', { name: 'Buy in' }).last()).toBeChecked();
+      await buyIn.uncheck();
+      await page.getByRole('checkbox', { name: 'Show holdings' }).check();
+      expect(await overflowing(page), 'ล้นจอ').toEqual([]);
+      expect(await obscured(page), 'ถูกบัง').toEqual([]);
+      expect(seen.external, 'คำขอออกนอกเครื่อง').toEqual([]);
+      expect(seen.errors, 'error ใน console').toEqual([]);
+    });
+
+    test('รายการไม่มีเรต: ไม่แสดงสัดส่วน บอกเหตุผล ไม่ใช้ต้นทุนแทน', async ({ page }) => {
+      await open(page, 'norate');
+      await expect(page.locator('section[aria-labelledby="dz-all-title"]')).toContainText('Shares are not shown');
+    });
+  });
+}
