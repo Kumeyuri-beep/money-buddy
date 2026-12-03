@@ -76,3 +76,12 @@ describe('stocksWithoutPrice: บอกว่าหุ้นตัวไหน�
     expect(stocksWithoutPrice(buildUsPortfolio([], [], { ...DATA, prices: [{ assetId: 'a', date: '2026-11-12', priceMicro: 1 }, { assetId: 'b', date: '2026-11-12', priceMicro: 1 }] }, TODAY))).toEqual([]);
   });
 });
+
+describe('ราคาเสีย (NaN) = ไม่มีราคา', () => {
+  it('usPortfolio และหน้า Holdings: ราคาล่าสุด NaN ไม่ถูกนำไปคำนวณมูลค่า', () => {
+    const d = { ...DATA, prices: DATA.prices.map((p) => (p.priceMicro === 0 ? { ...p, priceMicro: Number.NaN } : p)) };
+    const b = buildUsPortfolio([], [], d, TODAY).rows.find((r) => r.assetId === 'b')!;
+    expect([b.error, b.price, b.valueUsd]).toEqual([undefined, null, null]);
+    expect(buildHoldingsView(d, TODAY, 'USD').rows.find((r) => r.assetId === 'b')?.missing).toBe('price');
+  });
+});
