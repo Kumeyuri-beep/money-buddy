@@ -13,6 +13,13 @@
 
 ## ทำเสร็จแล้ว
 
+### 3 ธ.ค. หน้า Analytics · Diversification (แผน Analytics 2/3)
+- **#341** หน้า Diversification ตามแบบร่าง 11: All holdings (โดนัท + รายการ · Buy in = ตามต้นทุน) · 5 กลุ่ม Sectors/Classes/Currencies/Regions/Countries · Show holdings · X-Ray Funds = Soon (เฟส B) · ไม่มีสูตรเงินใหม่ (allocateBps R17)
+- money-auditor และ design-critic สองรอบผ่าน · รอบแรกแก้: หุ้นที่คำนวณไม่ได้หายเงียบ (สูง) · น้ำหนักสัดส่วนเปลี่ยนเป็นยอดในสกุลที่แสดงตาม R26 (`docs/decisions/2026-12-03-diversification-weights.md` · แดชบอร์ดยังใช้น้ำหนักบาท ถ้าอยากให้เหมือนกันทำเป็นงานแยก) · สีชิ้นที่ถูกรวม · ไฮไลต์ด้วยคีย์บอร์ด (ทำในหน้า Dividends ด้วย) · ทศนิยมคงที่
+- ข้อต่ำที่ยังไม่ทำ: sector ชื่อ "other" สีชนกับก้อน Other ของโดนัท · Tab ผ่านทุกแถวรายการ (ถ้าถือมากอาจเปลี่ยนเป็นลูกศร) · Buy in ซ้ำสองการ์ดชื่อเดียวกัน
+- **รอเจ้าของเลือก:** แท็บเริ่มต้นคือ Sectors แต่หุ้นส่วนใหญ่ยังไม่มี sector (เห็น "Not set 100%") · จะให้เปิด Classes แทนเมื่อไม่มี sector เลยไหม
+- **ต้องลองบนคอม:** เปิด Analytics → Diversification · สลับ 5 กลุ่ม · ติ๊ก Buy in (สองการ์ดติ๊กตามกัน) · Show holdings · สลับ ฿/$ (Buy in ใน ฿ กับ $ อาจต่างกันตามเรตวันซื้อ) · กด Tab ไปที่แถวรายการ ชิ้นโดนัทต้องไฮไลต์ตาม
+
 ### 3 ธ.ค. หน้า Analytics · Dividends (แผน Analytics 1/3)
 - **#338** money-rules R25.5 ปันผลเฉลี่ยต่อเดือน · R25.6 เทียบปีก่อน (เจ้าของอนุมัติ · เลือกเงื่อนไขตามผลตรวจ: ช่วงไม่ครบนับเฉพาะปันผลในช่วง · USD เหมือนหน้าเดิม · ประวัติไม่ถึง 24 เดือน = — · ทศนิยม 2 ตำแหน่ง) · money-auditor สามรอบผ่าน
 - **#339** หน้า Dividends ตามแบบร่าง 12 · money-auditor และ design-critic สองรอบผ่าน (กลางแก้ครบ) · การ์ดรอเฟส B: Dividend rating, Average annual growth, Future payments
