@@ -88,7 +88,8 @@ function ReturnsCard({ months, years, failed, today }: { months: Parameters<type
     <section className="solid card an-card" aria-labelledby="gr-ret-title">
       <div className="an-card-head">
         <div className="iv-card-title">
-          <h2 id="gr-ret-title">Dynamics of portfolio returns (THB)</h2>
+          <h2 id="gr-ret-title">Dynamics of portfolio returns</h2>
+          <span className="gr-basis">Based on THB values (R25)</span>
           <InfoTip label="About Dynamics of portfolio returns" tip="Return of each month, time-weighted by the dates cash moved in and out, in THB, including dividends after tax. Comparing with an index needs daily prices (later phase)." />
         </div>
         {ranges.length > 0 && (
@@ -114,6 +115,8 @@ function ReturnsCard({ months, years, failed, today }: { months: Parameters<type
               Most months in this period cannot be calculated yet: a price or exchange rate is missing at the start or end of the month. Record more prices to fill the chart.
             </p>
           )}
+          <div className="gr-chart">
+          <span className="gr-zero muted" aria-hidden="true">0%</span>
           <div className={`gr-bars${dense ? ' is-dense' : ''}${sparse ? ' is-sparse' : ''}`} style={{ gridTemplateColumns: `repeat(${String(shown.length)}, minmax(0, 1fr))` }} role="img" aria-label="Monthly returns chart. The table under View details has the same values.">
             {shown.map((m) => (
               <div key={m.month} className={`gr-col${m.kind === 'ok' ? ` is-${toneOf(m.bps)}` : ''}`}>
@@ -129,7 +132,8 @@ function ReturnsCard({ months, years, failed, today }: { months: Parameters<type
               </div>
             ))}
           </div>
-          <p className="muted small">In THB. &ldquo;—&rdquo; means the month cannot be calculated (a price or exchange rate is missing). Empty months had no US stocks.</p>
+          </div>
+          <p className="muted small">Percent returns worked out from the THB value of your stocks (rule R25), so they stay the same when you switch to $. &ldquo;—&rdquo; means the month cannot be calculated (a price or exchange rate is missing). Empty months had no US stocks.</p>
         </>
       )}
       {!failed && (
