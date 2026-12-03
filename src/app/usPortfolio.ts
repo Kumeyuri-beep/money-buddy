@@ -8,7 +8,6 @@
 import { latestUsablePrice } from '../domain/invest/latestPrice';
 import { daysBetween } from '../domain/bills/calendar';
 import { hasCode, type ErrorParams } from '../domain/errors/coded';
-import { allocateBps, groupSmallShares, type AllocationShare } from '../domain/invest/allocation';
 import { replayTradesFx } from '../domain/invest/costBasisFx';
 import { convertMinor, dividendInThb } from '../domain/invest/fx';
 import { WEALTH_STALE_DAYS, latestFxRate } from '../domain/invest/portfolioMoney';
@@ -103,8 +102,6 @@ export interface UsPortfolio {
   cash: UsdCashBalance[];
   cashUsd: number;
   negativeCash: UsdCashBalance[];
-  /** สัดส่วนมูลค่าบาทตามหุ้น (bps · รวมเป็น 10,000 เมื่อมีมูลค่า · ท้ายสุดรวมก้อน "อื่นๆ" ถ้ามีเกิน 6) */
-  allocation: AllocationShare[];
 }
 
 const MAX_DIVIDEND_ROWS = 20;
@@ -228,9 +225,6 @@ export function buildUsPortfolio(accounts: readonly Account[], entries: readonly
   const cash = usdCashBalances(accounts, upTo, data);
   const cashUsd = cash.reduce((n, c) => safeAdd(n, c.cents), 0);
 
-  const shares = allocateBps(rows.filter((r) => r.valueThb !== null && r.valueThb > 0).map((r) => ({ key: r.assetId, weight: r.valueThb! })));
-  const allocation = groupSmallShares(shares, 6, 'other');
-
   return {
     hasUsd: usdAssets.length > 0 || cash.length > 0 || exchanges.length > 0,
     rows,
@@ -244,7 +238,6 @@ export function buildUsPortfolio(accounts: readonly Account[], entries: readonly
     cash,
     cashUsd,
     negativeCash: cash.filter((c) => c.cents < 0),
-    allocation,
   };
 }
 
