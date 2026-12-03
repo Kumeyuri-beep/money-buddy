@@ -1,3 +1,4 @@
+import { onRovingKeyDown, rovingTabIndex } from './rovingList';
 import { useId, useMemo, useState } from 'react';
 import { baht } from '../../../app/bahtFormat';
 import { buildDiversification, DIVERSIFICATION_GROUPS, type DiversificationBasis, type DiversificationGroup, type DiversificationSlice, type DiversificationView } from '../../../app/investDiversification';
@@ -34,7 +35,7 @@ function donutFor(items: readonly { key: string; label: string; bps: number }[])
   return { pieces, pieceOf, colorOf };
 }
 /** ไฮไลต์จากเมาส์และคีย์บอร์ด (Tab ไปที่แถว) */
-const hover = (key: string, setActive: (k: string | null) => void) => ({ tabIndex: 0, onMouseEnter: () => setActive(key), onMouseLeave: () => setActive(null), onFocus: () => setActive(key), onBlur: () => setActive(null) });
+const hover = (key: string, setActive: (k: string | null) => void, i: number) => ({ tabIndex: rovingTabIndex(i), onMouseEnter: () => setActive(key), onMouseLeave: () => setActive(null), onFocus: () => setActive(key), onBlur: () => setActive(null) });
 const NOUN: Record<DiversificationGroup, [string, string]> = { sector: ['sector', 'sectors'], class: ['class', 'classes'], currency: ['currency', 'currencies'], region: ['region', 'regions'], country: ['country', 'countries'] };
 const money = (c: 'THB' | 'USD', v: number): string => (c === 'THB' ? baht(v) : usd(v));
 
@@ -135,9 +136,9 @@ function HoldingsCard({ view, basis, onBasis }: { view: DiversificationView; bas
       ) : (
         <div className="dv-pi-body">
           <Donut pieces={d.pieces} active={active} onActive={setActive} center={{ top: `${String(view.holdings.length)} holding${view.holdings.length === 1 ? '' : 's'}`, main: money(c, view.total ?? 0) }} ariaLabel="Share of each holding. The list has the same values." />
-          <ul className="dz-list">
-            {view.holdings.map((h) => (
-              <li key={h.assetId} className={`${d.colorOf(h.assetId)}${active === d.pieceOf(h.assetId) ? ' is-active' : ''}`} {...hover(d.pieceOf(h.assetId), setActive)}>
+          <ul className="dz-list" onKeyDown={onRovingKeyDown}>
+            {view.holdings.map((h, i) => (
+              <li key={h.assetId} className={`${d.colorOf(h.assetId)}${active === d.pieceOf(h.assetId) ? ' is-active' : ''}`} {...hover(d.pieceOf(h.assetId), setActive, i)}>
                 <span className="dz-dot" aria-hidden="true" />
                 <span className="dz-badge">{h.ticker}</span>
                 <span className="dz-name">{h.name}</span>
@@ -203,9 +204,9 @@ function GroupCard({ view, group, basis, onBasis, onHoldings }: { view: Diversif
             center={{ top: `${String(slices.length)} ${NOUN[group][slices.length === 1 ? 0 : 1]}`, main: money(c, view.total ?? 0) }}
             ariaLabel={`Share by ${meta.label.toLowerCase()}. The list has the same values.`}
           />
-          <ul className="dv-pi-list">
-            {slices.map((s) => (
-              <li key={s.key} className={`${d.colorOf(s.key)}${active === d.pieceOf(s.key) ? ' is-active' : ''}`} {...hover(d.pieceOf(s.key), setActive)}>
+          <ul className="dv-pi-list" onKeyDown={onRovingKeyDown}>
+            {slices.map((s, i) => (
+              <li key={s.key} className={`${d.colorOf(s.key)}${active === d.pieceOf(s.key) ? ' is-active' : ''}`} {...hover(d.pieceOf(s.key), setActive, i)}>
                 <span className="dv-pi-name">{s.label}</span>
                 <span className="dv-pi-val num">
                   {percentBps(s.bps ?? 0)} <span className="muted">({money(c, s.amount ?? 0)})</span>

@@ -1,3 +1,4 @@
+import { onRovingKeyDown, rovingTabIndex } from './rovingList';
 import { useMemo, useState } from 'react';
 import { baht } from '../../../app/bahtFormat';
 import { formatDateEn } from '../../../app/dateEn';
@@ -256,9 +257,9 @@ function PassiveIncomeCard({ view }: { view: DividendsView }) {
             center={{ top: `${String(payers.length)} payer${payers.length === 1 ? '' : 's'}`, main: money(c, view.annual) }}
             ariaLabel="Share of dividend income by holding. The list has the same values."
           />
-          <ul className="dv-pi-list">
+          <ul className="dv-pi-list" onKeyDown={onRovingKeyDown}>
             {payers.map((h, i) => (
-              <li key={h.assetId} className={`s${String((i % 7) + 1)}${active === h.assetId ? ' is-active' : ''}`} tabIndex={0} onMouseEnter={() => setActive(h.assetId)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(h.assetId)} onBlur={() => setActive(null)}>
+              <li key={h.assetId} className={`s${String((i % 7) + 1)}${active === h.assetId ? ' is-active' : ''}`} tabIndex={rovingTabIndex(i)} onMouseEnter={() => setActive(h.assetId)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(h.assetId)} onBlur={() => setActive(null)}>
                 <span className="dv-pi-name">
                   <strong>{h.ticker}</strong> {h.name}
                 </span>
