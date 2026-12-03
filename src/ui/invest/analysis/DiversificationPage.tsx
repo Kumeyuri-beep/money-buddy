@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { baht } from '../../../app/bahtFormat';
 import { buildDiversification, DIVERSIFICATION_GROUPS, type DiversificationBasis, type DiversificationGroup, type DiversificationSlice, type DiversificationView } from '../../../app/investDiversification';
+import { investUrl } from '../../../app/investRoute';
 import { buildUsPortfolio } from '../../../app/usPortfolio';
 import { usd } from '../../../app/usdFormat';
 import { groupSmallShares } from '../../../domain/invest/allocation';
@@ -23,11 +24,13 @@ const MAX_PIECES = 7;
 
 /** ชิ้นโดนัท + สีและชิ้นของแต่ละแถวในรายการ (แถวที่ถูกรวมเป็น Other ใช้สีและไฮไลต์ของ Other) */
 function donutFor(items: readonly { key: string; label: string; bps: number }[]) {
-  const grouped = groupSmallShares(items.map((i) => ({ key: i.key, bps: i.bps })), MAX_PIECES);
-  const pieces = grouped.map((g) => ({ key: g.key, label: g.key === 'other' ? 'Other' : (items.find((i) => i.key === g.key)?.label ?? g.key), bps: g.bps }));
+  // key ภายในขึ้นต้น "k:" กันชื่อที่ผู้ใช้พิมพ์ (เช่น sector "other") ชนกับก้อนรวม 'other' ของโดนัท
+  const ik = (key: string): string => `k:${key}`;
+  const grouped = groupSmallShares(items.map((i) => ({ key: ik(i.key), bps: i.bps })), MAX_PIECES);
+  const pieces = grouped.map((g) => ({ key: g.key, label: g.key === 'other' ? 'Other' : (items.find((i) => ik(i.key) === g.key)?.label ?? g.key), bps: g.bps }));
   const index = new Map(pieces.map((p, i) => [p.key, i]));
-  const pieceOf = (key: string): string => (index.has(key) ? key : 'other');
-  const colorOf = (key: string): string => (pieceOf(key) === 'other' ? 'sother' : `s${String((index.get(key) ?? 0) + 1)}`);
+  const pieceOf = (key: string): string => (index.has(ik(key)) ? ik(key) : 'other');
+  const colorOf = (key: string): string => (pieceOf(key) === 'other' ? 'sother' : `s${String((index.get(ik(key)) ?? 0) + 1)}`);
   return { pieces, pieceOf, colorOf };
 }
 /** ไฮไลต์จากเมาส์และคีย์บอร์ด (Tab ไปที่แถว) */
@@ -35,10 +38,11 @@ const hover = (key: string, setActive: (k: string | null) => void) => ({ tabInde
 const NOUN: Record<DiversificationGroup, [string, string]> = { sector: ['sector', 'sectors'], class: ['class', 'classes'], currency: ['currency', 'currencies'], region: ['region', 'regions'], country: ['country', 'countries'] };
 const money = (c: 'THB' | 'USD', v: number): string => (c === 'THB' ? baht(v) : usd(v));
 
-export function DiversificationPage() {
+export function DiversificationPage({ onHoldings }: { onHoldings: () => void }) {
   const { today, accounts, entries, data, currency } = useInvest();
   const [basis, setBasis] = useState<DiversificationBasis>('value');
-  const [group, setGroup] = useState<DiversificationGroup>('sector');
+  // null = ยังไม่ได้เลือกเอง: ใช้ Sectors ถ้ามีหุ้นที่ใส่ sector ไม่งั้น Classes (เจ้าของสั่ง 3 ธ.ค. 2569)
+  const [picked, setGroup] = useState<DiversificationGroup | null>(null);
   const built = useMemo(() => {
     if (data === null) return { view: null, missing: [], tickers: new Map<string, string>(), failed: false };
     try {
@@ -50,6 +54,7 @@ export function DiversificationPage() {
     }
   }, [accounts, entries, data, today, currency, basis]);
   const view = built.view;
+  const group: DiversificationGroup = picked ?? (view?.hasSector ? 'sector' : 'class');
 
   return (
     <div className="invest-tab invest-analysis dv-page">
@@ -87,6 +92,15 @@ export function DiversificationPage() {
               </button>
             ))}
           </div>
+          {!view.hasSector && (
+            <p className="muted small dz-nosector">
+              No stock has a sector yet, so this opens on Classes. You can choose a sector when you add a stock under{' '}
+              <a href={investUrl('portfolio/holdings', window.location)} onClick={(e) => { e.preventDefault(); onHoldings(); }}>
+                Portfolio → Holdings
+              </a>
+              .
+            </p>
+          )}
           <GroupCard view={view} group={group} basis={basis} onBasis={setBasis} />
         </>
       )}

@@ -93,6 +93,11 @@ describe('buildDiversification', () => {
     for (const g of Object.values(v.groups)) expect(g.reduce((n, sl) => n + (sl.bps ?? 0), 0)).toBe(10_000);
     expect(v.total).toBe(v.holdings.reduce((n, h) => n + (h.amount ?? 0), 0));
   });
+  it('hasSector: มีหุ้นที่ถืออย่างน้อยหนึ่งตัวใส่ sector (ใช้เลือกแท็บเริ่มต้น) · sector ว่าง/ช่องว่าง = ไม่มี', () => {
+    expect(build(d, 'USD', 'value').hasSector).toBe(true);
+    const none = data({ a: 100_000_000, b: 100_000_000 }, [mk('a', 'AAA'), mk('b', 'BBB', { sector: '  ' })]);
+    expect(build(none, 'USD', 'value').hasSector).toBe(false);
+  });
   it('ไม่มีหุ้นที่ถือ: ว่าง ไม่ล้ม', () => {
     const v = build({ assets: [], trades: [], prices: [] }, 'USD', 'value');
     expect(v.holdings).toEqual([]);
