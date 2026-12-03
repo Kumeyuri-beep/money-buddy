@@ -23,4 +23,9 @@ describe('buildInvestBadge', () => {
     expect(buildInvestBadge(data({ prices: [{ assetId: 'a', date: '2026-11-14', priceMicro: 1 }] }), '2026-11-16')).toEqual({ updatedOn: '2026-11-14', rateMicro: null, rateText: null });
     expect(buildInvestBadge(data({ fxRates: [{ accountId: 'u', date: '2026-11-14', rateMicro: 34_567_891 }] }), '2026-11-16').rateText).toBe('34.567891 ฿/$');
   });
+  it('ราคา 0/ติดลบ (ข้อมูลเก่า/นำเข้า) = ไม่มีราคา: ไม่นับเป็นวันที่อัปเดต (เจ้าของสั่ง 3 ธ.ค. 2569)', () => {
+    const b = buildInvestBadge(data({ prices: [{ assetId: 'a', date: '2026-11-10', priceMicro: 1 }, { assetId: 'a', date: '2026-11-15', priceMicro: 0 }, { assetId: 'b', date: '2026-11-14', priceMicro: -1 }] }), '2026-11-16');
+    expect(b.updatedOn).toBe('2026-11-10');
+    expect(buildInvestBadge(data({ prices: [{ assetId: 'a', date: '2026-11-15', priceMicro: 0 }] }), '2026-11-16').updatedOn).toBeNull();
+  });
 });

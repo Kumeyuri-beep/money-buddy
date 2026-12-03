@@ -20,7 +20,8 @@ export function buildInvestBadge(data: InvestmentData | null, today: string): In
   if (data === null) return { updatedOn: null, rateMicro: null, rateText: null };
   const fx = latestFxRate(data.fxRates ?? [], today);
   let latest: string | null = fx ? fx.date : null;
-  for (const p of data.prices) if (p.date <= today && (latest === null || p.date > latest)) latest = p.date;
+  // ราคา 0/ติดลบ = ไม่มีราคา (R20.7) ไม่นับเป็นการอัปเดต
+  for (const p of data.prices) if (p.priceMicro > 0 && p.date <= today && (latest === null || p.date > latest)) latest = p.date;
   let rateText: string | null = null;
   if (fx) {
     const [whole = '0', frac = ''] = formatMicro(fx.rateMicro).split('.');

@@ -6,6 +6,7 @@
  * ที่เพิ่มเอง: เลือก/ค้นหา/เรียง/ชุดคอลัมน์ต่อแท็บ · ราคาต่อหุ้นในสกุลที่แสดง (ปัดครึ่งออกจากศูนย์ครั้งเดียว ด้วย roundHalfUpBig)
  * ไม่มีราคา/เรต = null (หน้าจอแสดง "—" หรือ "Needs rate") ห้ามใช้ต้นทุนแทนมูลค่าตลาด ห้ามเดา (R20.7, R26)
  */
+import { latestUsablePrice } from './latestPrice';
 import { daysBetween } from '../bills/calendar';
 import { roundHalfUpBig } from '../money/round';
 import { safeAdd } from '../money/safe';
@@ -171,10 +172,8 @@ function baseOf(asset: Asset, data: InvestmentData, today: string): Base {
   const own = data.trades.filter((t) => t.assetId === asset.id && t.date <= today);
   let divUsd = 0;
   let divThb = 0;
-  let latest: { priceMicro: number; date: string } | null = null;
-  for (const p of data.prices) if (p.assetId === asset.id && p.date <= today && (latest === null || p.date > latest.date)) latest = { priceMicro: p.priceMicro, date: p.date };
   // ราคาล่าสุดเป็น 0 (หรือติดลบ) = ไม่มีราคา (R20.7) · แถวยังถือหน่วยเดิม แสดง "No price" ไม่ใช่ข้อผิดพลาด
-  const priceMicro = latest && latest.priceMicro > 0 ? latest.priceMicro : null;
+  const priceMicro = latestUsablePrice(data.prices, asset.id, today)?.priceMicro ?? null;
   try {
     for (const t of own) {
       if (t.kind !== 'dividend' || t.fxRateMicro === undefined) continue;

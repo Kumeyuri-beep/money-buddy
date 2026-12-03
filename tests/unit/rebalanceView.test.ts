@@ -269,4 +269,14 @@ describe('ข้อความบังคับ', () => {
     const rules = (await import('../../docs/money-rules.md?raw')).default as string;
     expect(rules).toContain(REBALANCE_DISCLAIMER);
   });
+  it('ราคาล่าสุด 0 = ไม่มีราคา: priceMicro null ไม่มี priceDate (ไม่ย้อนใช้ราคาเก่า) · ผลเป็น needsPrice เหมือนเดิม', () => {
+    const id = fixture.holdings[0]!.id;
+    const d = data({ prices: [...prices, { assetId: id, date: '2026-11-22', priceMicro: 0 }] });
+    const built = buildRebalanceInput(d, TODAY, opts());
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    const h = built.input.holdings.find((x) => x.id === id)!;
+    expect(h.priceMicro).toBeNull();
+    expect('priceDate' in h).toBe(false);
+  });
 });
