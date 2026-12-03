@@ -96,7 +96,9 @@ describe('Dashboard (PR 1): หน้าจอ (เรนเดอร์ฝั�
     expect(h).not.toContain('฿7,741.13');
     const v = buildDashboardView(accounts, entries, noPrice, TODAY);
     expect(v.valueThb).toBeNull();
-    expect(profitSourceRows(v.profit, 'THB')).toBeNull();
+    // เจ้าของสั่ง 3 ธ.ค. 2569: แหล่งที่ไม่ใช้ราคายังแสดง · กำไรยังไม่ขายและยอดรวมไม่มีตัวเลข
+    expect(v.profit.thb).toBeNull();
+    expect(profitSourceRows(v.profit, 'THB')?.find((x) => x.key === 'priceUnrealized')).toMatchObject({ value: null, why: 'price' });
   });
   it('the Today line is hidden until daily prices exist', () => {
     expect(html(MAIN, 'THB')).not.toContain('Today');
