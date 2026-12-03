@@ -9,7 +9,7 @@ import { toneOf } from './format';
 const WHY: Record<NonNullable<SourceRow['why']>, string> = { price: 'Needs current prices', rate: 'Needs the latest exchange rate', priceRate: 'Needs current prices and the latest exchange rate', usd: 'Not applicable in the USD view' };
 
 /** ข้อความธงไม่ครบ: สาเหตุ และสิ่งที่ต้องกรอก */
-const FLAG_CAUSE: Record<NonNullable<SourceRow['why']>, string> = { price: 'a stock you hold has no price', rate: 'there is no latest exchange rate', priceRate: 'a stock you hold has no price and there is no latest exchange rate', usd: 'a stock you hold has no price' };
+const FLAG_CAUSE: Record<NonNullable<SourceRow['why']>, string> = { price: 'a stock you hold has no price', rate: 'there is no latest rate', priceRate: 'a stock you hold has no price and there is no latest rate', usd: 'a stock you hold has no price' };
 const FLAG_NEED: Record<NonNullable<SourceRow['why']>, string> = { price: 'current prices', rate: 'the latest rate', priceRate: 'current prices and the latest rate', usd: 'current prices' };
 
 /** ป้ายอังกฤษของ 6 แหล่งกำไร (ป้ายไทยใน dashboardView ไม่ถูกใช้ที่นี่) */

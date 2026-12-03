@@ -73,7 +73,7 @@ export function AssetFigures({ row, today }: { row: AssetRowView; today: string 
           ) : (
             <div className="asset-fig asset-fig-note">
               <dt className="sr-only">Price</dt>
-              <dd>{row.position.units > 0n ? (row.unusablePrice ? 'Latest price is 0 or less, which counts as no price (value not shown)' : 'No price entered yet (value not shown)') : 'No units held'}</dd>
+              <dd>{row.position.units > 0n ? (row.unusablePrice ? 'Latest price is 0 or less, so the value is not shown. Enter the current price' : 'No price entered yet (value not shown)') : 'No units held'}</dd>
             </div>
           )}
           {row.realizedGain !== 0 && (

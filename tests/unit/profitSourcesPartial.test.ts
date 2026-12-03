@@ -113,9 +113,9 @@ describe('กำไรแยกแหล่ง: แสดงส่วนที�
     expect(usd.find((x) => x.key === 'priceUnrealized')).toMatchObject({ value: null, why: 'price' });
     expect(usd.find((x) => x.key === 'fx')).toMatchObject({ value: null, why: 'usd' });
     const html = (c: 'THB' | 'USD') => renderToStaticMarkup(createElement(ProfitSourcesCard, { profit: r, currency: c }));
-    expect(html('THB')).toContain('a stock you hold has no price and there is no latest exchange rate');
+    expect(html('THB')).toContain('a stock you hold has no price and there is no latest rate');
     expect(html('THB')).toContain('need current prices and the latest rate');
     expect(html('USD')).toContain('Incomplete: a stock you hold has no price.');
-    expect(html('USD')).not.toContain('exchange rate');
+    expect(html('USD')).not.toContain('latest rate');
   });
 });
