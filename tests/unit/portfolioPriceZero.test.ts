@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPortfolio } from '../../src/app/portfolio';
+import { buildAllocationModel } from '../../src/app/allocationView';
 import { retirementAssetOptions, summarizeRetirementPortfolio } from '../../src/app/retirementPortfolio';
 import type { Asset, InvestmentData, TradeRecord } from '../../src/domain/invest/types';
 
@@ -56,5 +57,26 @@ describe('buildPortfolio: ราคา 0 = ไม่มีราคา', () => {
     expect(b.error).toBeUndefined();
     expect([b.valueSatang, b.priceDate]).toEqual([null, null]);
     expect(summarizeRetirementPortfolio(data(0), TODAY, new Set(['a', 'b']), []).unpricedCount).toBe(1);
+  });
+
+  it('แผงสัดส่วน: มีราคา 0 = คิดตามต้นทุนทั้งชุด (ไม่ผสมมูลค่ากับต้นทุน) และไม่ตัดตัวไหนทิ้ง', () => {
+    const m = buildAllocationModel(buildPortfolio(data(0), TODAY))!;
+    expect(m.basis).toBe('cost');
+    expect(m.excluded).toBe(0);
+  });
+  it('ขายหมดแล้ว (หน่วย 0) แต่ราคาล่าสุด 0: unpriced ไม่เพิ่ม · กำไรที่ขายแล้วยังนับ', () => {
+    const d = data(0);
+    const sellAll = tr({ id: 'sb2', assetId: 'b', kind: 'sell', date: '2026-11-05', units: '1000000000', priceMicro: 100_000_000, amount: 100_000 });
+    const pf = buildPortfolio({ ...d, trades: [...d.trades, sellAll] }, TODAY);
+    expect(pf.totals.unpriced).toBe(0);
+    expect(pf.rows.find((r) => r.asset.id === 'b')!.error).toBeUndefined();
+    expect(pf.totals.realized).not.toBe(0);
+  });
+  it('ราคา 0 อยู่ก่อนราคาบวกที่ใหม่กว่า: ใช้ราคาบวก', () => {
+    const d = data(null);
+    const pf = buildPortfolio({ ...d, prices: [...d.prices.filter((p) => p.assetId !== 'b'), { assetId: 'b', date: '2026-11-05', priceMicro: 0 }, { assetId: 'b', date: '2026-11-18', priceMicro: 95_000_000 }] }, TODAY);
+    const b = pf.rows.find((r) => r.asset.id === 'b')!;
+    expect(b.latestPrice).toEqual({ date: '2026-11-18', priceMicro: 95_000_000 });
+    expect(pf.totals.unpriced).toBe(0);
   });
 });
