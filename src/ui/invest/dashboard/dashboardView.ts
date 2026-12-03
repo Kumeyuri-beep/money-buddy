@@ -6,7 +6,7 @@
  */
 import { buildUsPortfolio, type UsPortfolio } from '../../../app/usPortfolio';
 import { computeDividendMetrics, computeIrr, computeProfitSources, profitPercentBps, type DividendMetrics, type IrrResult, type ProfitResult } from '../../../domain/invest/metrics';
-import { allocateBps, groupSmallShares, type AllocationShare } from '../../../domain/invest/allocation';
+import { allocateBps, groupSmallShares } from '../../../domain/invest/allocation';
 import { convertMinor } from '../../../domain/invest/fx';
 import { wealthSummary } from '../../../domain/invest/portfolioMoney';
 import { assetCurrency, type InvestmentData } from '../../../domain/invest/types';
@@ -55,7 +55,6 @@ export interface DashboardView {
   dividend: DividendMetrics;
   irr: IrrResult;
   fxText: { rateMicro: number; stale: boolean; days: number } | null;
-  stockSlices: DonutSlice[];
   /** null = แบ่งตามสกุลไม่ได้ (ข้อมูลไม่ครบ) */
   currencySlices: DonutSlice[] | null;
   monthly: MonthlyDividend[];
@@ -65,16 +64,6 @@ export interface DashboardView {
   us: UsPortfolio;
   /** มูลค่ารวมเป็นสตางค์แยกส่วน USD/บาท (ใช้ในมุมมอง Currency) · null = แบ่งไม่ได้ */
   currencyParts: { usdThb: number; thbThb: number; totalThb: number } | null;
-}
-
-const LABEL_OTHER = 'Other';
-
-function sliceLabels(us: UsPortfolio): DonutSlice[] {
-  return us.allocation.map((s: AllocationShare) => ({
-    key: s.key,
-    label: s.key === 'other' ? LABEL_OTHER : us.rows.find((r) => r.assetId === s.key)?.ticker || s.key,
-    bps: s.bps,
-  }));
 }
 
 /** ปันผลรายเดือนของปีที่ today อยู่ (ก่อนภาษี · ถึงวันนี้) · อัตราวันปันผลของแต่ละรายการ (R20) */
@@ -142,7 +131,6 @@ export function buildDashboardView(accounts: readonly Account[], entries: readon
     dividend: computeDividendMetrics(data, today),
     irr: computeIrr(data, today),
     fxText: us.fx ? { rateMicro: us.fx.rateMicro, stale: us.fx.stale, days: us.fx.days } : null,
-    stockSlices: sliceLabels(us),
     currencySlices,
     monthly: monthlyDividends(data, today),
     monthlyIncomplete: us.missingRate.some((m) => m.kind === 'dividend'),
