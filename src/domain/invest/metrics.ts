@@ -178,6 +178,29 @@ function dividendsOf(trades: readonly TradeRecord[]): DividendRow[] {
   return out;
 }
 
+/** ปันผลของหุ้น USD ทีละรายการ (ก่อนภาษี) แปลงเป็นบาทที่เรตวันปันผลทีละค่า (R26) · ปันผลที่ไม่มีเรตไม่อยู่ในรายการ (missingRate = true ถ้ามี) */
+export interface UsdDividend {
+  assetId: string;
+  date: string;
+  grossUsd: number;
+  grossThb: number;
+}
+export function listUsdDividends(data: InvestmentData, asOf: string): { dividends: UsdDividend[]; missingRateDates: string[] } {
+  const ids = new Set(data.assets.filter((a) => assetCurrency(a) === 'USD').map((a) => a.id));
+  const dividends: UsdDividend[] = [];
+  const missingRateDates: string[] = [];
+  for (const t of data.trades) {
+    if (!ids.has(t.assetId) || t.kind !== 'dividend' || t.date > asOf) continue;
+    if (t.fxRateMicro === undefined) {
+      missingRateDates.push(t.date);
+      continue;
+    }
+    const [row] = dividendsOf([t]);
+    if (row) dividends.push({ assetId: t.assetId, date: row.date, grossUsd: row.grossUsd, grossThb: row.grossThb });
+  }
+  return { dividends, missingRateDates };
+}
+
 // ───────────────────────── R24 กำไรรวม 6 แหล่ง ─────────────────────────
 
 export interface ProfitSourcesThb {

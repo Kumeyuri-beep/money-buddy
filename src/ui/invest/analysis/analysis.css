@@ -46,3 +46,33 @@ dl.avg-result .an-pos, dl.avg-result .an-neg { font-weight: 600; }
 .an-srcbars li .an-bar > span { background: var(--income); }
 .an-srcbars li .an-bar > span.an-bar-neg { background: var(--expense); }
 .an-src-total { margin-top: 12px; }
+
+/* Analytics · Dividends (แบบร่าง 12) · การ์ดสรุป 2 ใบใช้ iv-card (กระจกตามแดชบอร์ด) · กราฟและรายการใช้พื้นทึบ */
+.dv-page { display: grid; gap: 16px; }
+.dv-top, .dv-pair { display: grid; gap: 16px; }
+.dv-stats { display: grid; gap: 16px; align-content: start; }
+.dv-stat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dv-unit { font-size: 16px; font-weight: 500; color: var(--muted); }
+.dv-bars { height: 200px; }
+.dv-track { position: relative; }
+.dv-mark { position: absolute; left: 50%; transform: translateX(-50%); width: min(80%, 52px); height: 3px; border-radius: 2px; background: var(--chart-slice2); }
+.dv-dot-yield { background: var(--chart-slice3); }
+.dv-line { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--chart-slice2); }
+.dv-legend { margin: 8px 0 0; }
+.dv-pi-body { display: grid; gap: 16px; align-items: center; }
+.dv-pi-body .iv-donut { width: 100%; max-width: 320px; justify-self: center; }
+.dv-pi-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.dv-pi-list li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 4px 6px; border-radius: 8px; }
+.dv-pi-list li.is-active { background: var(--ov-6); }
+.dv-pi-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-pi-track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--ov-10); overflow: hidden; }
+.dv-pi-track > span { display: block; height: 100%; background: var(--bar, var(--chart-slice3)); }
+.dv-pi-list li.s1 { --bar: var(--chart-slice1); } .dv-pi-list li.s2 { --bar: var(--chart-slice2); } .dv-pi-list li.s3 { --bar: var(--chart-slice3); } .dv-pi-list li.s4 { --bar: var(--chart-slice4); }
+.dv-pi-list li.s5 { --bar: var(--chart-slice5); } .dv-pi-list li.s6 { --bar: var(--chart-slice6); } .dv-pi-list li.s7 { --bar: var(--chart-slice7); }
+.dv-yp .iv-seg-btn { min-height: 40px; padding: 0 14px; border: 0; border-radius: 11px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
+.dv-yp .iv-seg-btn.is-active { background: var(--gold); color: var(--on-gold); }
+@media (min-width: 1024px) {
+  .dv-top { grid-template-columns: minmax(260px, 1fr) 2fr; align-items: stretch; }
+  .dv-pair { grid-template-columns: 1fr 1fr; align-items: start; }
+  .dv-pi-body { grid-template-columns: minmax(240px, 1fr) 1.4fr; }
+}

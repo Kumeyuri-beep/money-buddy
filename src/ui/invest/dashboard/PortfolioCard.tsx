@@ -54,7 +54,8 @@ function colorClass(index: number): string {
   return index < 0 ? 'sother' : `s${(index % 7) + 1}`;
 }
 
-function Donut({ pieces, active, onActive, center }: { pieces: { key: string; label: string; bps: number }[]; active: string | null; onActive: (k: string | null) => void; center: { top: string; main: string; bottom?: string; tone?: string } }) {
+/** โดนัทสัดส่วน (ใช้ร่วมกับหน้า Analytics · Dividends) · ariaLabel ไม่ส่ง = ข้อความของการ์ด Portfolio เดิม */
+export function Donut({ pieces, active, onActive, center, ariaLabel }: { pieces: { key: string; label: string; bps: number }[]; active: string | null; onActive: (k: string | null) => void; center: { top: string; main: string; bottom?: string; tone?: string }; ariaLabel?: string }) {
   let acc = 0;
   const GAP = 2.5;
   const parts = pieces.map((p, i) => {
@@ -65,7 +66,7 @@ function Donut({ pieces, active, onActive, center }: { pieces: { key: string; la
     return { ...p, i, len, off: (start / 10000) * CIRC, mid };
   });
   return (
-    <svg className="iv-donut" viewBox={`0 0 ${SIZE.w} ${SIZE.h}`} role="img" aria-label="Portfolio allocation chart. The table lists the same values." onMouseLeave={() => onActive(null)}>
+    <svg className="iv-donut" viewBox={`0 0 ${SIZE.w} ${SIZE.h}`} role="img" aria-label={ariaLabel ?? 'Portfolio allocation chart. The table lists the same values.'} onMouseLeave={() => onActive(null)}>
       <g transform={`rotate(-90 ${SIZE.cx} ${SIZE.cy})`}>
         <circle className="iv-donut-bg" cx={SIZE.cx} cy={SIZE.cy} r={SIZE.r} fill="none" strokeWidth={SIZE.stroke} />
         {parts.map((p) => (
