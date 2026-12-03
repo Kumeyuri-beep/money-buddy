@@ -40,7 +40,8 @@ describe('monthsInRange / growthRangesOf', () => {
     expect(all.at(-1)!.month).toBe('2026-11');
     expect(all).toHaveLength(25);
   });
-  it('วันสิ้นเดือน: 31 ต.ค. ช่วง 12m เริ่ม พ.ย. ปีก่อน', () => {
+  it('วันสิ้นเดือน: 31 ต.ค. ช่วง 12m เริ่ม พ.ย. ปีก่อน · ข้ามปี: 31 ม.ค. เริ่ม ก.พ. ปีก่อน', () => {
+    expect(monthsInRange(months, '12m', '2026-01-31')[0]!.month).toBe('2025-02');
     expect(monthsInRange(months, '12m', '2026-10-31')[0]!.month).toBe('2025-11');
   });
   it('ไม่มีข้อมูล = ว่าง · ปุ่มช่วง: all · 12m · ปีที่มีข้อมูล (ใหม่ก่อน)', () => {
@@ -60,9 +61,30 @@ describe('buildGrowthView: Holdings performance (all = กำไรที่ย�
     const v = buildGrowthView(data({ a: 130_000_000, b: 90_000_000, c: null }), '2026-11-13', 'USD');
     expect(v.holdings.at(-1)).toMatchObject({ ticker: 'CCC', bps: null });
   });
+  it('มุมมอง THB รวมผลค่าเงิน (R24.6): ซื้อที่เรต 35 เรตล่าสุด 31.50 ราคาเท่าเดิม = -10.00%', () => {
+    const d = { ...data({ a: 100_000_000, b: 100_000_000, c: 100_000_000 }), fxRates: [{ accountId: 'usd-cash', date: '2026-11-01', rateMicro: 31_500_000 }] };
+    expect(buildGrowthView(d, '2026-11-13', 'THB').holdings.map((h) => h.bps)).toEqual([-1_000, -1_000, -1_000]);
+    expect(buildGrowthView(d, '2026-11-13', 'USD').holdings.map((h) => h.bps)).toEqual([0, 0, 0]);
+  });
+  it('bps เท่ากัน เรียงตามชื่อย่อ · ขายหมดหายจากรายการแต่เดือนเก่ายังอยู่', () => {
+    const d = data({ a: 100_000_000, b: 100_000_000, c: 100_000_000 });
+    expect(buildGrowthView(d, '2026-11-13', 'USD').holdings.map((h) => h.ticker)).toEqual(['AAA', 'BBB', 'CCC']);
+    const sell = { id: 's1', assetId: 'c', kind: 'sell', date: '2026-03-05', createdAt: '2026-03-05T03:00:00.000Z', units: '1000000000', priceMicro: 100_000_000, fee: 0, withholding: 0, memo: '', fxRateMicro: 35_000_000 } as TradeRecord;
+    const v = buildGrowthView({ ...d, trades: [...d.trades, sell] }, '2026-11-13', 'USD');
+    expect(v.holdings.map((h) => h.ticker)).toEqual(['AAA', 'BBB']);
+    expect(v.months[0]!.month).toBe('2026-01');
+  });
+  it('หุ้นที่คำนวณไม่ได้ (ขายเกินที่ถือ) แสดงเป็น null ไม่หายไป · ผลตอบแทนรายเดือนบอกว่าคำนวณไม่ได้ (ไม่ใช่ว่าง)', () => {
+    const d = data({ a: 100_000_000, b: 100_000_000, c: 100_000_000 });
+    const over = { id: 's2', assetId: 'c', kind: 'sell', date: '2026-03-05', createdAt: '2026-03-05T03:00:00.000Z', units: '2000000000', priceMicro: 100_000_000, fee: 0, withholding: 0, memo: '', fxRateMicro: 35_000_000 } as TradeRecord;
+    const v = buildGrowthView({ ...d, trades: [...d.trades, over] }, '2026-11-13', 'USD');
+    expect(v.holdings.at(-1)).toMatchObject({ ticker: 'CCC', bps: null });
+    expect(v.returnsFailed).toBe(true);
+  });
   it('ไม่มีหุ้น = ว่าง ไม่ล้ม', () => {
     const v = buildGrowthView({ assets: [], trades: [], prices: [] }, '2026-11-13', 'THB');
     expect(v.holdings).toEqual([]);
     expect(v.months).toEqual([]);
+    expect(v.returnsFailed).toBe(false);
   });
 });

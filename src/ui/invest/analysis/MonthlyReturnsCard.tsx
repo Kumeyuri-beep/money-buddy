@@ -3,10 +3,11 @@ import type { MonthlyYearRow } from './analysisModel';
 import { MONTHS_SHORT, naReasonText, signedPercentBps, toneOf } from './format';
 
 /** ตารางผลตอบแทนรายเดือน (Modified Dietz · R25.4): แถว = ปี คอลัมน์ ม.ค.-ธ.ค. + ทั้งปี · เซลล์เขียว/แดงพร้อมเครื่องหมาย +/- · null = "—" พร้อมเหตุผล */
-export function MonthlyReturnsCard({ monthly, id = 'an-mon-title', title = 'Monthly returns' }: { monthly: readonly MonthlyYearRow[]; id?: string; title?: string }) {
+export function MonthlyReturnsCard({ monthly, id = 'an-mon-title', title = 'Monthly returns', level = 2 }: { monthly: readonly MonthlyYearRow[]; id?: string; title?: string; level?: 2 | 3 }) {
+  const H = level === 3 ? 'h3' : 'h2';
   return (
     <section className="solid card an-card" aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
+      <H id={id}>{title}</H>
       {monthly.length === 0 ? (
         <p className="muted">No returns to show yet. Once you have US stocks and purchases, the table appears here.</p>
       ) : (

@@ -29,9 +29,9 @@ for (const width of WIDTHS) {
       const periods = ret.getByRole('group', { name: 'Period' });
       await periods.getByRole('button', { name: 'All', exact: true }).click();
       await expect(periods.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.getByRole('heading', { name: 'Monthly returns', level: 2 })).toBeHidden();
+      await expect(page.getByRole('heading', { name: 'Monthly returns', level: 3 })).toBeHidden();
       await ret.getByRole('button', { name: 'View details' }).click();
-      await expect(page.getByRole('heading', { name: 'Monthly returns', level: 2 })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Monthly returns', level: 3 })).toBeVisible();
       await expect(ret.getByRole('button', { name: 'Hide details' })).toHaveAttribute('aria-expanded', 'true');
 
       const hold = page.locator('section[aria-labelledby="gr-hold-title"]');

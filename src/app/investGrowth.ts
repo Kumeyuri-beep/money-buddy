@@ -8,7 +8,8 @@ import { buildHoldingsView } from '../domain/invest/holdingsView';
 import { computeMonthlyReturns, type MonthReturn } from '../domain/invest/metrics';
 import type { InvestmentData } from '../domain/invest/types';
 
-export type GrowthRange = 'all' | '12m' | string;
+/** all · 12m · ปี ค.ศ. 4 หลัก (จาก growthRangesOf) */
+export type GrowthRange = 'all' | '12m' | `${number}`;
 export type GrowthMonth = { month: string } & ({ kind: 'ok'; bps: number } | { kind: 'na'; reason: 'missing' | 'zero-base' } | { kind: 'none' });
 export interface GrowthHolding {
   assetId: string;
@@ -21,6 +22,8 @@ export interface GrowthView {
   /** ผลตอบแทนรายเดือนทุกเดือนที่มีหุ้น (R25.4) */
   months: MonthReturn[];
   years: Record<string, number | null>;
+  /** คำนวณผลตอบแทนรายเดือนไม่ได้ทั้งชุด (เช่น มีรายการขายเกินที่ถือ) · ห้ามแสดงเป็น "ยังไม่มีข้อมูล" */
+  returnsFailed: boolean;
   holdings: GrowthHolding[];
 }
 
@@ -39,7 +42,7 @@ function shiftKey(key: string, back: number): string {
 /** ปุ่มช่วงเวลา: all · 12m · ปีที่มีข้อมูล (ใหม่ก่อน) · ไม่มีข้อมูล = ไม่มีปุ่ม */
 export function growthRangesOf(months: readonly MonthReturn[]): GrowthRange[] {
   if (months.length === 0) return [];
-  const years = [...new Set(months.map((m) => m.month.slice(0, 4)))].sort().reverse();
+  const years = [...new Set(months.map((m) => m.month.slice(0, 4) as `${number}`))].sort().reverse();
   return ['all', '12m', ...years];
 }
 
@@ -53,6 +56,7 @@ export function monthsInRange(months: readonly MonthReturn[], range: GrowthRange
   if (range === 'all') from = sorted[0]!.month;
   else if (range === '12m') from = shiftKey(thisMonth, 11);
   else {
+    if (!/^\d{4}$/.test(range)) return [];
     from = `${range}-01`;
     const dec = `${range}-12`;
     if (dec < to) to = dec;
@@ -67,11 +71,19 @@ export function monthsInRange(months: readonly MonthReturn[], range: GrowthRange
 }
 
 export function buildGrowthView(data: InvestmentData, today: string, currency: 'THB' | 'USD'): GrowthView {
-  const mr = computeMonthlyReturns(data, today);
+  let mr: { months: MonthReturn[]; years: Record<string, number | null> } = { months: [], years: {} };
+  let returnsFailed = false;
+  try {
+    mr = computeMonthlyReturns(data, today);
+  } catch (e) {
+    if (!(e instanceof RangeError)) throw e;
+    returnsFailed = true; // รายการที่เล่นซ้ำไม่ได้ (ขายเกินที่ถือ) หรือตัวเลขเกินช่วง: การ์ดผลตอบแทนบอกเหตุผล ส่วน Holdings ยังแสดงได้
+  }
   const hv = buildHoldingsView(data, today, currency);
   const holdings = hv.rows
-    .filter((r) => r.units > 0n)
+    // แถวที่คำนวณผิดพลาด (missing = error) มี units 0 ต้องแสดงเป็น "—" ไม่ใช่หายไป
+    .filter((r) => r.units > 0n || r.missing === 'error')
     .map((r) => ({ assetId: r.assetId, ticker: r.ticker, name: r.name, bps: r.unrealizedBps }))
     .sort((a, b) => (a.bps === null ? 1 : 0) - (b.bps === null ? 1 : 0) || (b.bps ?? 0) - (a.bps ?? 0) || (a.ticker < b.ticker ? -1 : a.ticker > b.ticker ? 1 : 0));
-  return { months: mr.months, years: mr.years, holdings };
+  return { months: mr.months, years: mr.years, returnsFailed, holdings };
 }
