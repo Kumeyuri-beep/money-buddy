@@ -7,6 +7,7 @@
 
 import { roundHalfUpBig } from '../money/round';
 import { replayWithFees, type FeeReplay } from './metrics';
+import { latestUsablePrice } from './latestPrice';
 import { toTradesFx } from './tradesFx';
 import { assetCurrency, type Asset, type InvestmentData, type TradeRecord } from './types';
 import { toSafeSatang, valueInSatang } from './units';
@@ -56,9 +57,8 @@ export function usdAssetTrades(data: InvestmentData, asOf: string): UsdAssetTrad
 
 /** ราคาล่าสุดที่กรอกก่อนหรือเท่าวันนั้น (micro-USD) · null = ไม่มี */
 export function priceMicroAt(data: InvestmentData, assetId: string, asOf: string): number | null {
-  let best: { date: string; priceMicro: number } | null = null;
-  for (const p of data.prices) if (p.assetId === assetId && p.date <= asOf && (best === null || p.date > best.date)) best = p;
-  return best ? best.priceMicro : null;
+  // ราคาล่าสุด 0/ติดลบ = ไม่มีราคา (R20.7): เดือนนั้นคำนวณไม่ได้ ห้ามนับมูลค่าเป็น 0 (ผลตอบแทนจะดิ่งผิด)
+  return latestUsablePrice(data.prices, assetId, asOf)?.priceMicro ?? null;
 }
 
 /** รายการซื้อ/ขาย/ปันผลของสินทรัพย์ USD ที่ไม่มี fxRateMicro (ไม่ถูกเล่นซ้ำใน R24/R25) วันที่ไม่เกิน asOf */

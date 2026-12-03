@@ -10,6 +10,7 @@ import { safeAdd, safeSub } from '../money/safe';
 import { applyBuyFx, applySellFx, emptyPositionFx, replayTradesFx, type PositionFx, type TradeFx } from './costBasisFx';
 import { convertMinor } from './fx';
 import { latestFxRate } from './fxRate';
+import { latestUsablePrice } from './latestPrice';
 import { splitTradesByRate, toTradesFx, type MissingRateTrade } from './tradesFx';
 import { assetCurrency, type Asset, type InvestmentData, type TradeRecord } from './types';
 import { toSafeSatang, valueInSatang } from './units';
@@ -154,10 +155,9 @@ export function usdMissingRate(data: InvestmentData, asOf: string): MissingRateT
   return splitTradesByRate(data.trades.filter((t) => ids.has(t.assetId) && t.date <= asOf)).missingRate;
 }
 
+/** ราคาล่าสุด (micro-USD) · null = ไม่มีราคา (รวมราคาล่าสุด 0/ติดลบ · R20.7) */
 function latestPriceMicro(data: InvestmentData, assetId: string, asOf: string): number | null {
-  let best: { date: string; priceMicro: number } | null = null;
-  for (const p of data.prices) if (p.assetId === assetId && p.date <= asOf && (best === null || p.date > best.date)) best = p;
-  return best ? best.priceMicro : null;
+  return latestUsablePrice(data.prices, assetId, asOf)?.priceMicro ?? null;
 }
 
 interface DividendRow {
