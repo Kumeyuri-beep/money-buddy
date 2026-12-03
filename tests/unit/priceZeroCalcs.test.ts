@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeMonthlyReturns, computeProfitSources } from '../../src/domain/invest/metrics';
+import { computeDividendMetrics, computeIrr, computeMonthlyReturns, computeProfitSources } from '../../src/domain/invest/metrics';
 import { wealthSummary } from '../../src/domain/invest/portfolioMoney';
 import { buildReport } from '../../src/domain/invest/reportSeries';
 import { computeMonthlyReturnsUsd, priceMicroAt } from '../../src/domain/invest/twr';
@@ -78,6 +78,39 @@ describe('ราคา 0 ในตัวคิดอื่น = ไม่มี�
       expect([nov.end, nov.missing]).toEqual([null, 'price']);
       expect(t.columns.find((x) => x.key === '2026-10')?.end).toBeGreaterThan(0);
       expect(t.missing).toContain('price');
+    }
+  });
+
+  it('ผลตอบแทนรายเดือนบาท: ราคาติดลบให้ผลเหมือนราคา 0', () => {
+    const m = computeMonthlyReturns(NEG, TODAY);
+    expect(m.months.find((x) => x.month === '2026-11')?.bps).toBeNull();
+    expect(m.years['2026']).toBeNull();
+  });
+
+  it('ราคา 0 อยู่ในอดีตแล้วมีราคาใหม่: ปัจจุบันคิดได้ · เดือนที่ราคาเป็น 0 และเดือนถัดไป (ฐานต้นเดือนไม่มีราคา) เป็น null ไม่พุ่งจากฐาน 0', () => {
+    const d: InvestmentData = { ...DATA, prices: [...DATA.prices, { assetId: 'b', date: '2026-12-10', priceMicro: 120_000_000 }, { assetId: 'a', date: '2026-12-10', priceMicro: 110_000_000 }] };
+    const asOf = '2026-12-15';
+    expect(priceMicroAt(d, 'b', asOf)).toBe(120_000_000);
+    expect(computeProfitSources(d, asOf).complete).toBe(true);
+    expect(wealthSummary([], [], d, asOf).incomplete).toBe(false);
+    for (const m of [computeMonthlyReturns(d, asOf), computeMonthlyReturnsUsd(d, asOf)]) {
+      expect(m.months.find((x) => x.month === '2026-11')?.bps).toBeNull();
+      expect(m.months.find((x) => x.month === '2026-12')?.bps).toBeNull();
+    }
+  });
+
+  it('หุ้นที่ราคา 0 แต่ขายหมดแล้ว (หน่วย 0): ไม่ทำให้ไม่ครบ', () => {
+    const sell = { id: 'sb', assetId: 'b', kind: 'sell', date: '2026-10-05', createdAt: '2026-10-05T03:00:00.000Z', units: '1000000000', priceMicro: 100_000_000, fee: 0, withholding: 0, memo: '', fxRateMicro: 35_000_000 } as TradeRecord;
+    const d: InvestmentData = { ...DATA, trades: [...DATA.trades, sell] };
+    expect(computeProfitSources(d, TODAY).complete).toBe(true);
+    expect(wealthSummary([], [], d, TODAY).incomplete).toBe(false);
+    expect(computeMonthlyReturnsUsd(d, TODAY).months.find((x) => x.month === '2026-11')?.bps).not.toBeNull();
+  });
+
+  it('IRR และ Yield: ราคา 0 = คำนวณไม่ได้ (na / null) ไม่โยน error ไม่นับมูลค่าเป็น 0', () => {
+    for (const d of [DATA, NEG]) {
+      expect(computeIrr(d, TODAY)).toEqual({ kind: 'na', reason: 'missing' });
+      expect(computeDividendMetrics(d, TODAY).yieldBps).toBeNull();
     }
   });
 });
