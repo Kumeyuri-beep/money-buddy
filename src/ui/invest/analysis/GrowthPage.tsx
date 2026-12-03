@@ -85,11 +85,11 @@ function ReturnsCard({ months, years, failed, today }: { months: Parameters<type
   const hasNa = shown.some((m) => m.kind === 'na');
   const yearOf = (k: string): string => (k.slice(5, 7) === '01' || shown[0]?.month === k ? ` ${k.slice(2, 4)}` : '');
   return (
-    <section className="solid card an-card" aria-labelledby="gr-ret-title">
+    <section className="solid card an-card" aria-labelledby="gr-ret-title gr-ret-basis">
       <div className="an-card-head">
         <div className="iv-card-title">
           <h2 id="gr-ret-title">Dynamics of portfolio returns</h2>
-          <span className="gr-basis">Based on THB values (R25)</span>
+          <span id="gr-ret-basis" className="gr-basis">Based on THB values (R25)</span>
           <InfoTip label="About Dynamics of portfolio returns" tip="Return of each month, time-weighted by the dates cash moved in and out, in THB, including dividends after tax. Comparing with an index needs daily prices (later phase)." />
         </div>
         {ranges.length > 0 && (
