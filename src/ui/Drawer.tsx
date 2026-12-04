@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
+import type { BrandInput } from '../app/brandEdit';
 import { readDrawerCollapsed, storeDrawerCollapsed } from '../app/drawerPref';
 import { isDesktopScreen, toggleThemeChoice } from '../app/theme';
+import { BRAND_COLORS, DEFAULT_BRAND, resolveBrand, type BrandColor, type BrandSettings, type MenuNames } from '../domain/bills/brandSettings';
 import { useThemeChoice } from './useThemeChoice';
 
 export interface DrawerItem<Id extends string> {
@@ -26,6 +28,14 @@ interface Props<Id extends string> {
   onProfile?: () => void;
   profileActive?: boolean;
   onSignOut?: () => void;
+  /** ชื่อเมนูที่ผู้ใช้แก้เอง (คีย์ = รหัสหน้า) · ไม่ตั้ง = ชื่อเดิม */
+  menuNames?: MenuNames;
+  /** ชื่อแอป/โลโก้ที่ผู้ใช้ตั้งเอง · ไม่ตั้ง = Money Buddy / ฿ / ม่วง */
+  brand?: BrandSettings;
+  /** บันทึกชื่อเมนู (ว่างหรือเท่าชื่อเดิม = กลับชื่อเดิม) · คืนข้อความปัญหา หรือ null เมื่อสำเร็จ · ไม่ส่ง = แก้ไม่ได้ */
+  onSaveMenuName?: (id: Id, text: string, defaultLabel: string) => Promise<string | null>;
+  /** บันทึกชื่อแอปและโลโก้ (null = กลับค่าเดิม) · คืนข้อความปัญหา หรือ null เมื่อสำเร็จ */
+  onSaveBrand?: (input: BrandInput | null) => Promise<string | null>;
 }
 
 /** คำอธิบายป้าย "พักไว้" (ภาษาผู้ใช้ ไม่ใช่ศัพท์นักพัฒนา) */
@@ -37,7 +47,11 @@ const ICON = {
   moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
   sun: 'M12 4V2M12 22v-2M4.9 4.9 3.5 3.5M20.5 20.5l-1.4-1.4M4 12H2M22 12h-2M4.9 19.1l-1.4 1.4M20.5 3.5l-1.4 1.4M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
   signOut: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+  pencil: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
 };
+
+/** ชื่อสีโลโก้ภาษาไทย (ตามลำดับ BRAND_COLORS) */
+const COLOR_NAMES: Record<BrandColor, string> = { violet: 'ม่วง', blue: 'น้ำเงิน', teal: 'เขียวหัวเป็ด', orange: 'ส้ม', pink: 'ชมพู' };
 
 function Icon({ path }: { path: string }) {
   return (
@@ -54,14 +68,179 @@ function Icon({ path }: { path: string }) {
  * - ล่างสุด: ธีม (สลับมืด/สว่าง ตรงกับหน้าโปรไฟล์) · โปรไฟล์และการตั้งค่า · ออกจากระบบ
  * - วาดก่อนเนื้อหาในต้นไม้ ลำดับ Tab ตรงกับที่เห็น (เมนูอยู่ซ้ายสุด)
  */
-export function Drawer<Id extends string>({ groups, current, onSelect, accountName, onProfile, profileActive, onSignOut }: Props<Id>) {
+/**
+ * ช่องแก้ชื่อเมนูแทนที่ปุ่มเมนู: Enter บันทึก · Esc ยกเลิก · ว่าง = ชื่อเดิม (ตามสเปก home v2) · มีปุ่มบันทึก/ยกเลิกให้ผู้ใช้เมาส์
+ * ระหว่างบันทึกใช้ readOnly/aria-disabled แทน disabled (disabled ทำให้โฟกัสหลุดไปที่ body) · มีปัญหา = โฟกัสกลับที่ช่อง
+ */
+function MenuNameEditor({ shown, defaultLabel, onSave, onDone }: { shown: string; defaultLabel: string; onSave: (text: string) => Promise<string | null>; onDone: () => void }) {
+  const [text, setText] = useState(shown);
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    const p = await onSave(text);
+    setBusy(false);
+    if (p) {
+      setProblem(p);
+      inputRef.current?.focus();
+    } else onDone();
+  };
+  const onKey = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      onDone();
+    }
+  };
+  return (
+    <div className="drawer-edit-box" role="group" aria-label={`แก้ชื่อเมนู ${defaultLabel}`} onKeyDown={onKey}>
+      <input
+        ref={inputRef}
+        className="drawer-edit-input"
+        value={text}
+        autoFocus
+        maxLength={80}
+        readOnly={busy}
+        aria-label={`ชื่อเมนู ${defaultLabel}`}
+        aria-describedby="drawer-edit-hint"
+        aria-invalid={problem ? true : undefined}
+        aria-errormessage={problem ? 'drawer-edit-problem' : undefined}
+        onChange={(e) => {
+          setText(e.target.value);
+          setProblem('');
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            void save();
+          }
+        }}
+      />
+      <span id="drawer-edit-hint" className="drawer-edit-hint">
+        Enter บันทึก · Esc ยกเลิก · เว้นว่าง = ชื่อเดิม ({defaultLabel})
+      </span>
+      {problem ? (
+        <span id="drawer-edit-problem" role="alert" className="drawer-edit-problem">
+          {problem}
+        </span>
+      ) : null}
+      <div className="drawer-form-actions">
+        <button type="button" className="btn btn-primary" aria-disabled={busy || undefined} onClick={() => void save()}>
+          บันทึก
+        </button>
+        <button type="button" className="btn" aria-disabled={busy || undefined} onClick={() => { if (!busy) onDone(); }}>
+          ยกเลิก
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** แผงแก้ชื่อแอปและโลโก้ (ดินสอที่หัว Drawer) · ชื่อแท็บเบราว์เซอร์คงที่ "Money Buddy" ไม่เปลี่ยนตาม */
+function BrandEditor({ brand, onSave, onDone }: { brand: Required<BrandSettings>; onSave: (input: BrandInput | null) => Promise<string | null>; onDone: () => void }) {
+  const [appName, setAppName] = useState(brand.appName);
+  const [logoText, setLogoText] = useState(brand.logoText);
+  const [logoColor, setLogoColor] = useState<BrandColor>(brand.logoColor);
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const appRef = useRef<HTMLInputElement>(null);
+  const logoRef = useRef<HTMLInputElement>(null);
+  /** ข้อความปัญหาขึ้นต้นด้วยชื่อช่อง (brandPatch) ใช้ผูกกับช่องที่ผิด */
+  const badLogo = problem.startsWith('ตัวอักษรโลโก้');
+  const badApp = problem.startsWith('ชื่อแอป');
+  const run = async (input: BrandInput | null) => {
+    if (busy) return;
+    setBusy(true);
+    const p = await onSave(input);
+    setBusy(false);
+    if (p) {
+      setProblem(p);
+      if (p.startsWith('ตัวอักษรโลโก้')) logoRef.current?.focus();
+      else if (p.startsWith('ชื่อแอป')) appRef.current?.focus();
+    } else onDone();
+  };
+  const field = (bad: boolean) => ({
+    'aria-invalid': bad || undefined,
+    'aria-describedby': bad ? 'drawer-brand-problem' : undefined,
+  });
+  return (
+    <form
+      className="drawer-brand-form"
+      aria-label="ชื่อแอปและโลโก้"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run({ appName, logoText, logoColor });
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          onDone();
+        }
+      }}
+    >
+      <label className="drawer-field">
+        <span>ชื่อแอป (ไม่เกิน 20 ตัว)</span>
+        <input ref={appRef} className="drawer-edit-input" value={appName} autoFocus maxLength={80} readOnly={busy} {...field(badApp)} onChange={(e) => { setAppName(e.target.value); setProblem(''); }} />
+      </label>
+      <label className="drawer-field">
+        <span>ตัวอักษรโลโก้ (1–2 ตัว)</span>
+        <input ref={logoRef} className="drawer-edit-input" value={logoText} maxLength={8} readOnly={busy} {...field(badLogo)} onChange={(e) => { setLogoText(e.target.value); setProblem(''); }} />
+      </label>
+      <fieldset className="drawer-colors">
+        <legend>สีโลโก้</legend>
+        {BRAND_COLORS.map((c) => (
+          <label key={c} className="drawer-swatch" title={COLOR_NAMES[c]}>
+            <input type="radio" name="drawer-logo-color" value={c} checked={logoColor === c} onChange={() => { if (!busy) setLogoColor(c); }} />
+            <span className="drawer-swatch-dot" data-color={c} aria-hidden="true" />
+            <span className="sr-only">{COLOR_NAMES[c]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <p className="drawer-edit-hint">ชื่อแท็บเบราว์เซอร์ยังเป็น "Money Buddy" เสมอ</p>
+      {problem ? (
+        <p id="drawer-brand-problem" role="alert" className="drawer-edit-problem">
+          {problem}
+        </p>
+      ) : null}
+      <div className="drawer-form-actions">
+        <button type="submit" className="btn btn-primary" aria-disabled={busy || undefined}>
+          บันทึก
+        </button>
+        <button type="button" className="btn" aria-disabled={busy || undefined} aria-describedby="drawer-brand-default" onClick={() => void run(null)}>
+          ค่าเดิม
+        </button>
+        <button type="button" className="btn" aria-disabled={busy || undefined} onClick={() => { if (!busy) onDone(); }}>
+          ยกเลิก
+        </button>
+      </div>
+      <span id="drawer-brand-default" className="sr-only">
+        กลับเป็น {DEFAULT_BRAND.appName} ตัวอักษร {DEFAULT_BRAND.logoText} สีม่วง และบันทึกทันที
+      </span>
+    </form>
+  );
+}
+
+export function Drawer<Id extends string>({ groups, current, onSelect, accountName, onProfile, profileActive, onSignOut, menuNames, brand, onSaveMenuName, onSaveBrand }: Props<Id>) {
   const [collapsed, setCollapsed] = useState(() => readDrawerCollapsed());
+  const [editing, setEditing] = useState<Id | null>(null);
+  const [editingBrand, setEditingBrand] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const shownBrand = resolveBrand(brand);
+  const nameOf = (id: Id, fallback: string) => (menuNames as Partial<Record<string, string>> | undefined)?.[id] ?? fallback;
+  /** ปิดช่องแก้แล้วคืนโฟกัสให้ปุ่มดินสอเดิม */
+  const focusLater = (selector: string) => requestAnimationFrame(() => navRef.current?.querySelector<HTMLElement>(selector)?.focus());
   const theme = useThemeChoice();
   const [themeNote, setThemeNote] = useState('');
   const name = accountName ?? 'บัญชีของคุณ';
   const label = (text: string) => <span className={collapsed ? 'sr-only' : 'drawer-label'}>{text}</span>;
 
   const toggle = () => {
+    // ย่อ/ขยายระหว่างแก้ชื่อ = ปิดช่องแก้ (ไม่ให้ช่องโผล่เองตอนขยายกลับ)
+    setEditing(null);
+    setEditingBrand(false);
     setCollapsed((c) => {
       storeDrawerCollapsed(!c);
       return !c;
@@ -74,18 +253,38 @@ export function Drawer<Id extends string>({ groups, current, onSelect, accountNa
   };
 
   return (
-    <nav id="drawer-nav" className={collapsed ? 'drawer drawer-narrow' : 'drawer'} aria-label="เมนูหลัก">
+    <nav ref={navRef} id="drawer-nav" className={collapsed ? 'drawer drawer-narrow' : 'drawer'} aria-label="เมนูหลัก">
       <div className="drawer-head">
         <div className="drawer-brand">
-          <span className="drawer-logo" aria-hidden="true">
-            ฿
+          <span className="drawer-logo" data-color={shownBrand.logoColor} aria-hidden="true">
+            {shownBrand.logoText}
           </span>
-          {label('Money Buddy')}
+          <span className={collapsed ? 'sr-only' : 'drawer-label'} title={collapsed ? undefined : shownBrand.appName}>
+            {shownBrand.appName}
+          </span>
+          {onSaveBrand && !collapsed && !editingBrand ? (
+            <button type="button" className="drawer-edit" data-edit="brand" aria-label="แก้ชื่อแอปและโลโก้" title="แก้ชื่อแอปและโลโก้" onClick={() => {
+                setEditing(null);
+                setEditingBrand(true);
+              }}>
+              <Icon path={ICON.pencil} />
+            </button>
+          ) : null}
         </div>
         <button type="button" className="drawer-item drawer-toggle" aria-controls="drawer-nav" aria-expanded={!collapsed} aria-label="ย่อหรือขยายเมนู" title={collapsed ? 'ขยายเมนู' : 'ย่อเมนู'} onClick={toggle}>
           <Icon path={collapsed ? ICON.expand : ICON.collapse} />
         </button>
       </div>
+      {editingBrand && onSaveBrand && !collapsed ? (
+        <BrandEditor
+          brand={shownBrand}
+          onSave={onSaveBrand}
+          onDone={() => {
+            setEditingBrand(false);
+            focusLater('[data-edit="brand"]');
+          }}
+        />
+      ) : null}
 
       {groups.map((g, gi) => (
         <div key={g.title} className="drawer-group" role="group" aria-labelledby={`drawer-group-${gi}`}>
@@ -95,24 +294,48 @@ export function Drawer<Id extends string>({ groups, current, onSelect, accountNa
           {collapsed && gi > 0 ? <div className="drawer-sep" aria-hidden="true" /> : null}
           {g.items.map((item) => {
             const active = item.id === current;
+            const shown = nameOf(item.id, item.label);
+            if (editing === item.id && onSaveMenuName && !collapsed) {
+              return (
+                <MenuNameEditor
+                  key={item.id}
+                  shown={shown}
+                  defaultLabel={item.label}
+                  onSave={(text) => onSaveMenuName(item.id, text, item.label)}
+                  onDone={() => {
+                    setEditing(null);
+                    focusLater(`[data-edit="${item.id}"]`);
+                  }}
+                />
+              );
+            }
             return (
+              <div key={item.id} className="drawer-row">
               <button
-                key={item.id}
                 type="button"
                 className={active ? 'drawer-item drawer-item-active' : 'drawer-item'}
                 aria-current={active ? 'page' : undefined}
                 aria-describedby={item.paused ? 'drawer-paused-note' : undefined}
-                title={collapsed ? (item.paused ? `${item.label} (พักไว้: ${PAUSED_NOTE})` : item.label) : item.paused ? `พักไว้: ${PAUSED_NOTE}` : undefined}
+                title={item.paused ? `${shown} (พักไว้: ${PAUSED_NOTE})` : shown}
                 onClick={() => onSelect(item.id)}
               >
                 <Icon path={item.icon} />
-                {label(item.label)}
+                {label(shown)}
                 {item.paused && !collapsed ? (
                   <span className="drawer-badge" aria-hidden="true">
                     พักไว้
                   </span>
                 ) : null}
               </button>
+              {onSaveMenuName && !collapsed ? (
+                <button type="button" className="drawer-edit" data-edit={item.id} aria-label={`แก้ชื่อเมนู ${shown}`} title="แก้ชื่อเมนู" onClick={() => {
+                  setEditingBrand(false);
+                  setEditing(item.id);
+                }}>
+                  <Icon path={ICON.pencil} />
+                </button>
+              ) : null}
+              </div>
             );
           })}
         </div>

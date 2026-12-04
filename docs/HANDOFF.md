@@ -2450,3 +2450,10 @@ secrets: [ใส่แล้ว / ยังไม่ใส่] (ถ้าใส�
 ### backlog ฟีเจอร์ (home v2)
 - งบประมาณรายหมวด (เจ้าของตอบข้อ G: ฟีเจอร์ในอนาคต · ต้องเพิ่มที่เก็บในฐานข้อมูลและกฎเงินข้อใหม่)
 - เปลี่ยนสี "โอน" ในหน้ารายรับ-รายจ่ายตอนออกแบบหน้านั้นใหม่ เพราะรายรับ v2 เป็นสีฟ้าซ้ำกับสีโอนเดิม (เจ้าของตอบข้อ E)
+
+## 154. home v2 PR 4: ชื่อเมนู ชื่อแอป และโลโก้ (ทาง ก) · รอเจ้าของอนุมัติ migration (4 ธ.ค. 2569)
+- branch `auto/home-v2-brand` · PR แบบ **draft** · คีย์ใหม่ `menuNames`/`brand` ในตาราง settings เดิม · ชื่อแท็บ "Money Buddy" คงที่ · รายละเอียด `docs/decisions/2026-12-04-home-v2-pr4-brand.md`
+- security-auditor ผ่าน · design-critic 2 รอบ (ข้อสูง/กลางแก้ครบ) · unit/typecheck/build/e2e ผ่าน
+- migration `20261210000300_settings_brand_check` (add check constraint · ไม่แตะ GRANT/RLS/policy/trigger) **ยังไม่ใส่ ยังไม่ dry-run · ยังไม่นับแถว**
+- ขั้นต่อหลังเจ้าของอนุมัติ: นับแถวที่มีสองคีย์ (นับอย่างเดียว) → dry-run rollback → ใส่ → `admin:sql-tests` 11 ไฟล์ตามรายชื่อใน decision → live-contract บน branch → merge → live-contract บน main
+- โค้ดฝั่งแอปทำงานได้แม้ยังไม่ใส่ constraint (settings เป็น jsonb อิสระ) แต่ตั้งใจ merge พร้อมกฎในฐานข้อมูล

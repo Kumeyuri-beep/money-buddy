@@ -37,6 +37,8 @@ import { IntegrityBanner, IntegrityStatus } from './Integrity';
 import { LedgerView } from './LedgerView';
 import { Setup } from './Setup';
 import { FORM_SETTINGS_KEYS, formSettingsPatch } from '../domain/bills/settingsPatch';
+import { brandPatch, menuNamePatch, type BrandInput } from '../app/brandEdit';
+import type { MenuId } from '../domain/bills/brandSettings';
 import { AccountView, AveragingView, InvestMode, RetirementView, TaxPortfolioLink, TaxView, ViewLoading } from './lazyViews';
 import { Shell, type ViewId } from './Shell';
 import { initialView, useViewHistory } from './useViewHistory';
@@ -157,6 +159,40 @@ export function App() {
       } finally {
         await refresh();
       }
+    },
+    [repo, refresh],
+  );
+
+  // ชื่อเมนู/ชื่อแอป/โลโก้ใน Drawer (home v2 PR 4): เขียนเฉพาะคีย์นั้นผ่าน merge_settings_if · คืนข้อความปัญหาให้ช่องแก้แสดง (null = สำเร็จ)
+  const saveMenuName = useCallback(
+    async (id: ViewId, text: string, defaultLabel: string): Promise<string | null> => {
+      // ตรวจข้อความก่อน (ไม่ขึ้นกับค่าปัจจุบัน) แล้วค่อยรวมกับชื่อเมนูล่าสุดในฐานข้อมูล
+      const check = menuNamePatch(undefined, id as MenuId, text, defaultLabel);
+      if (!check.ok) return check.problem;
+      try {
+        await repo.updateSettings(['menuNames'], (cur) => {
+          const r = menuNamePatch(cur.menuNames, id as MenuId, text, defaultLabel);
+          return r.ok ? r.patch : {};
+        });
+      } catch (e) {
+        return friendlyError(e, 'บันทึกชื่อเมนูไม่สำเร็จ ลองใหม่อีกครั้ง');
+      }
+      await refresh();
+      return null;
+    },
+    [repo, refresh],
+  );
+  const saveBrand = useCallback(
+    async (input: BrandInput | null): Promise<string | null> => {
+      const r = input ? brandPatch(input) : ({ ok: true, patch: { brand: null } } as const);
+      if (!r.ok) return r.problem;
+      try {
+        await repo.updateSettings(['brand'], () => r.patch);
+      } catch (e) {
+        return friendlyError(e, 'บันทึกชื่อแอปและโลโก้ไม่สำเร็จ ลองใหม่อีกครั้ง');
+      }
+      await refresh();
+      return null;
     },
     [repo, refresh],
   );
@@ -494,6 +530,10 @@ export function App() {
       onNavigate={setView}
       onAdd={openAdd}
       status={integrity ? <IntegrityStatus report={integrity} /> : null}
+      menuNames={state.settings.menuNames}
+      brand={state.settings.brand}
+      onSaveMenuName={saveMenuName}
+      onSaveBrand={saveBrand}
     >
       <Header
         ledger={state.ledger}
