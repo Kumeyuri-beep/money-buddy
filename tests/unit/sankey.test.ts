@@ -267,6 +267,15 @@ describe('buildCashFlow: การรวมหมวดเป็น "อื่�
     expectConserved(flow);
   });
 
+  it('"อื่นๆ" บอกชื่อหมวดย่อยที่รวมไว้ เรียงมาก→น้อย (ใช้แสดงในกล่องตอนชี้ home v2 · ยอดไม่เปลี่ยน)', () => {
+    const entries = [income, spend('2026-11-02', 10000, 'food'), spend('2026-11-03', 20000, 'travel')];
+    const other = buildCashFlow(accounts, entries, '2026-11').categories.find((n) => n.kind === 'other');
+    expect(other?.members).toEqual(['เดินทาง', 'อาหาร']);
+    expect(other?.amount).toBe(30000);
+    const named = buildCashFlow(accounts, [income, spend('2026-11-02', 300000, 'rent')], '2026-11').categories[0];
+    expect(named?.members).toBeUndefined();
+  });
+
   it('บัญชีชื่อ "อื่นๆ" ของระบบ รวมเข้าก้อน "อื่นๆ" ไม่ซ้ำเป็นสองแท่งชื่อเดียวกัน', () => {
     const entries = [income, spend('2026-11-02', 200000, 'other'), spend('2026-11-02', 10000, 'food')];
     const flow = buildCashFlow(accounts, entries, '2026-11');
