@@ -105,6 +105,8 @@ for (const theme of ['dark', 'light'] as const) {
         });
       } else {
         test('จอใหญ่: Sankey เดิม ไม่มีปุ่มสลับ ไม่มีแผนภาพกะทัดรัด', async ({ page }) => {
+          // หน้าภาพรวม v2 บนคอมเปิดที่เดือนปัจจุบันเสมอ · ข้อมูลสมมติอยู่ใน พ.ย. 2569 จึงตั้งวันที่ไว้
+          await page.clock.setFixedTime(new Date('2026-11-20T03:00:00Z'));
           await open(page);
           await expect(page.locator('.sankey-svg')).toBeVisible();
           await expect(page.locator('.sankey-compact')).toBeHidden();

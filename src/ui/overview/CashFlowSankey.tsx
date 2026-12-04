@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { shortLabel, type CashFlowView } from '../../app/cashFlowView';
 import { friendlyError } from '../../app/errorText';
 import { thaiMonthKeyLabel } from '../../app/dates';
@@ -20,6 +20,14 @@ interface CashFlowSankeyProps {
   view?: CashFlowView;
   /** บันทึกมุมมองที่เลือก (ไม่ส่ง = สลับได้แต่ไม่จำ) */
   onViewChange?: (view: CashFlowView) => Promise<void> | void;
+  /** เดือนที่หน้าแม่เลือก ('YYYY-MM') · ส่ง = ซ่อนช่องเลือกเดือนของการ์ด (หน้าภาพรวม v2 บนคอมเลือกเดือนที่หัวหน้า) */
+  month?: string;
+  /** home v2 บนคอม: ข้างแผนภาพแสดงแค่ชื่อ · จำนวนเงินและ % ขึ้นในกล่องตอนชี้เส้นหรือกล่องสี (ตารางสำหรับโปรแกรมอ่านจอยังมีครบ) */
+  hoverDetails?: boolean;
+  /** ระดับหัวข้อการ์ด (ค่าเริ่มต้น 2 · หน้าภาพรวม v2 ใช้ 3 เพราะอยู่ใต้หัวหน้า) */
+  headingLevel?: 2 | 3;
+  /** ชื่อการ์ด (ค่าเริ่มต้น "เงินเข้า-ออกเดือนนี้") */
+  title?: string;
 }
 
 /** สีหมวดตามโทเคนดีไซน์ A หมวดที่ไม่มีสีกำหนดวนใช้สีสำรอง สีไม่ใช่ตัวบอกความหมายเดียว (มีป้ายชื่อและยอดกำกับ) */
@@ -62,8 +70,15 @@ function amountText(node: FlowNode): string {
   return `${formatBaht(satang(node.amount))} · ${formatPercentBps(node.shareBps)}`;
 }
 
-function Label({ x, anchor, placed }: { x: number; anchor: 'start' | 'end'; placed: Placed }) {
+function Label({ x, anchor, placed, nameOnly }: { x: number; anchor: 'start' | 'end'; placed: Placed; nameOnly?: boolean }) {
   const mid = PAD_TOP + placed.y + placed.h / 2;
+  if (nameOnly) {
+    return (
+      <text className="sankey-label" x={x} y={mid} textAnchor={anchor} dominantBaseline="middle">
+        <tspan className="sankey-name">{placed.node.name}</tspan>
+      </text>
+    );
+  }
   return (
     <text className="sankey-label" x={x} y={mid} textAnchor={anchor}>
       <tspan x={x} dy="-0.2em" className="sankey-name">
@@ -74,6 +89,17 @@ function Label({ x, anchor, placed }: { x: number; anchor: 'start' | 'end'; plac
       </tspan>
     </text>
   );
+}
+
+/** กล่องตัวเลขตอนชี้ (home v2): ตำแหน่งเป็นพิกเซลในกรอบแผนภาพ */
+interface HoverTip {
+  node: FlowNode;
+  x: number;
+  y: number;
+  /** ใกล้ขอบขวา: วางกล่องไว้ทางซ้ายของเมาส์ (ไม่ล้นกรอบ) */
+  flip: boolean;
+  /** ใกล้ขอบล่าง: วางกล่องไว้เหนือเมาส์ */
+  up: boolean;
 }
 
 // แผนภาพกะทัดรัดสำหรับมือถือ (viewBox กว้าง 300 ไม่มี min-width จึงไม่ต้องเลื่อนแนวนอน): ป้ายสั้น (ชื่อย่อ + %) แตะแท่งเพื่อดูยอด
@@ -102,7 +128,28 @@ function CompactLabel({ x, anchor, placed, selected }: { x: number; anchor: 'sta
   );
 }
 
-export function CashFlowSankey({ accounts, entries, today, view: savedView = 'diagram', onViewChange }: CashFlowSankeyProps) {
+export function CashFlowSankey({ accounts, entries, today, view: savedView = 'diagram', onViewChange, month: controlledMonth, hoverDetails = false, headingLevel = 2, title = 'เงินเข้า-ออกเดือนนี้' }: CashFlowSankeyProps) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
+  const [showNumbers, setShowNumbers] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [tip, setTip] = useState<HoverTip | null>(null);
+  const showTip = (node: FlowNode) => (e: ReactPointerEvent<SVGElement>) => {
+    if (!hoverDetails || e.pointerType === 'touch') return;
+    const box = frameRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const x = e.clientX - box.left;
+    setTip({ node, x, y: e.clientY - box.top, flip: x > box.width - 280, up: e.clientY - box.top > box.height - 140 });
+  };
+  const hideTip = () => setTip(null);
+  // กด Esc ปิดกล่องตัวเลขได้ (WCAG 1.4.13)
+  useEffect(() => {
+    if (!tip) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTip(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tip]);
   // มุมมองบนมือถือ: แสดงทันทีที่แตะ แล้วค่อยบันทึก (ค่าที่จำไว้เปลี่ยน = ตามค่านั้น)
   const [view, setView] = useState<CashFlowView>(savedView);
   const [viewNote, setViewNote] = useState('');
@@ -129,7 +176,7 @@ export function CashFlowSankey({ accounts, entries, today, view: savedView = 'di
   const months = monthsResult === 'too-large' ? [] : monthsResult;
   const [picked, setPicked] = useState<string | null>(null);
   const thisMonth = today.slice(0, 7);
-  const month = picked !== null && months.includes(picked) ? picked : months.includes(thisMonth) ? thisMonth : months[0];
+  const month = controlledMonth ?? (picked !== null && months.includes(picked) ? picked : months.includes(thisMonth) ? thisMonth : months[0]);
 
   const flow = useMemo(() => {
     if (monthsResult === 'too-large') return 'too-large' as const;
@@ -146,12 +193,12 @@ export function CashFlowSankey({ accounts, entries, today, view: savedView = 'di
   if (flow === 'too-large') {
     return (
       <section className="glass-lite card sankey" aria-labelledby="sankey-title">
-        <h2 id="sankey-title">
-          เงินเข้า-ออกเดือนนี้
+        <Heading id="sankey-title">
+          {title}
           <span className="summary-label-en" aria-hidden="true">
             {' · '}CASH FLOW
           </span>
-        </h2>
+        </Heading>
         <p className="summary-empty">ยอดสูงเกินกว่าจะแสดงกราฟได้</p>
         <p className="muted small">ยอดรวมของเดือนนี้ใหญ่เกินช่วงที่คำนวณได้อย่างแม่นยำ</p>
       </section>
@@ -161,12 +208,12 @@ export function CashFlowSankey({ accounts, entries, today, view: savedView = 'di
   if (month === undefined || flow === null || !flow.hasData) {
     return (
       <section className="glass-lite card sankey" aria-labelledby="sankey-title">
-        <h2 id="sankey-title">
-          เงินเข้า-ออกเดือนนี้
+        <Heading id="sankey-title">
+          {title}
           <span className="summary-label-en" aria-hidden="true">
             {' · '}CASH FLOW
           </span>
-        </h2>
+        </Heading>
         <p className="summary-empty">ยังไม่มีรายรับหรือรายจ่าย</p>
         <p className="muted small">เมื่อบันทึกรายรับรายจ่าย เส้นทางของเงินในเดือนนั้นจะแสดงที่นี่</p>
       </section>
@@ -184,12 +231,20 @@ export function CashFlowSankey({ accounts, entries, today, view: savedView = 'di
   const leftRibbons = left.placed.map((p, i) => {
     const d = ribbon(X_LEFT + BAR_W, PAD_TOP + p.y, p.h, X_MID, PAD_TOP + leftCursor, p.h);
     leftCursor += p.h;
-    return <path key={p.node.key} d={d} fill={colorOf(p.node, i)} fillOpacity={0.35} />;
+    return hoverDetails ? (
+      <path key={p.node.key} className="sankey-link" d={d} fill={colorOf(p.node, i)} onPointerMove={showTip(p.node)} onPointerLeave={hideTip} />
+    ) : (
+      <path key={p.node.key} d={d} fill={colorOf(p.node, i)} fillOpacity={0.35} />
+    );
   });
   const rightRibbons = right.placed.map((p, i) => {
     const d = ribbon(X_MID + BAR_W, PAD_TOP + rightCursor, p.h, X_RIGHT, PAD_TOP + p.y, p.h);
     rightCursor += p.h;
-    return <path key={p.node.key} d={d} fill={colorOf(p.node, i)} fillOpacity={0.35} />;
+    return hoverDetails ? (
+      <path key={p.node.key} className="sankey-link" d={d} fill={colorOf(p.node, i)} onPointerMove={showTip(p.node)} onPointerLeave={hideTip} />
+    ) : (
+      <path key={p.node.key} d={d} fill={colorOf(p.node, i)} fillOpacity={0.35} />
+    );
   });
 
   // แผนภาพกะทัดรัด (มือถือ)
@@ -250,23 +305,32 @@ export function CashFlowSankey({ accounts, entries, today, view: savedView = 'di
   return (
     <section className="glass-lite card sankey" aria-labelledby="sankey-title" data-view={view}>
       <div className="sankey-head">
-        <h2 id="sankey-title">
-          เงินเข้า-ออกเดือนนี้
+        <Heading id="sankey-title">
+          {title}
           <span className="summary-label-en" aria-hidden="true">
             {' · '}CASH FLOW
           </span>
-        </h2>
-        <div className="field sankey-month">
-          <label htmlFor="sankey-month">เดือน</label>
-          <select id="sankey-month" value={month} onChange={(e) => setPicked(e.target.value)}>
-            {months.map((m) => (
-              <option key={m} value={m}>
-                {thaiMonthKeyLabel(m)}
-              </option>
-            ))}
-          </select>
-        </div>
+        </Heading>
+        {controlledMonth === undefined ? (
+          <div className="field sankey-month">
+            <label htmlFor="sankey-month">เดือน</label>
+            <select id="sankey-month" value={month} onChange={(e) => setPicked(e.target.value)}>
+              {months.map((m) => (
+                <option key={m} value={m}>
+                  {thaiMonthKeyLabel(m)}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+        {hoverDetails ? (
+          <button type="button" role="switch" aria-checked={showNumbers} className="sankey-switch" onClick={() => setShowNumbers(!showNumbers)}>
+            <span className="sankey-switch-track" aria-hidden="true" />
+            แสดงตัวเลข
+          </button>
+        ) : null}
       </div>
+      {hoverDetails && !showNumbers ? <p className="muted small sankey-hint">ชี้ที่เส้นหรือกล่องสีเพื่อดูจำนวนเงินและเปอร์เซ็นต์ หรือเปิด "แสดงตัวเลข"</p> : null}
 
       <ul className="sankey-chips" aria-label="สรุปเดือนที่เลือก">
         <li className="chip">รายรับ {formatBaht(satang(flow.income))}</li>
@@ -319,28 +383,38 @@ export function CashFlowSankey({ accounts, entries, today, view: savedView = 'di
         </p>
       </div>
 
-      <svg className="sankey-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}>
-        <g aria-hidden="true">
-          {leftRibbons}
-          {rightRibbons}
-          {left.placed.map((p, i) => (
-            <rect key={p.node.key} x={X_LEFT} y={PAD_TOP + p.y} width={BAR_W} height={p.h} rx={4} fill={colorOf(p.node, i)} />
-          ))}
-          <rect x={X_MID} y={PAD_TOP} width={BAR_W} height={midHeight} rx={4} fill={chartColor('mid')} />
-          {right.placed.map((p, i) => (
-            <rect key={p.node.key} x={X_RIGHT} y={PAD_TOP + p.y} width={BAR_W} height={p.h} rx={4} fill={colorOf(p.node, i)} />
-          ))}
-          {left.placed.map((p) => (
-            <Label key={p.node.key} x={X_LEFT - 12} anchor="end" placed={p} />
-          ))}
-          {right.placed.map((p) => (
-            <Label key={p.node.key} x={X_RIGHT + BAR_W + 12} anchor="start" placed={p} />
-          ))}
-          <text className="sankey-label" x={X_MID + BAR_W / 2} y={PAD_TOP + midHeight + 20} textAnchor="middle">
-            งบรวมเดือนนี้
-          </text>
-        </g>
-      </svg>
+      <div className={hoverDetails ? 'sankey-frame sankey-frame-v2' : 'sankey-frame'} ref={frameRef}>
+        <svg className="sankey-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}>
+          <g aria-hidden="true">
+            {leftRibbons}
+            {rightRibbons}
+            {left.placed.map((p, i) => (
+              <rect key={p.node.key} x={X_LEFT} y={PAD_TOP + p.y} width={BAR_W} height={p.h} rx={4} fill={colorOf(p.node, i)} onPointerMove={hoverDetails ? showTip(p.node) : undefined} onPointerLeave={hoverDetails ? hideTip : undefined} />
+            ))}
+            <rect x={X_MID} y={PAD_TOP} width={BAR_W} height={midHeight} rx={4} fill={chartColor('mid')} />
+            {right.placed.map((p, i) => (
+              <rect key={p.node.key} x={X_RIGHT} y={PAD_TOP + p.y} width={BAR_W} height={p.h} rx={4} fill={colorOf(p.node, i)} onPointerMove={hoverDetails ? showTip(p.node) : undefined} onPointerLeave={hoverDetails ? hideTip : undefined} />
+            ))}
+            {left.placed.map((p) => (
+              <Label key={p.node.key} x={X_LEFT - 12} anchor="end" placed={p} nameOnly={hoverDetails && !showNumbers} />
+            ))}
+            {right.placed.map((p) => (
+              <Label key={p.node.key} x={X_RIGHT + BAR_W + 12} anchor="start" placed={p} nameOnly={hoverDetails && !showNumbers} />
+            ))}
+            <text className="sankey-label" x={X_MID + BAR_W / 2} y={PAD_TOP + midHeight + 20} textAnchor="middle">
+              {month === thisMonth ? 'งบรวมเดือนนี้' : 'งบรวมของเดือน'}
+            </text>
+          </g>
+        </svg>
+        {hoverDetails && tip ? (
+          <div className={`sankey-tip${tip.flip ? ' sankey-tip-flip' : ''}${tip.up ? ' sankey-tip-up' : ''}`} aria-hidden="true" style={{ left: tip.x, top: tip.y }}>
+            <div className="sankey-tip-title">{tip.node.name}</div>
+            <div className="sankey-tip-value">{formatBaht(satang(tip.node.amount))}</div>
+            <div className="sankey-tip-note">{formatPercentBps(tip.node.shareBps)} ของเงินทั้งหมดใน{thaiMonthKeyLabel(month)}</div>
+            {tip.node.kind === 'other' && tip.node.members && tip.node.members.length > 0 ? <div className="sankey-tip-note">รวม: {tip.node.members.join(', ')}</div> : null}
+          </div>
+        ) : null}
+      </div>
 
       {/* มือถือ (≤720px): แผนภาพ Sankey กว้าง 640px อ่านไม่ได้ จึงซ่อนแล้วโชว์กราฟแท่งแนวนอนแทน (เจ้าของตัดสิน 13 พ.ย. 2569) · จอใหญ่ยังเป็น Sankey · กราฟแท่งเป็นภาพ (aria-hidden) ข้อมูลเดียวกันอยู่ในตารางด้านล่างที่โปรแกรมอ่านจออ่านทุกขนาดจอ */}
       <div className="sankey-bars" aria-hidden="true">

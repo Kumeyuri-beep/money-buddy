@@ -32,6 +32,8 @@ for (const theme of ['dark', 'light'] as const) {
       expect(await cards.count()).toBeGreaterThan(1);
       const first = cards.nth(0);
       const second = cards.nth(1);
+      // หน้าภาพรวม v2 บนคอม: การ์ดกระจกอยู่ใต้ "สรุปอื่นๆ" (ใต้ Bento) ต้องเลื่อนมาให้เห็นก่อน
+      await first.scrollIntoViewIfNeeded();
       const b1 = (await first.boundingBox())!;
       await page.mouse.move(b1.x + 40, b1.y + 30);
       await page.mouse.move(b1.x + 90, b1.y + 50);
@@ -52,6 +54,7 @@ for (const theme of ['dark', 'light'] as const) {
 
     test('ตัวหนังสือบนการ์ดที่มีแสงอยู่ยังชัด (contrast AA ตอนเมาส์อยู่บนการ์ด)', async ({ page }) => {
       await openApp(page);
+      await page.locator('article.glass.card').first().scrollIntoViewIfNeeded();
       const b = (await page.locator('article.glass.card').first().boundingBox())!;
       // จุดเมาส์ใกล้ขอบบนการ์ด (กึ่งกลางการ์ดใบนี้อยู่ใต้ dock ที่ลอยกลางล่างของจอ ≥1024px)
       await page.mouse.move(b.x + b.width / 2, b.y + 30);

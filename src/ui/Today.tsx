@@ -1,6 +1,8 @@
 import type { Ledger } from '../storage/repository';
 import { parseCashFlowView, type CashFlowView } from '../app/cashFlowView';
 import { CashFlowSankey } from './overview/CashFlowSankey';
+import { HomeBento } from './overview/HomeBento';
+import { useDesktop } from './useDesktop';
 import type { FinanceInput } from '../app/billsOverview';
 import { ToolsPanel } from './overview/ToolsPanel';
 import { UpcomingBillsPanel } from './overview/UpcomingBillsPanel';
@@ -30,6 +32,32 @@ interface TodayProps {
 
 export function Today({ ledger, onAdd, onOpenLedger, finance, onOpenBills, onOpenPortfolio, onOpenRetirement, onOpenAveraging, onOpenTax, today, backup, onCashFlowView }: TodayProps) {
   const { accounts, entries } = ledger;
+  const desktop = useDesktop();
+  const cashFlowView = parseCashFlowView(finance.settings.cashFlowView);
+
+  // home v2 (คอม ≥1024px): Bento + Cash flow กลางหน้า + หมวดเด่น/รายการล่าสุด · แผงเดิมที่เหลืออยู่ด้านล่าง (รอเจ้าของตัดสินว่าจะเก็บไหม)
+  // มือถือ/แท็บเล็ตใช้หน้าตาเดิมทุกอย่าง
+  if (desktop) {
+    // หัวข้อหน้า (h2.page-title) อยู่ใน HomeBento ("ภาพรวมเดือนนี้") · App ย้ายโฟกัสไปที่หัวข้อนี้ตอนเปลี่ยนหน้า
+    return (
+      <>
+        <StartGuide entries={entries} finance={finance} onAdd={onAdd} onOpenBills={onOpenBills} />
+        {backup && <BackupReminder entries={entries} settings={finance.settings} today={today} onDownload={backup.onDownload} onSnooze={backup.onSnooze} note={backup.note} />}
+        <HomeBento accounts={accounts} entries={entries} settings={finance.settings} today={today} onAdd={onAdd} onOpenLedger={onOpenLedger} onOpenBills={onOpenBills} cashFlowView={cashFlowView} onCashFlowView={onCashFlowView} />
+        <section className="hv-more" aria-label="สรุปอื่นๆ ข้อมูลเดือนนี้เสมอ">
+          <p className="hv-more-title" aria-hidden="true">
+            สรุปอื่นๆ · ข้อมูลเดือนนี้เสมอ
+          </p>
+          <SummaryCards accounts={accounts} entries={entries} today={today} finance={finance} onOpenLedger={onOpenLedger} onOpenBills={onOpenBills} onAdd={onAdd} />
+          <div className="row">
+            <Wallets accounts={accounts} entries={entries} />
+            <UpcomingBillsPanel finance={finance} today={today} onOpenBills={onOpenBills} />
+          </div>
+          <ToolsPanel onOpenPortfolio={onOpenPortfolio} onOpenAveraging={onOpenAveraging} onOpenRetirement={onOpenRetirement} onOpenTax={onOpenTax} />
+        </section>
+      </>
+    );
+  }
 
   return (
     <>
@@ -38,7 +66,7 @@ export function Today({ ledger, onAdd, onOpenLedger, finance, onOpenBills, onOpe
       {backup && <BackupReminder entries={entries} settings={finance.settings} today={today} onDownload={backup.onDownload} onSnooze={backup.onSnooze} note={backup.note} />}
       <SummaryCards accounts={accounts} entries={entries} today={today} finance={finance} onOpenLedger={onOpenLedger} onOpenBills={onOpenBills} onAdd={onAdd} />
 
-      <CashFlowSankey accounts={accounts} entries={entries} today={today} view={parseCashFlowView(finance.settings.cashFlowView)} onViewChange={onCashFlowView} />
+      <CashFlowSankey accounts={accounts} entries={entries} today={today} view={cashFlowView} onViewChange={onCashFlowView} />
 
       <div className="row">
         <Wallets accounts={accounts} entries={entries} />

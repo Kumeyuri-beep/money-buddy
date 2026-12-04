@@ -40,6 +40,8 @@ export interface FlowNode {
   /** สัดส่วนของ `total` เป็น basis points ปัดด้วย roundHalfUp (ใช้แสดงผลเท่านั้น) */
   shareBps: number;
   kind: FlowNodeKind;
+  /** เฉพาะโหนด "อื่นๆ": ชื่อหมวดที่รวมไว้ เรียงตามลำดับเดียวกับหมวด (มาก→น้อย) · ใช้แสดงผลเท่านั้น ไม่กระทบยอด */
+  members?: string[];
 }
 
 export interface CashFlow {
@@ -195,6 +197,7 @@ export function buildCashFlow(
   const named: Bucket[] = [];
   let otherAmount = 0;
   let otherCount = 0;
+  const otherMembers: string[] = [];
   const billsBucket = groupBills ? expenses.find((b) => b.id === BILLS_ID) : undefined;
   for (const b of expenses) {
     if (b === billsBucket) continue; // โหนดบิลประจำแสดงเสมอ ไม่ถูกรวมเป็น "อื่นๆ"
@@ -202,6 +205,7 @@ export function buildCashFlow(
     if (belowThreshold || b.name === OTHER_NAME || named.length >= MAX_NAMED_CATEGORIES) {
       otherAmount += b.amount;
       otherCount += 1;
+      if (b.name !== OTHER_NAME) otherMembers.push(b.name);
     } else {
       named.push(b);
     }
@@ -219,7 +223,7 @@ export function buildCashFlow(
     kind: 'expense' as const,
   })));
   if (otherCount > 0) {
-    categories.push({ key: 'other', name: OTHER_NAME, amount: otherAmount, shareBps: share(otherAmount, total), kind: 'other' });
+    categories.push({ key: 'other', name: OTHER_NAME, amount: otherAmount, shareBps: share(otherAmount, total), kind: 'other', members: otherMembers });
   }
   if (income > expense) {
     const left = income - expense;
