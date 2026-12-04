@@ -1417,16 +1417,17 @@ select { font: inherit; }
   .drawer-row:has(.drawer-edit):not(:has(.drawer-badge)) > .drawer-item { padding-right: 44px; }
   /* แถวที่มีป้าย "พักไว้": ไม่เว้นที่ (ชื่อเดิมไม่ถูกตัด) · ดินสอซ่อนจนชี้/โฟกัส แล้วทับป้ายพร้อมพื้นทึบ */
   .drawer-row:has(.drawer-badge) > .drawer-edit { opacity: 0; background: var(--hv-drawer-bg); }
-  .drawer-row:has(.drawer-badge):hover > .drawer-edit, .drawer-row:has(.drawer-badge):focus-within > .drawer-edit { opacity: 1; }
+  .drawer-row:has(.drawer-badge):hover > .drawer-edit, .drawer-row:has(.drawer-badge) > .drawer-edit:focus-visible { opacity: 1; }
   .drawer-edit { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--hv-drawer-head); }
-  /* ดินสอในแถวเมนู: เห็นจางตลอด (ค้นพบได้) เต็มเมื่อชี้/โฟกัส · ทับขอบขวาของเมนูซึ่งเว้นที่ไว้ 44px */
+  /* ดินสอในแถวเมนู: เห็นเต็มสีตลอด (ค้นพบได้) · ทับขอบขวาของเมนูซึ่งเว้นที่ไว้ 44px */
   .drawer-row > .drawer-edit { position: absolute; right: 4px; top: 50%; margin-top: -18px; }
   /* ดินสอแถวเมนูเห็นเต็มสีเสมอ (--hv-drawer-head ~5.7:1 ผ่าน 3:1) · ชี้แถว/โฟกัส = สีเข้มขึ้น */
   .drawer-row:hover > .drawer-edit, .drawer-row:focus-within > .drawer-edit { color: var(--hv-drawer-strong); }
   /* ดินสอที่หัว: ไม่กินที่ (ชื่อแอปเต็มบรรทัด) ทับท้ายชื่อเฉพาะตอนชี้/โฟกัส พร้อมพื้นทึบ */
-  .drawer-brand { position: relative; }
+  /* หัวกว้างเต็มช่อง (ดินสอชิดขวาข้างปุ่มย่อ ทับเฉพาะชื่อที่ยาวมาก) · โฟกัสจากเมาส์ไม่ค้างทับชื่อ (focus-visible) */
+  .drawer-brand { position: relative; flex: 1; min-width: 0; }
   .drawer-brand > .drawer-edit { position: absolute; right: -4px; top: 50%; margin-top: -18px; background: var(--hv-drawer-bg); opacity: 0; }
-  .drawer-brand:hover > .drawer-edit, .drawer-brand > .drawer-edit:focus { opacity: 1; }
+  .drawer-brand:hover > .drawer-edit, .drawer-brand > .drawer-edit:focus-visible { opacity: 1; }
   /* จอสัมผัส/ไม่มีเมาส์: ชี้ไม่ได้ จึงแสดงดินสอเต็มเสมอ และเว้นที่ท้ายชื่อแอป */
   @media (hover: none), (any-pointer: coarse) {
     .drawer-edit, .drawer-row > .drawer-edit, .drawer-brand > .drawer-edit, .drawer-row:has(.drawer-badge) > .drawer-edit { opacity: 1; }
@@ -1471,6 +1472,7 @@ select { font: inherit; }
   .drawer-swatch-dot, .drawer-logo { forced-color-adjust: none; }
   .drawer-swatch input:checked + .drawer-swatch-dot { outline: 2px solid CanvasText; outline-offset: 2px; }
   .drawer-edit, .drawer-row > .drawer-edit, .drawer-brand > .drawer-edit, .drawer-row:has(.drawer-badge) > .drawer-edit { opacity: 1; }
+  .drawer-row:has(.drawer-badge) > .drawer-item { padding-right: 44px; }
   .drawer-item-active { outline: 2px solid CanvasText; outline-offset: -2px; }
 }
 /* ลดการเคลื่อนไหว: ย่อ/ขยายทันที ปุ่มไม่ขยับ */

@@ -129,6 +129,17 @@ for (const scheme of ['dark', 'light'] as const) {
         await expect(logo).toHaveAttribute('data-color', 'teal');
         await expect(logo).toHaveCSS('background-color', 'rgb(15, 118, 110)');
         await expect(drawer(page).getByRole('button', { name: 'แก้ชื่อแอปและโลโก้' })).toBeFocused();
+        // บันทึกด้วยเมาส์แล้ว ดินสอที่หัวไม่บังชื่อที่เพิ่งตั้ง (ซ่อน หรือไม่ซ้อนกรอบชื่อ)
+        await page.mouse.move(900, 500);
+        const overlap = await drawer(page).locator('.drawer-brand').evaluate((el) => {
+          const pen = el.querySelector('.drawer-edit') as HTMLElement;
+          const lab = el.querySelector('.drawer-label') as HTMLElement;
+          const a = pen.getBoundingClientRect();
+          const b = lab.getBoundingClientRect();
+          const hit = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          return hit && getComputedStyle(pen).opacity !== '0';
+        });
+        expect(overlap).toBe(false);
         expect(await page.title()).toBe(title);
         expect(title).toContain('Money Buddy');
 
