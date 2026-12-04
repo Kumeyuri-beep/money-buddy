@@ -8,6 +8,7 @@ import { dcaPlanProblem, sanitizeDcaPlans, MAX_DCA_PLANS, type DcaPlan } from '.
 import { retirementAssetIdsProblem, sanitizeRetirementAssetIds } from '../invest/retirementSelection';
 import { sanitizeTaxTagIds, taxTagsProblem } from '../invest/taxTags';
 import { isValidIsoDate } from '../ledger/entry';
+import { brandProblem, menuNamesProblem, sanitizeBrand, sanitizeMenuNames, type BrandSettings, type MenuNames } from './brandSettings';
 
 /** ขนาดรวมของค่าตั้งค่า (ไบต์ของ JSON) ที่ยอมรับ · ตารางฐานข้อมูลจำกัด 16 KB (jsonb ใหญ่กว่าข้อความเล็กน้อย) จึงเผื่อไว้ */
 export const MAX_SETTINGS_BYTES = 12_000;
@@ -44,6 +45,10 @@ export interface FinanceSettings {
   portfolioCurrency?: 'THB' | 'USD';
   /** เป้าหมายลงทุนหน้า My goal (R28) · ค่าที่ผู้ใช้ตั้ง ไม่ใช่ยอดเงินจริง ไม่ลงสมุด · ไม่ตั้ง = ยังไม่มีเป้า */
   investGoal?: InvestGoal;
+  /** ชื่อเมนูที่ผู้ใช้แก้เอง (เฉพาะเมนูที่เปลี่ยน) · ไม่ตั้ง = ชื่อเดิม · ไม่ใช่ข้อมูลเงิน (home v2 PR 4) */
+  menuNames?: MenuNames;
+  /** ชื่อแอป/ตัวอักษรโลโก้/สีโลโก้ที่ผู้ใช้ตั้งเอง · ไม่ตั้ง = Money Buddy / ฿ / ม่วง · ไม่ใช่ข้อมูลเงิน (home v2 PR 4) */
+  brand?: BrandSettings;
 }
 
 export const PORTFOLIO_NAME_MAX = 40;
@@ -72,6 +77,14 @@ export function settingsProblem(s: FinanceSettings): string | null {
   if (s.portfolioName !== undefined && !isPortfolioText(s.portfolioName, PORTFOLIO_NAME_MAX, 1)) return `ชื่อพอร์ตต้องยาว 1-${PORTFOLIO_NAME_MAX} ตัวอักษรและไม่มีช่องว่างหัวท้าย`;
   if (s.portfolioNote !== undefined && !isPortfolioText(s.portfolioNote, PORTFOLIO_NOTE_MAX, 1)) return `คำอธิบายพอร์ตต้องยาว 1-${PORTFOLIO_NOTE_MAX} ตัวอักษรและไม่มีช่องว่างหัวท้าย`;
   if (s.portfolioCurrency !== undefined && s.portfolioCurrency !== 'THB' && s.portfolioCurrency !== 'USD') return `สกุลเริ่มต้นของพอร์ตต้องเป็น THB หรือ USD (ได้รับ ${String(s.portfolioCurrency)})`;
+  if (s.menuNames !== undefined) {
+    const problem = menuNamesProblem(s.menuNames);
+    if (problem) return problem;
+  }
+  if (s.brand !== undefined) {
+    const problem = brandProblem(s.brand);
+    if (problem) return problem;
+  }
   if (s.investGoal !== undefined) {
     const problem = investGoalProblem(s.investGoal);
     if (problem) return problem;
@@ -115,6 +128,10 @@ export function sanitizeSettings(raw: unknown): FinanceSettings {
   if (isPortfolioText(r.portfolioName, PORTFOLIO_NAME_MAX, 1)) out.portfolioName = r.portfolioName;
   if (isPortfolioText(r.portfolioNote, PORTFOLIO_NOTE_MAX, 1)) out.portfolioNote = r.portfolioNote;
   if (r.portfolioCurrency === 'THB' || r.portfolioCurrency === 'USD') out.portfolioCurrency = r.portfolioCurrency;
+  const menuNames = sanitizeMenuNames(r.menuNames);
+  if (menuNames !== undefined) out.menuNames = menuNames;
+  const brand = sanitizeBrand(r.brand);
+  if (brand !== undefined) out.brand = brand;
   const goal = sanitizeInvestGoal(r.investGoal);
   if (goal !== undefined) out.investGoal = goal;
   if (Array.isArray(r.dcaPlans)) {

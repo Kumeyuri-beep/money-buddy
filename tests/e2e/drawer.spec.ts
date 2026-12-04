@@ -55,7 +55,7 @@ for (const scheme of ['dark', 'light'] as const) {
           await expect(item(page, name)).toHaveAccessibleDescription(/พักไว้/);
         }
         await expect(item(page, 'ภาพรวม')).not.toHaveAccessibleDescription(/พักไว้/);
-        await expect(item(page, 'พอร์ตการลงทุน')).toHaveAttribute('title', /^พักไว้: ยังใช้ได้ตามปกติ/);
+        await expect(item(page, 'พอร์ตการลงทุน')).toHaveAttribute('title', /^พอร์ตการลงทุน \(พักไว้: ยังใช้ได้ตามปกติ/);
         // เนื้อหาไม่ถูก Drawer บัง และไม่ล้นจอแนวนอน
         const c = (await page.locator('.content').boundingBox())!;
         expect(c.x).toBeGreaterThanOrEqual(box.width + 16);
@@ -112,6 +112,9 @@ for (const scheme of ['dark', 'light'] as const) {
         await expect(page.getByRole('link', { name: 'ข้ามไปเมนู' })).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(item(page, 'ภาพรวม')).toBeFocused();
+        // ถัดจากเมนูคือปุ่มดินสอแก้ชื่อเมนูนั้น (home v2 PR 4) แล้วจึงเมนูถัดไป
+        await page.keyboard.press('Tab');
+        await expect(drawer(page).getByRole('button', { name: 'แก้ชื่อเมนู ภาพรวม' })).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(item(page, 'รายรับ-รายจ่าย')).toBeFocused();
         await page.keyboard.press('Enter');

@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import type { BrandInput } from '../app/brandEdit';
+import type { BrandSettings, MenuNames } from '../domain/bills/brandSettings';
 import { Drawer, type DrawerGroup } from './Drawer';
 import { MobileMenu } from './MobileMenu';
 
@@ -20,6 +22,11 @@ interface ShellProps {
   onSignOut?: () => void;
   /** เปิดช่องเพิ่มรายการ: แสดงเป็นรายการแรกในเมนู pop up บนมือถือ */
   onAdd?: () => void;
+  /** ชื่อเมนู/ชื่อแอป/โลโก้ที่ผู้ใช้ตั้งเอง (ใช้ใน Drawer บนคอมเท่านั้น · มือถือยังใช้ชื่อเดิม) */
+  menuNames?: MenuNames;
+  brand?: BrandSettings;
+  onSaveMenuName?: (id: ViewId, text: string, defaultLabel: string) => Promise<string | null>;
+  onSaveBrand?: (input: BrandInput | null) => Promise<string | null>;
 }
 
 interface NavItem {
@@ -70,7 +77,7 @@ const DRAWER_GROUPS: DrawerGroup<ViewId>[] = [
   { title: 'เครื่องมือ', items: [NAV_TOOLS[0]!, NAV_TOOLS[1]!] },
 ];
 
-export function Shell({ children, showNav = true, current = 'today', onNavigate, status, footer, accountName, onSignOut, onAdd }: ShellProps) {
+export function Shell({ children, showNav = true, current = 'today', onNavigate, status, footer, accountName, onSignOut, onAdd, menuNames, brand, onSaveMenuName, onSaveBrand }: ShellProps) {
   const renderItem = ({ id, label, icon }: NavItem) => {
     const active = id === current;
     return (
@@ -129,6 +136,10 @@ export function Shell({ children, showNav = true, current = 'today', onNavigate,
           onProfile={() => onNavigate?.('account')}
           profileActive={current === 'account'}
           onSignOut={onSignOut}
+          menuNames={menuNames}
+          brand={brand}
+          onSaveMenuName={onSaveMenuName}
+          onSaveBrand={onSaveBrand}
         />
       )}
 

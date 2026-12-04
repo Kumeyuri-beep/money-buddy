@@ -37,6 +37,8 @@ import { IntegrityBanner, IntegrityStatus } from './Integrity';
 import { LedgerView } from './LedgerView';
 import { Setup } from './Setup';
 import { FORM_SETTINGS_KEYS, formSettingsPatch } from '../domain/bills/settingsPatch';
+import { brandPatch, menuNamePatch, type BrandInput } from '../app/brandEdit';
+import type { MenuId } from '../domain/bills/brandSettings';
 import { AccountView, AveragingView, InvestMode, RetirementView, TaxPortfolioLink, TaxView, ViewLoading } from './lazyViews';
 import { Shell, type ViewId } from './Shell';
 import { initialView, useViewHistory } from './useViewHistory';
@@ -161,6 +163,40 @@ export function App() {
     [repo, refresh],
   );
 
+  // ชื่อเมนู/ชื่อแอป/โลโก้ใน Drawer (home v2 PR 4): เขียนเฉพาะคีย์นั้นผ่าน merge_settings_if · คืนข้อความปัญหาให้ช่องแก้แสดง (null = สำเร็จ)
+  const saveMenuName = useCallback(
+    async (id: ViewId, text: string, defaultLabel: string): Promise<string | null> => {
+      // ตรวจข้อความก่อน (ไม่ขึ้นกับค่าปัจจุบัน) แล้วค่อยรวมกับชื่อเมนูล่าสุดในฐานข้อมูล
+      const check = menuNamePatch(undefined, id as MenuId, text, defaultLabel);
+      if (!check.ok) return check.problem;
+      try {
+        await repo.updateSettings(['menuNames'], (cur) => {
+          const r = menuNamePatch(cur.menuNames, id as MenuId, text, defaultLabel);
+          return r.ok ? r.patch : {};
+        });
+      } catch (e) {
+        return friendlyError(e, 'บันทึกชื่อเมนูไม่สำเร็จ ลองใหม่อีกครั้ง');
+      }
+      await refresh();
+      return null;
+    },
+    [repo, refresh],
+  );
+  const saveBrand = useCallback(
+    async (input: BrandInput | null): Promise<string | null> => {
+      const r = input ? brandPatch(input) : ({ ok: true, patch: { brand: null } } as const);
+      if (!r.ok) return r.problem;
+      try {
+        await repo.updateSettings(['brand'], () => r.patch);
+      } catch (e) {
+        return friendlyError(e, 'บันทึกชื่อแอปและโลโก้ไม่สำเร็จ ลองใหม่อีกครั้ง');
+      }
+      await refresh();
+      return null;
+    },
+    [repo, refresh],
+  );
+
   // ผลตรวจความถูกต้องของสมุดบัญชี คำนวณใหม่เมื่อข้อมูลเปลี่ยนเท่านั้น
   const integrity = useMemo(
     () => (state.status === 'ready' ? runIntegrityCheck(state.ledger.accounts, state.ledger.entries) : null),
@@ -199,6 +235,8 @@ export function App() {
       const root = document.getElementById('view-root');
       const now = document.activeElement;
       if (root && now instanceof HTMLElement && root.contains(now)) return;
+      // ผู้ใช้เปิดช่องแก้ชื่อใน Drawer ระหว่างรอหน้า lazy: ไม่แย่งโฟกัสออกจากช่องที่กำลังพิมพ์ (home v2 PR 4)
+      if (now instanceof HTMLElement && now.closest('.drawer-edit-box, .drawer-brand-form')) return;
       // หัวข้อหน้า: h2.page-title หรือหัวข้อที่หน้าระบุเอง (หน้าลงทุนใช้ h1 ที่อ่านด้วยโปรแกรมอ่านหน้าจอ)
       const title = document.querySelector<HTMLElement>('main h2.page-title, main [data-page-title]');
       // หน้าที่โหลดทีหลัง (lazy) ยังไม่มีหัวข้อ: รอแล้วลองใหม่ ครบเวลาแล้วค่อยไปที่เนื้อหาหลัก
@@ -494,6 +532,10 @@ export function App() {
       onNavigate={setView}
       onAdd={openAdd}
       status={integrity ? <IntegrityStatus report={integrity} /> : null}
+      menuNames={state.settings.menuNames}
+      brand={state.settings.brand}
+      onSaveMenuName={saveMenuName}
+      onSaveBrand={saveBrand}
     >
       <Header
         ledger={state.ledger}
