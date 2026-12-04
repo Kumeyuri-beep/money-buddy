@@ -235,6 +235,8 @@ export function App() {
       const root = document.getElementById('view-root');
       const now = document.activeElement;
       if (root && now instanceof HTMLElement && root.contains(now)) return;
+      // ผู้ใช้เปิดช่องแก้ชื่อใน Drawer ระหว่างรอหน้า lazy: ไม่แย่งโฟกัสออกจากช่องที่กำลังพิมพ์ (home v2 PR 4)
+      if (now instanceof HTMLElement && now.closest('.drawer-edit-box, .drawer-brand-form')) return;
       // หัวข้อหน้า: h2.page-title หรือหัวข้อที่หน้าระบุเอง (หน้าลงทุนใช้ h1 ที่อ่านด้วยโปรแกรมอ่านหน้าจอ)
       const title = document.querySelector<HTMLElement>('main h2.page-title, main [data-page-title]');
       // หน้าที่โหลดทีหลัง (lazy) ยังไม่มีหัวข้อ: รอแล้วลองใหม่ ครบเวลาแล้วค่อยไปที่เนื้อหาหลัก

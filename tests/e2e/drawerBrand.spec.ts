@@ -55,6 +55,24 @@ for (const scheme of ['dark', 'light'] as const) {
         await expect(drawer(page).getByRole('button', { name: 'รายรับ-รายจ่าย', exact: true })).toBeVisible();
       });
 
+      test('กดเมนูแล้วเปิดช่องแก้ชื่อทันที ระหว่างหน้า lazy ยังโหลด: โฟกัสไม่ถูกแย่งไปหัวข้อหน้า · Esc ยังปิดช่องได้', async ({ page }) => {
+        await open(page, scheme);
+        // หน่วงโมดูลหน้าภาษี (lazy) ให้โหลดเสร็จหลังผู้ใช้เปิดช่องแก้ชื่อ (เหตุที่ CI ล้มครั้งแรก)
+        await page.route('**/src/ui/TaxView.tsx*', async (route) => {
+          await new Promise((r) => setTimeout(r, 1500));
+          await route.continue();
+        });
+        await drawer(page).getByRole('button', { name: 'คำนวณภาษี', exact: true }).click();
+        await drawer(page).getByRole('button', { name: 'แก้ชื่อเมนู คำนวณภาษี' }).click();
+        const input = drawer(page).getByRole('textbox', { name: 'ชื่อเมนู คำนวณภาษี' });
+        await input.fill('ภาษีปีนี้');
+        await expect(page.locator('main h2.page-title, main [data-page-title]').first()).toBeVisible({ timeout: 10_000 });
+        await page.waitForTimeout(300); // ให้ตัวย้ายโฟกัสไปหัวข้อหน้าได้ทำงานแล้ว
+        await expect(input).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(drawer(page).getByRole('button', { name: 'คำนวณภาษี', exact: true })).toBeVisible();
+      });
+
       test('ชื่อเมนูยาวเกิน 20 ตัว = บอกเหตุผล ไม่บันทึก · ชื่อไทยมีสระบน 20 ตัว = บันทึกได้', async ({ page }) => {
         await open(page, scheme);
         await drawer(page).getByRole('button', { name: 'แก้ชื่อเมนู ภาพรวม' }).click();
