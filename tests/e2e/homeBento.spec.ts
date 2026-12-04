@@ -88,7 +88,7 @@ for (const scheme of ['dark', 'light'] as const) {
         await open(page);
         await expect(page.locator('main h2.page-title')).toHaveText('ภาพรวมเดือนนี้');
         await expect(home(page).getByRole('heading', { level: 3, name: 'คงเหลือเดือนนี้' })).toBeVisible();
-        const sw = home(page).getByRole('switch', { name: 'แสดงตัวเลข' });
+        const sw = home(page).getByRole('switch', { name: 'แสดงตัวเลข', exact: true });
         await expect(sw).toHaveAttribute('aria-checked', 'false');
         await sw.focus();
         await page.keyboard.press('Space');

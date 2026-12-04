@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { expenseChartView, formatBps2 } from '../../src/app/expenseChartView';
+import { summarizeExpenseMonths, type MonthTotals } from '../../src/domain/ledger/expenseSixMonths';
+
+/** R31.6–R31.7 ข้อความในกราฟรายจ่าย 6 เดือน (ข้อมูลสมมติ) · แสดงผลอย่างเดียว ตัวเลขทุกตัวมาจาก domain */
+const row = (month: string, expense: number, income = 0): MonthTotals => ({ month, income, expense, net: income - expense });
+
+describe('formatBps2: ร้อยละทศนิยม 2 ตำแหน่งจาก bps ตรงๆ (R31.6)', () => {
+  it('บวก ลบ ศูนย์ และขอบ', () => {
+    expect(formatBps2(2729)).toBe('+27.29%');
+    expect(formatBps2(-20)).toBe('−0.20%');
+    expect(formatBps2(-10000)).toBe('−100.00%');
+    expect(formatBps2(0)).toBe('0.00%');
+    expect(formatBps2(5)).toBe('+0.05%');
+  });
+});
+
+describe('expenseChartView: ชื่อเดือน ป้าย และ tooltip (R31.3, R31.5, R31.7)', () => {
+  const s = summarizeExpenseMonths(
+    [row('2026-07', 0), row('2026-08', 980_050, 2_000_000), row('2026-09', 0), row('2026-10', 1_250_000), row('2026-11', 1_430_075), row('2026-12', 420_000, 1_000_000)],
+    { firstMonth: '2026-08', currentMonth: '2026-12' },
+  );
+  const v = expenseChartView(s);
+
+  it('ชื่อเดือนย่อ · เดือนที่ยังไม่จบต่อท้าย "(นี้)"', () => {
+    expect(v.bars.map((b) => b.monthLabel)).toEqual(['ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค. (นี้)']);
+  });
+
+  it('เดือนที่นับ: รายรับ · รายจ่าย · เหลือ · สูง/ต่ำกว่าค่าเฉลี่ยเป็นบาทและร้อยละ', () => {
+    const aug = v.bars[1]!;
+    expect(aug.lines).toEqual(['รายรับ ฿20,000.00', 'รายจ่าย ฿9,800.50', 'เหลือ ฿10,199.50', 'สูงกว่าค่าเฉลี่ย ฿650.19 (+7.11%)']);
+    expect(v.bars[2]!.lines.at(-1)).toBe('ต่ำกว่าค่าเฉลี่ย ฿9,150.31 (−100.00%)');
+  });
+
+  it('เดือนที่ยังไม่จบ: ตัวเลขถึงวันนี้ + "ยังไม่จบเดือน · ไม่นับในค่าเฉลี่ย" แทนการเทียบค่าเฉลี่ย', () => {
+    expect(v.bars[5]!.lines).toEqual(['รายรับ ฿10,000.00', 'รายจ่าย ฿4,200.00', 'เหลือ ฿5,800.00', 'ยังไม่จบเดือน · ไม่นับในค่าเฉลี่ย']);
+  });
+
+  it('เดือนไม่มีข้อมูล: ข้อความแทนตัวเลข ไม่มีแท่ง', () => {
+    expect(v.bars[0]!.lines).toEqual(['ไม่มีข้อมูล']);
+    expect(v.bars[0]!.hasBar).toBe(false);
+  });
+
+  it('ป้ายใช้มากสุด/น้อยสุด · ค่าเฉลี่ยของเดือนที่นับ', () => {
+    expect(v.bars.map((b) => b.label)).toEqual([null, null, 'ใช้น้อยสุด', null, 'ใช้มากสุด', null]);
+    expect(v.averageText).toBe('ค่าเฉลี่ย 4 เดือนที่จบแล้ว ฿9,150.31');
+  });
+
+  it('ค่าเฉลี่ย ≤ 0: บอกส่วนต่างเป็นบาทอย่างเดียว · เท่ากับค่าเฉลี่ย', () => {
+    const neg = expenseChartView(
+      summarizeExpenseMonths([row('2026-10', -1), row('2026-11', -2)], { firstMonth: '2026-10', currentMonth: '2026-12' }),
+    );
+    expect(neg.bars[0]!.lines.at(-1)).toBe('สูงกว่าค่าเฉลี่ย ฿0.01');
+    expect(neg.bars[1]!.lines.at(-1)).toBe('เท่ากับค่าเฉลี่ย');
+  });
+
+  it('ไม่มีเดือนที่นับ: ไม่แสดงค่าเฉลี่ย', () => {
+    const none = expenseChartView(summarizeExpenseMonths([row('2026-12', 5)], { firstMonth: '2026-12', currentMonth: '2026-12' }));
+    expect(none.averageText).toBeNull();
+  });
+});
+
+describe('expenseChartView: ยอดบนแท่งเต็มจำนวน (ไม่ปัด/ไม่ตัด R8)', () => {
+  it('ยอดหลายหลัก · 0 · ติดลบ', () => {
+    const v = expenseChartView(summarizeExpenseMonths([row('2026-10', 1_234_567), row('2026-11', 0), row('2026-12', -1)], { firstMonth: '2026-10', currentMonth: '2026-12' }));
+    expect(v.bars.map((b) => b.amountText)).toEqual(['฿12,345.67', '฿0.00', '−฿0.01']);
+  });
+});

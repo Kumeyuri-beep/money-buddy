@@ -40,7 +40,7 @@ describe('buildHomeBento', () => {
     expect(b.month).toBe('2026-12');
     expect(b.asOf).toBe('2026-12-04');
     expect(b.isCurrentMonth).toBe(true);
-    expect(b.income).toEqual({ total: 3_500_001, count: 2 });
+    expect(b.income).toEqual({ total: 3_500_001, count: 2, returnExcess: 0 });
     expect(b.expense).toEqual({ total: 962_050, count: 3, refundExcess: 0 });
     expect(b.net).toBe(3_500_001 - 962_050);
     expect(b.budget).toBeNull();
@@ -54,7 +54,7 @@ describe('buildHomeBento', () => {
     const b = buildHomeBento(accounts, entries, {}, '2026-11', '2026-12-04');
     expect(b.asOf).toBe('2026-11-30');
     expect(b.isCurrentMonth).toBe(false);
-    expect(b.income).toEqual({ total: 1_000_000, count: 1 });
+    expect(b.income).toEqual({ total: 1_000_000, count: 1, returnExcess: 0 });
     expect(b.expense).toEqual({ total: 50_000, count: 1, refundExcess: 0 });
     expect(b.topCategory).toEqual({ name: 'อาหาร', amount: 50_000, shareOfExpenseBps: 10000 });
   });
@@ -84,7 +84,7 @@ describe('buildHomeBento', () => {
   });
   it('ขอบ: ไม่มีรายการ = ทุกยอด 0 ไม่มีหมวดเด่น', () => {
     const b = buildHomeBento(accounts, [], {}, '2026-12', '2026-12-04');
-    expect(b.income).toEqual({ total: 0, count: 0 });
+    expect(b.income).toEqual({ total: 0, count: 0, returnExcess: 0 });
     expect(b.expense).toEqual({ total: 0, count: 0, refundExcess: 0 });
     expect(b.net).toBe(0);
     expect(b.topCategory).toBeNull();
@@ -121,6 +121,37 @@ describe('คืนเงินมากกว่าจ่าย (เจ้า�
     expect(buildHomeBento(accounts, [], {}, '2026-12', '2026-12-04').expense.refundExcess).toBe(0);
     const one = [e('2026-12-02', [['cash', 1], ['food', -1]])];
     expect(buildHomeBento(accounts, one, {}, '2026-12', '2026-12-04').expense).toEqual({ total: 0, count: 1, refundExcess: 1 });
+  });
+});
+
+describe('คืนรายรับมากกว่ารับ (เจ้าของสั่ง 5 ธ.ค. 2569 ข้อ N)', () => {
+  it('รายรับสุทธิติดลบ: การ์ดแสดง 0 และบอกยอดคืนรายรับที่เกินแยก · คงเหลือยังเป็นรายรับ − รายจ่ายจริง (R4)', () => {
+    const list = [
+      e('2026-12-02', [['salary', 80_000], ['bank', -80_000]]), // คืนเงินเดือนที่รับเกิน ไม่มีรายรับอื่น
+      e('2026-12-03', [['food', 20_000], ['cash', -20_000]]),
+    ];
+    const b = buildHomeBento(accounts, list, {}, '2026-12', '2026-12-04');
+    expect(b.income).toEqual({ total: 0, count: 1, returnExcess: 80_000 });
+    expect(b.net).toBe(-100_000);
+  });
+  it('รายรับเป็นบวก/ศูนย์: ไม่มียอดคืนรายรับเกิน · ขอบ 1 สตางค์', () => {
+    expect(buildHomeBento(accounts, [], {}, '2026-12', '2026-12-04').income.returnExcess).toBe(0);
+    const one = [e('2026-12-02', [['salary', 1], ['bank', -1]])];
+    expect(buildHomeBento(accounts, one, {}, '2026-12', '2026-12-04').income).toEqual({ total: 0, count: 1, returnExcess: 1 });
+  });
+  it('บรรทัดใต้ยอดคงเหลือ รายรับ − รายจ่าย + คืนเงิน − คืนรายรับ = คงเหลือ ทุกกรณี (รวมรายรับ/รายจ่ายติดลบพร้อมกัน · 0 · ±1 สตางค์ · ยอดใหญ่)', () => {
+    // salary +x = คืนรายรับ (รายรับติดลบ) · salary −x = รับเงิน · food +x = จ่าย · food −x = ได้คืน
+    const values = [0, 1, -1, 80_000, -80_000, 5_000, -5_000, 99_999_999_999, -99_999_999_999];
+    for (const inc of values) {
+      for (const exp of values) {
+        const list = [];
+        if (inc !== 0) list.push(e('2026-12-02', [['salary', -inc], ['bank', inc]]));
+        if (exp !== 0) list.push(e('2026-12-03', [['food', exp], ['cash', -exp]]));
+        const b = buildHomeBento(accounts, list, {}, '2026-12', '2026-12-04');
+        expect(b.income.total - b.expense.total + b.expense.refundExcess - b.income.returnExcess, `inc=${inc} exp=${exp}`).toBe(b.net);
+        expect(b.net).toBe(inc - exp);
+      }
+    }
   });
 });
 
