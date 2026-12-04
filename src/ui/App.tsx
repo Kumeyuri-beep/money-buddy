@@ -2,7 +2,8 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { thaiIsoDate, thaiMonthKeyLabel } from '../app/dates';
 import { markBackupDone, snoozeBackupReminder } from '../app/backupReminder';
 import { cashFlowViewPatch, type CashFlowView } from '../app/cashFlowView';
-import { applyTheme, parseThemeChoice, readStoredTheme, storeTheme, type ThemeChoice } from '../app/theme';
+import { DESKTOP_THEME_QUERY, applyTheme, parseThemeChoice, readStoredTheme, storeTheme, type ThemeChoice } from '../app/theme';
+import { notifyThemeChanged } from './useThemeChoice';
 import { downloadBackup } from './backup';
 import { restoreFocus } from './focus';
 import { describeEntry } from '../app/describe';
@@ -134,14 +135,18 @@ export function App() {
     if (accountTheme === null) return;
     storeTheme(accountTheme);
     applyTheme(accountTheme);
+    notifyThemeChanged();
   }, [accountTheme]);
-  // เลือก "ตามเครื่อง" แล้วเครื่องสลับมืด/สว่าง: ปรับสีแถบมือถือตาม
+  // เลือก "ตามเครื่อง" แล้วเครื่องสลับมืด/สว่าง: ปรับสีแถบมือถือตาม · ย่อ/ขยายหน้าต่างข้าม 1024px: คอมค่าเริ่มต้นมืด มือถือตามเครื่อง
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(prefers-color-scheme: light)');
-    const onChange = () => applyTheme(readStoredTheme());
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    const queries = [window.matchMedia('(prefers-color-scheme: light)'), window.matchMedia(DESKTOP_THEME_QUERY)];
+    const onChange = () => {
+      applyTheme(readStoredTheme());
+      notifyThemeChanged();
+    };
+    queries.forEach((mq) => mq.addEventListener('change', onChange));
+    return () => queries.forEach((mq) => mq.removeEventListener('change', onChange));
   }, []);
 
   // จำมุมมองการ์ดเงินเข้า-ออกบนมือถือ (เขียนเฉพาะคีย์ cashFlowView ผ่าน merge_settings) แล้วโหลดค่าใหม่ให้หน้าอื่นเห็นตรงกัน

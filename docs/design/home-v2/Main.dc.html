@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ภาพรวมรายรับรายจ่าย</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:168px;gap:16px}
+.a{grid-column:span 2;grid-row:span 2}.d{grid-row:span 2}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px}.row2>.bc{min-height:168px}
+.add{width:44px;height:44px;border:0;border-radius:12px;background:rgb(var(--glow));color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(var(--glow),.4);transition:transform .15s}.add:hover{transform:translateY(-1px) scale(1.05)}.add:active{transform:scale(.96)}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.row2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}.a{grid-column:auto}.a,.d{grid-row:auto}.bc{min-height:150px}}
+.bc{position:relative;overflow:hidden;box-sizing:border-box;border-radius:20px;background:var(--card);border:1px solid var(--line);padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-align:left;font:inherit;color:inherit;transition:transform .25s ease,border-color .3s ease}
+.bc:hover{border-color:rgba(var(--glow),.4)}
+.bc:active{transform:scale(.985)!important}
+.spot,.rim,.dots{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s ease}
+.spot{background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%),rgba(var(--glow),var(--sa)),transparent 70%)}
+.rim{border-radius:inherit;padding:1px;background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(var(--glow),var(--ra)),transparent 45%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.bc:hover .spot,.bc:hover .rim,.bc:hover .dots{opacity:1}
+.dots span{position:absolute;width:4px;height:4px;border-radius:50%;background:rgb(var(--glow));box-shadow:0 0 6px rgba(var(--glow),.7)}
+.bc:hover .dots span{animation:fl 3s ease-in-out infinite alternate}
+@keyframes fl{to{transform:translate(var(--dx),var(--dy))}}
+.bc>.in{position:relative;display:flex;flex-direction:column;gap:6px}
+.num{font-variant-numeric:tabular-nums}
+.bcol .v{opacity:0;transition:opacity .15s}.bcol:hover .v,.bcol .v.on{opacity:1}
+.tg{display:inline-flex;align-items:center;gap:8px;min-height:32px;border:0;background:none;font:inherit;font-size:12px;cursor:pointer;padding:0}
+.trk{position:relative;width:30px;height:18px;border-radius:99px;transition:background .15s}.knob{position:absolute;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.lk{opacity:.38;transition:opacity .2s}.lk:hover{opacity:.8}
+svg text{font-variant-numeric:tabular-nums}
+.ib{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.bc{transition:none}.bc:hover .dots span{animation:none}}
+</style>
+</helmet>
+<div style="--card: {{card}}; --line: {{line}}; --glow: {{glow}}; --sa: {{sa}}; --ra: {{ra}}; min-height: 820px; box-sizing: border-box; background: {{bg}}; color: {{text}}; font-family: 'IBM Plex Sans Thai', system-ui, sans-serif; padding: 40px 24px">
+<div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: .04em; color: {{muted}}">Money Buddy · รายรับรายจ่าย</span>
+<h1 style="margin: 0; font-size: 30px; font-weight: 700">ภาพรวมเดือนนี้</h1>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<button class="ib" aria-label="เดือนก่อน"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<span style="min-width: 120px; text-align: center; font-weight: 600">ธันวาคม 2569</span>
+<button class="ib" aria-label="เดือนถัดไป"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+<button class="add" aria-label="เพิ่มรายการ" title="เพิ่มรายการ" style="margin-left: 8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+</div>
+
+<div class="grid">
+
+<div class="bc a" data-tilt="1" onMouseMove="{{ move }}" onMouseLeave="{{ leave }}">
+<div class="spot"></div><div class="rim"></div>
+<sc-if value="{{ stars }}" hint-placeholder-val="{{ true }}">
+<div class="dots"><sc-for list="{{ dots }}" as="d" hint-placeholder-count="10"><span style="{{ d.style }}"></span></sc-for></div>
+</sc-if>
+<div class="in">
+<span style="font-size: 14px; font-weight: 600; color: {{muted}}">ยอดคงเหลือ</span>
+<span class="num" style="font-size: 46px; font-weight: 700; line-height: 1.1">฿18,450.00</span>
+<span class="num" style="font-size: 14px; color: {{muted}}">รายรับ <b style="color: {{inc}}">฿45,000.00</b> − รายจ่าย <b style="color: {{exp}}">฿26,550.00</b></span>
+</div>
+<div class="in" style="gap: 8px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px">
+<span style="font-size: 13px; color: {{muted}}">รายจ่าย 6 เดือนล่าสุด</span>
+<button class="tg" role="switch" aria-checked="{{ valsOn }}" onClick="{{ toggleVals }}" style="color: {{muted}}"><span class="trk" style="{{ trkStyle }}"><span class="knob" style="{{ knobStyle }}"></span></span>แสดงตัวเลข</button>
+</div>
+<div style="position: relative; display: flex; align-items: flex-end; gap: 12px; height: 140px">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="6">
+<div class="bcol" title="{{ b.tip }}" style="flex: 1 1 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px">
+<sc-if value="{{ b.badgeOn }}" hint-placeholder-val="{{ false }}"><span style="{{ b.badgeStyle }}">{{ b.badge }}</span></sc-if>
+<div style="{{ b.style }}"><span class="{{ valClass }}" style="{{ b.valStyle }}">{{ b.val }}</span></div>
+<span style="{{ b.mStyle }}">{{ b.m }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div class="bc" data-tilt="1" onMouseMove="{{ move }}" onMouseLeave="{{ leave }}">
+<div class="spot"></div><div class="rim"></div>
+<div class="in" style="flex-direction: row; justify-content: space-between; align-items: center">
+<span style="font-size: 14px; font-weight: 600; color: {{muted}}">รายรับเดือนนี้</span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{inc}}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M17 7L7 17M7 9v8h8"></path></svg>
+</div>
+<div class="in" style="gap: 2px">
+<span class="num" style="font-size: 28px; font-weight: 700; color: {{inc}}">฿45,000.00</span>
+<span style="font-size: 13px; color: {{muted}}">3 รายการ</span>
+</div>
+</div>
+
+<div class="bc d" data-tilt="1" onMouseMove="{{ move }}" onMouseLeave="{{ leave }}">
+<div class="spot"></div><div class="rim"></div>
+<div class="in">
+<span style="font-size: 14px; font-weight: 600; color: {{muted}}">งบประมาณเดือนนี้</span>
+</div>
+<div class="in" style="gap: 16px">
+<sc-for list="{{ budgets }}" as="g" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 600">{{ g.name }}</span><span class="num" style="{{ g.pctStyle }}">{{ g.pct }}</span></div>
+<div style="height: 8px; border-radius: 99px; background: {{track}}; overflow: hidden"><div style="{{ g.barStyle }}"></div></div>
+<span class="num" style="font-size: 12px; color: {{muted}}">{{ g.used }} / {{ g.limit }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div class="bc" data-tilt="1" onMouseMove="{{ move }}" onMouseLeave="{{ leave }}">
+<div class="spot"></div><div class="rim"></div>
+<div class="in" style="flex-direction: row; justify-content: space-between; align-items: center">
+<span style="font-size: 14px; font-weight: 600; color: {{muted}}">รายจ่ายเดือนนี้</span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{exp}}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"></path></svg>
+</div>
+
+<div class="in" style="gap: 2px">
+<span class="num" style="font-size: 28px; font-weight: 700; color: {{exp}}">฿26,550.00</span>
+<span style="font-size: 13px; color: {{muted}}">42 รายการ</span>
+</div>
+</div>
+
+
+
+
+</div>
+
+<div class="bc" data-tilt="0" onMouseMove="{{ move }}" onMouseLeave="{{ leave }}" style="justify-content: flex-start; gap: 14px">
+<div class="spot"></div><div class="rim"></div>
+<div class="in" style="flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600; color: {{muted}}">เงินเข้า-ออกเดือนนี้ · Cash flow</span>
+<span style="font-size: 13px; color: {{muted}}">ชี้ที่เส้นหรือกล่องเพื่อดูจำนวนเงินและเปอร์เซ็นต์</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px">
+<span class="num" style="border: 1px solid {{line}}; border-radius: 99px; padding: 6px 12px">รายรับ <b style="color: {{inc}}">฿45,000.00</b></span>
+<span class="num" style="border: 1px solid {{line}}; border-radius: 99px; padding: 6px 12px">รายจ่าย <b style="color: {{exp}}">฿26,550.00</b></span>
+<span class="num" style="border: 1px solid {{line}}; border-radius: 99px; padding: 6px 12px">เหลือเก็บ <b style="color: {{sv}}">฿18,450.00</b></span>
+</div>
+</div>
+<div class="in" style="overflow-x: auto">
+<div style="position: relative; min-width: 640px; aspect-ratio: 1000 / 290">
+<svg viewBox="0 0 1000 290" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%" role="img" aria-label="แผนภาพเงินเข้า-ออก: รายรับ ฿45,000.00 จากเงินเดือนและรายได้พิเศษ ใช้จ่าย ฿26,550.00 แยกตามหมวด เหลือเก็บ ฿18,450.00">
+<sc-for list="{{ links }}" as="l" hint-placeholder-count="8"><path class="lk" d="{{ l.d }}" fill="{{ l.fill }}" onMouseMove="{{ l.over }}" onMouseLeave="{{ hideTip }}"></path></sc-for>
+<sc-for list="{{ nodes }}" as="n" hint-placeholder-count="9"><rect x="{{ n.x }}" y="{{ n.y }}" width="12" height="{{ n.h }}" rx="4" fill="{{ n.fill }}" style="cursor: default" onMouseMove="{{ n.over }}" onMouseLeave="{{ hideTip }}"></rect></sc-for>
+</svg>
+<sc-for list="{{ labels }}" as="t" hint-placeholder-count="9"><span style="{{ t.style }}">{{ t.text }}</span></sc-for>
+<sc-if value="{{ tipOn }}" hint-placeholder-val="{{ false }}">
+<div role="tooltip" style="{{ tipStyle }}"><div style="font-size: 13px; color: {{muted}}">{{ tipTitle }}</div><div class="num" style="font-size: 16px; font-weight: 700">{{ tipValue }}</div><div style="font-size: 12px; color: {{muted}}">{{ tipNote }}</div></div>
+</sc-if>
+</div>
+</div>
+</div>
+
+<div class="row2">
+<div class="bc" data-tilt="1" onMouseMove="{{ move }}" onMouseLeave="{{ leave }}">
+<div class="spot"></div><div class="rim"></div>
+<span class="in" style="font-size: 14px; font-weight: 600; color: {{muted}}">หมวดที่ใช้มากสุด</span>
+<div class="in" style="gap: 2px">
+<span style="font-size: 20px; font-weight: 700">อาหาร</span>
+<span class="num" style="font-size: 14px; color: {{muted}}">฿8,320.00 · 31% ของรายจ่าย</span>
+</div>
+</div>
+<div class="bc" data-tilt="0" onMouseMove="{{ move }}" onMouseLeave="{{ leave }}">
+<div class="spot"></div><div class="rim"></div>
+<div class="in" style="flex-direction: row; justify-content: space-between"><span style="font-size: 14px; font-weight: 600; color: {{muted}}">รายการล่าสุด</span><a href="#" style="font-size: 13px; color: {{muted}}">ดูทั้งหมด</a></div>
+<div class="in" style="gap: 0">
+<sc-for list="{{ recent }}" as="r" hint-placeholder-count="3">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-top: 1px solid {{line}}; font-size: 14px">
+<span>{{ r.name }} <span style="color: {{muted}}; font-size: 12px">· {{ r.date }}</span></span>
+<span class="num" style="{{ r.style }}">{{ r.amt }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"tilt":{"editor":"boolean","default":true},"stars":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":1180}}'>
+class Component extends DCLogic {
+  move = (e) => {
+    const el = e.currentTarget;
+    const r = el.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    el.style.setProperty('--mx', x + 'px');
+    el.style.setProperty('--my', y + 'px');
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if ((this.props.tilt ?? true) && el.dataset.tilt === '1' && !reduce) {
+      const rx = ((y - r.height / 2) / (r.height / 2)) * -4;
+      const ry = ((x - r.width / 2) / (r.width / 2)) * 4;
+      el.style.transform = 'perspective(900px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+    }
+  };
+  leave = (e) => { e.currentTarget.style.transform = ''; };
+  hideTip = () => this.setState({ tip: null });
+  toggleVals = () => this.setState({ showVals: !(this.state && this.state.showVals) });
+  renderVals() {
+    const light = (this.props.theme ?? 'dark') === 'light';
+    const t = light
+      ? { bg: '#F6F5F2', card: '#FFFFFF', line: '#E6E3DC', text: '#1A1823', muted: '#5E5A6B', track: '#EEECE7', glow: '109, 76, 230', sa: '.10', ra: '.6', inc: '#1F66C1', exp: '#B04A08', sv: '#0F7A57', expRgb: '176, 74, 8', onBadge: '#FFFFFF', cardRgb: '255, 255, 255' }
+      : { bg: '#0B0A12', card: '#15131F', line: 'rgba(255,255,255,.08)', text: '#F4F2FA', muted: '#A9A5BC', track: 'rgba(255,255,255,.08)', glow: '139, 92, 246', sa: '.16', ra: '.85', inc: '#6CB6FF', exp: '#FF9F5A', sv: '#5FD3A6', expRgb: '255, 159, 90', onBadge: '#14121D', cardRgb: '21, 19, 31' };
+    // รายจ่ายรายเดือน (รายรับเดือนละ ฿45,000) — สีเข้มขึ้นตามยอดใช้ · ป้ายใช้มากสุด/น้อยสุด · เส้นเฉลี่ย
+    const months = [['ก.ค.', 28400], ['ส.ค.', 24100], ['ก.ย.', 31250], ['ต.ค.', 26900], ['พ.ย.', 22800], ['ธ.ค.', 26550]];
+    const vals = months.map((m) => m[1]);
+    const mx = Math.max(...vals), mn = Math.min(...vals), avg = vals.reduce((x, y) => x + y, 0) / vals.length;
+    const BH = 80, ms = (n) => '฿' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    // ตัวเลขในแท่ง: เลือกสีตัวอักษรที่ตัดกับสีแท่งมากกว่า (ขาว หรือ เข้ม)
+    const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const ink = (a) => {
+      const e = t.expRgb.split(',').map(Number), c = t.cardRgb.split(',').map(Number);
+      const mix = e.map((x, k) => x * a + c[k] * (1 - a));
+      const L = lum(...mix), cw = 1.05 / (L + 0.05), cd = (L + 0.05) / (lum(20, 18, 29) + 0.05);
+      return cw >= cd ? '#FFFFFF' : '#14121D';
+    };
+    const bars = months.map(([m, v], i) => {
+      const a = 0.35 + 0.65 * (v - mn) / (mx - mn);
+      const now = i === months.length - 1;
+      const hi = v === mx, lo = v === mn;
+      return {
+        m: now ? m + ' (นี้)' : m, val: v.toLocaleString('en-US'),
+        tip: m + ': รายรับ ' + ms(45000) + ' · รายจ่าย ' + ms(v) + ' · เหลือ ' + ms(45000 - v) + (v > avg ? ' · สูงกว่าเฉลี่ย ' : ' · ต่ำกว่าเฉลี่ย ') + ms(Math.abs(v - avg)),
+        badgeOn: hi || lo, badge: hi ? 'ใช้มากสุด' : 'ใช้น้อยสุด',
+        badgeStyle: 'font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 99px; white-space: nowrap; background: ' + (hi ? t.exp : t.sv) + '; color: ' + t.onBadge,
+        valStyle: 'font-size: 12px; font-weight: 700; color: ' + ink(a),
+        style: 'width: 100%; max-width: 44px; box-sizing: border-box; height: ' + Math.round(v / mx * BH) + 'px; border-radius: 8px; display: flex; justify-content: center; align-items: flex-start; padding-top: 7px; background: rgba(' + t.expRgb + ', ' + a.toFixed(2) + ')' + (now ? '; outline: 2px solid rgb(' + t.glow + '); outline-offset: 2px' : ''),
+        mStyle: 'font-size: 12px; white-space: nowrap; ' + (now ? 'font-weight: 700; color: ' + t.text : 'color: ' + t.muted)
+      };
+    });
+    const B = [['อาหาร', 8320, 10000], ['เดินทาง', 2250, 5000], ['ช้อปปิ้ง', 4560, 5000], ['บิลและค่าน้ำไฟ', 3100, 4000]];
+    const f = (n) => '฿' + n.toLocaleString('en-US');
+    const budgets = B.map(([name, u, l]) => {
+      const p = Math.round((u * 100) / l);
+      const hot = p >= 90;
+      const c = hot ? t.exp : 'rgb(' + t.glow + ')';
+      return { name, pct: p + '%', used: f(u), limit: f(l), pctStyle: 'font-weight: 600; color: ' + (hot ? t.exp : t.muted), barStyle: 'height: 100%; width: ' + p + '%; border-radius: 99px; background: ' + c };
+    });
+    const recent = [
+      { name: 'ข้าวมันไก่', date: 'วันนี้', amt: '−฿60.00', style: 'font-weight: 600; color: ' + t.exp },
+      { name: 'เงินเดือน', date: '1 ธ.ค.', amt: '+฿45,000.00', style: 'font-weight: 600; color: ' + t.inc },
+      { name: 'ค่าไฟฟ้า', date: '1 ธ.ค.', amt: '−฿1,240.00', style: 'font-weight: 600; color: ' + t.exp }
+    ];
+    const P = [[12, 20, 30, -25], [30, 70, -20, -30], [55, 15, 25, 30], [70, 55, -30, 20], [85, 25, 20, -25], [20, 85, 30, -20], [45, 45, -25, 25], [90, 75, -20, -30], [62, 88, 25, -15], [8, 50, 20, 30]];
+    const dots = P.map(([l, tp, dx, dy], i) => ({ style: 'left: ' + l + '%; top: ' + tp + '%; --dx: ' + dx + 'px; --dy: ' + dy + 'px; animation-delay: -' + (i * 0.3).toFixed(1) + 's' }));
+    // ---- Sankey: รายรับ → งบรวม → หมวดรายจ่าย + เหลือเก็บ ----
+    const total = 45000, k = 200 / total, top = 20, gap = 10, X0 = 300, X1 = 494, X2 = 688, NW = 12;
+    const money = (n) => '฿' + n.toLocaleString('en-US', { minimumFractionDigits: 2 });
+    const pc = (n) => (Math.round((n * 1000) / total) / 10).toFixed(1) + '%';
+    const srcs = [['เงินเดือน', 42000], ['รายได้พิเศษ', 3000]];
+    const outs = [['อาหาร', 8320, t.exp], ['อื่นๆ', 8320, t.exp, 'สุขภาพ ฿2,400.00 · บันเทิง ฿3,100.00 · อื่นๆ ฿2,820.00'], ['ช้อปปิ้ง', 4560, t.exp], ['บิลและค่าน้ำไฟ', 3100, t.exp], ['เดินทาง', 2250, t.exp], ['เหลือเก็บ', 18450, t.sv]];
+    const band = (xa, ya, xb, yb, h) => { const m = (xa + xb) / 2; return 'M' + xa + ' ' + ya + ' C' + m + ' ' + ya + ' ' + m + ' ' + yb + ' ' + xb + ' ' + yb + ' L' + xb + ' ' + (yb + h) + ' C' + m + ' ' + (yb + h) + ' ' + m + ' ' + (ya + h) + ' ' + xa + ' ' + (ya + h) + ' Z'; };
+    const nodes = [], links = [], labels = [];
+    const tipper = (title, v, note) => (e) => {
+      const box = e.currentTarget.ownerSVGElement.getBoundingClientRect();
+      this.setState({ tip: { title, value: money(v) + ' · ' + pc(v), note: note || 'ของรายรับทั้งเดือน', x: e.clientX - box.left, y: e.clientY - box.top, w: box.width } });
+    };
+    const L = (x, y, text, anchor, size, weight, fill) => labels.push({ text, style: 'position: absolute; white-space: nowrap; pointer-events: none; left: ' + (x / 10).toFixed(2) + '%; top: ' + (y / 2.9).toFixed(2) + '%; transform: translate(' + (anchor === 'end' ? '-100%' : anchor === 'middle' ? '-50%' : '0') + ', -50%); font-size: ' + size + 'px; font-weight: ' + weight + '; color: ' + fill });
+    const midY = top + (250 - 200) / 2;
+    let ly = top + 20, my = midY;
+    srcs.forEach(([name, v]) => {
+      const h = v * k;
+      nodes.push({ x: X0, y: ly.toFixed(1), h: h.toFixed(1), fill: t.inc, over: tipper(name, v) });
+      links.push({ d: band(X0 + NW, ly, X1, my, h), fill: t.inc, over: tipper(name + ' → งบรวม', v) });
+      L(X0 - 12, ly + h / 2, name, 'end', 15, 600, t.text);
+      ly += h + gap; my += h;
+    });
+    nodes.push({ x: X1, y: midY.toFixed(1), h: '200', fill: 'rgb(' + t.glow + ')', over: tipper('งบรวมเดือนนี้', total, 'รายรับทั้งหมดของเดือน') });
+    L(X1 + NW / 2, midY + 216, 'งบรวมเดือนนี้', 'middle', 14, 600, t.text);
+    let ry = top; my = midY;
+    outs.forEach(([name, v, c, detail]) => {
+      const h = v * k;
+      nodes.push({ x: X2, y: ry.toFixed(1), h: h.toFixed(1), fill: c, over: tipper(name, v, detail) });
+      links.push({ d: band(X1 + NW, my, X2, ry, h), fill: c, over: tipper('งบรวม → ' + name, v, detail) });
+      L(X2 + NW + 12, ry + h / 2, name, 'start', 14, name === 'เหลือเก็บ' ? 700 : 500, name === 'เหลือเก็บ' ? t.sv : t.text);
+      ry += h + gap; my += h;
+    });
+    const tp = this.state && this.state.tip;
+    const tipStyle = tp ? 'position: absolute; z-index: 5; pointer-events: none; min-width: 170px; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; background: ' + t.card + '; border: 1px solid rgba(' + t.glow + ', .5); box-shadow: 0 10px 30px rgba(0,0,0,.35); left: ' + Math.min(tp.x + 14, tp.w - 190) + 'px; top: ' + (tp.y + 14) + 'px' : '';
+    const sv2 = !!(this.state && this.state.showVals);
+    return { ...t, bars, budgets, valsOn: sv2 ? 'true' : 'false', toggleVals: this.toggleVals, valClass: sv2 ? 'num v on' : 'num v',
+      trkStyle: 'background: ' + (sv2 ? 'rgb(' + t.glow + ')' : t.track), knobStyle: 'left: ' + (sv2 ? '14px' : '2px'), recent, dots, nodes, links, labels,
+      tipOn: !!tp, tipStyle, tipTitle: tp ? tp.title : '', tipValue: tp ? tp.value : '', tipNote: tp ? tp.note : '', hideTip: this.hideTip, stars: this.props.stars ?? true, move: this.move, leave: this.leave };
+  }
+}
+</script>
+</body>
+</html>

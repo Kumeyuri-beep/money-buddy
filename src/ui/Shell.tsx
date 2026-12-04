@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Dock } from './Dock';
+import { Drawer, type DrawerGroup } from './Drawer';
 import { MobileMenu } from './MobileMenu';
 
 export type ViewId = 'today' | 'ledger' | 'bills' | 'account' | 'averaging' | 'portfolio' | 'retirement' | 'tax';
@@ -63,15 +63,11 @@ function Icon({ path }: { path: string }) {
   );
 }
 
-/** เมนู dock แนวตั้ง (คอม ≥1024px): 7 เมนูตามลำดับที่เจ้าของกำหนด 15 พ.ย. 2569 · "โปรไฟล์" ย้ายไปอยู่ในเมนูบัญชีท้าย dock · สีพาสเทลคนละสี (โทเคน --dock-hue-<tone>) */
-const DOCK_ITEMS: { id: ViewId; label: string; icon: string; tone: string }[] = [
-  { id: 'today', label: 'ภาพรวม', icon: NAV_MAIN[0]!.icon, tone: 'today' },
-  { id: 'ledger', label: 'รายรับ-รายจ่าย', icon: NAV_MAIN[1]!.icon, tone: 'ledger' },
-  { id: 'bills', label: 'บิลและเป้า', icon: NAV_MAIN[2]!.icon, tone: 'bills' },
-  { id: 'portfolio', label: 'พอร์ตการลงทุน', icon: NAV_MAIN[3]!.icon, tone: 'portfolio' },
-  { id: 'averaging', label: 'ถัวเฉลี่ยต้นทุน', icon: NAV_TOOLS[2]!.icon, tone: 'averaging' },
-  { id: 'retirement', label: 'วางแผนเกษียณ', icon: NAV_TOOLS[0]!.icon, tone: 'retirement' },
-  { id: 'tax', label: 'คำนวณภาษี', icon: NAV_TOOLS[1]!.icon, tone: 'tax' },
+/** เมนู Drawer บนคอม (home v2 · เจ้าของอนุมัติ 4 ธ.ค. 2569): 3 กลุ่ม · หมวดลงทุนพักไว้ (HANDOFF §150) · "โปรไฟล์" อยู่ท้าย Drawer */
+const DRAWER_GROUPS: DrawerGroup<ViewId>[] = [
+  { title: 'เงินประจำวัน', items: [NAV_MAIN[0]!, NAV_MAIN[1]!, NAV_MAIN[2]!] },
+  { title: 'ลงทุน', items: [{ ...NAV_MAIN[3]!, paused: true }, { ...NAV_TOOLS[2]!, paused: true }] },
+  { title: 'เครื่องมือ', items: [NAV_TOOLS[0]!, NAV_TOOLS[1]!] },
 ];
 
 export function Shell({ children, showNav = true, current = 'today', onNavigate, status, footer, accountName, onSignOut, onAdd }: ShellProps) {
@@ -91,7 +87,7 @@ export function Shell({ children, showNav = true, current = 'today', onNavigate,
   };
 
   return (
-    <div className={showNav ? 'page page-dock' : 'page'}>
+    <div className={showNav ? 'page page-drawer' : 'page'}>
       <a
         className="skip-link"
         href="#main"
@@ -104,11 +100,11 @@ export function Shell({ children, showNav = true, current = 'today', onNavigate,
       </a>
       {showNav && (
         <a
-          className="skip-link skip-link-dock"
-          href="#dock-nav"
+          className="skip-link skip-link-drawer"
+          href="#drawer-nav"
           onClick={(e) => {
             e.preventDefault();
-            document.querySelector<HTMLElement>('#dock-nav [aria-current="page"]')?.focus();
+            document.querySelector<HTMLElement>('#drawer-nav [aria-current="page"]')?.focus();
           }}
         >
           ข้ามไปเมนู
@@ -123,22 +119,20 @@ export function Shell({ children, showNav = true, current = 'today', onNavigate,
         <span className="aurora-ribbon" />
       </div>
 
-      {/* dock อยู่ก่อนเนื้อหาในต้นไม้ (ลำดับ Tab ตรงกับที่เห็น: dock อยู่ซ้ายสุด) · position: fixed จึงไม่กระทบเลย์เอาต์ */}
+      {/* Drawer อยู่ก่อนเนื้อหาในต้นไม้ (ลำดับ Tab ตรงกับที่เห็น: เมนูอยู่ซ้ายสุด) · position: fixed จึงไม่กระทบเลย์เอาต์ · ซ่อนที่ <1024px */}
       {showNav && (
-        <Dock
-          items={DOCK_ITEMS}
+        <Drawer
+          groups={DRAWER_GROUPS}
           current={current}
           onSelect={(id) => onNavigate?.(id)}
-          primaryAction={onAdd ? { label: 'เพิ่มรายการ', icon: 'M12 5v14M5 12h14', onSelect: onAdd } : undefined}
           accountName={accountName}
-          status={status}
           onProfile={() => onNavigate?.('account')}
           profileActive={current === 'account'}
           onSignOut={onSignOut}
         />
       )}
 
-      <aside className={showNav ? 'glass-lite sidebar sidebar-has-dock' : 'glass-lite sidebar'}>
+      <aside className={showNav ? 'glass-lite sidebar sidebar-has-drawer' : 'glass-lite sidebar'}>
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
             MB
@@ -179,7 +173,7 @@ export function Shell({ children, showNav = true, current = 'today', onNavigate,
       </aside>
 
       <main id="main" className="content" tabIndex={-1}>
-        {/* ป้ายสถานะตรวจบัญชีมุมขวาบนของเนื้อหา (เฉพาะคอม ≥1024px: แถบข้างถูกตัดทั้งแถบ จึงย้ายสถานะมาไว้ตรงนี้และในเมนูบัญชีของ dock) */}
+        {/* ป้ายสถานะตรวจบัญชีมุมขวาบนของเนื้อหา (เฉพาะคอม ≥1024px: แถบข้างเดิมถูกแทนด้วย Drawer จึงย้ายสถานะมาไว้ตรงนี้) */}
         {showNav && status ? <div className="status-row">{status}</div> : null}
         {children}
       </main>
