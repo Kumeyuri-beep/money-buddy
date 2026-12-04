@@ -73,6 +73,39 @@ for (const scheme of ['dark', 'light'] as const) {
         await expect(drawer(page).getByRole('button', { name: 'คำนวณภาษี', exact: true })).toBeVisible();
       });
 
+      test('ระหว่างหน้า lazy ยังโหลด กดปุ่ม Shift เดี่ยว (ไม่ได้ย้ายโฟกัส): หัวข้อหน้ายังได้โฟกัสตามเดิม', async ({ page }) => {
+        await open(page, scheme);
+        await page.route('**/src/ui/TaxView.tsx*', async (route) => {
+          await new Promise((r) => setTimeout(r, 1500));
+          await route.continue();
+        });
+        const item = drawer(page).getByRole('button', { name: 'คำนวณภาษี', exact: true });
+        await item.focus();
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Shift');
+        await page.keyboard.press('Control');
+        const title = page.locator('main h2.page-title, main [data-page-title]').first();
+        await expect(title).toBeVisible({ timeout: 10_000 });
+        await expect(title).toBeFocused();
+      });
+
+      test('ระหว่างหน้า lazy ยังโหลด เปิดช่องแก้ชื่อแล้วกด Esc ก่อนหน้าโหลดเสร็จ: โฟกัสอยู่ที่ดินสอ ไม่ถูกย้ายไปหัวข้อหน้าทีหลัง', async ({ page }) => {
+        await open(page, scheme);
+        await page.route('**/src/ui/TaxView.tsx*', async (route) => {
+          await new Promise((r) => setTimeout(r, 1500));
+          await route.continue();
+        });
+        await drawer(page).getByRole('button', { name: 'คำนวณภาษี', exact: true }).click();
+        const edit = drawer(page).getByRole('button', { name: 'แก้ชื่อเมนู คำนวณภาษี' });
+        await edit.click();
+        await drawer(page).getByRole('textbox', { name: 'ชื่อเมนู คำนวณภาษี' }).fill('ภาษีปีนี้');
+        await page.keyboard.press('Escape');
+        await expect(edit).toBeFocused();
+        await expect(page.locator('main h2.page-title, main [data-page-title]').first()).toBeVisible({ timeout: 10_000 });
+        await page.waitForTimeout(300); // ให้ตัวย้ายโฟกัสไปหัวข้อหน้าได้ทำงานแล้ว
+        await expect(edit).toBeFocused();
+      });
+
       test('ชื่อเมนูยาวเกิน 20 ตัว = บอกเหตุผล ไม่บันทึก · ชื่อไทยมีสระบน 20 ตัว = บันทึกได้', async ({ page }) => {
         await open(page, scheme);
         await drawer(page).getByRole('button', { name: 'แก้ชื่อเมนู ภาพรวม' }).click();

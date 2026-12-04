@@ -226,7 +226,20 @@ export function App() {
     }
     let attempt = 0;
     let timer = 0;
+    // ผู้ใช้กด/คลิกอะไรเองระหว่างรอหน้า lazy (เช่น เปิดช่องแก้ชื่อใน Drawer แล้วกด Esc กลับมาที่ดินสอ): เลิกย้ายโฟกัส ไม่แย่งทีหลัง
+    // ฟังเฉพาะการกด/คลิกของผู้ใช้ (ไม่ใช่ focusin) เพราะเมนูมือถือคืนโฟกัสให้ปุ่มลอยด้วยโค้ด ซึ่งยังต้องย้ายตามเดิม
+    let userActed = false;
+    // ไม่นับ: ปุ่มปรับ (Shift/Ctrl/Alt/Meta/CapsLock เช่น Control หยุดเสียง VoiceOver) · ปุ่มกดค้างยิงซ้ำ · แตะจอสัมผัส (มือถือคงพฤติกรรมเดิม)
+    const onUserInput = (e: Event) => {
+      if (e instanceof KeyboardEvent && (e.repeat || ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key))) return;
+      if (e.type === 'pointerdown' && (e as PointerEvent).pointerType !== 'mouse') return;
+      userActed = true;
+    };
+    document.addEventListener('pointerdown', onUserInput, true);
+    document.addEventListener('keydown', onUserInput, true);
     const focusTitle = () => {
+      // โฟกัสหลุดไปที่ body (ปุ่มเดิมถูกถอดออก) ยังย้ายไปหัวข้อได้
+      if (userActed && document.activeElement && document.activeElement !== document.body) return;
       // ถ้ามี dialog เปิดอยู่ หรือหน้าล้ม (กล่องของ ErrorBoundary ย้ายโฟกัสของตัวเองแล้ว) ไม่แย่งโฟกัส
       // (ไม่ใช้ role=alert ทั่วไป: ป้ายตรวจบัญชีเป็น role=alert ค้างอยู่ใน main ทำให้ไม่ย้ายโฟกัสเลยทุกหน้า)
       if (document.querySelector('dialog[open]') || document.querySelector('main [data-view-error]')) return;
@@ -252,7 +265,11 @@ export function App() {
       if (title && document.activeElement !== title && attempt++ < 30) timer = window.setTimeout(focusTitle, 100);
     };
     timer = window.setTimeout(focusTitle, 60);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('pointerdown', onUserInput, true);
+      document.removeEventListener('keydown', onUserInput, true);
+    };
   }, [view]);
 
   /** ทำงานหนึ่งอย่าง แล้วโหลดข้อมูลใหม่และแจ้งผล ถ้าพลาดแจ้งข้อความผิดพลาดแทน */

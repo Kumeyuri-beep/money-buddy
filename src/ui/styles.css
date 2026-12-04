@@ -133,6 +133,9 @@
   --hv-income: #6CB6FF;
   --hv-expense: #FF9F5A;
   --hv-saving: #5FD3A6;
+  /* ตัวอักษรบนป้าย "ใช้มากสุด/น้อยสุด" ของกราฟรายจ่าย 6 เดือน (R31) · มืด = ตัวเข้มบนสีสว่าง · สว่าง = ขาวบนสีเข้ม (ผ่าน 4.5:1) */
+  --hv-on-expense: #1A1823;
+  --hv-on-saving: #1A1823;
   --hv-logo: #8B5CF6;
   /* สีโลโก้ที่ผู้ใช้เลือกได้ (home v2 PR 4) · ประกาศที่นี่ที่เดียว ใช้ทั้งสองธีม · ม่วง = --hv-logo · ตัวอักษรขาวผ่าน 4.5:1 ยกเว้นม่วง (~4.2:1 ตัวโลโก้ aria-hidden) */
   --brand-blue: #2563EB;
@@ -245,6 +248,9 @@
   --hv-income: #1F66C1;
   --hv-expense: #B04A08;
   --hv-saving: #0F7A57;
+  /* ตัวอักษรบนป้าย "ใช้มากสุด/น้อยสุด" ของกราฟรายจ่าย 6 เดือน (R31) · มืด = ตัวเข้มบนสีสว่าง · สว่าง = ขาวบนสีเข้ม (ผ่าน 4.5:1) */
+  --hv-on-expense: #ffffff;
+  --hv-on-saving: #ffffff;
   --hv-logo: #8B5CF6;
   /* สีโลโก้ (home v2 PR 4) ค่าเดียวกับโหมดมืด · ต้องประกาศซ้ำตามเทสต์ themeTokens */
   --brand-blue: #2563EB;
@@ -409,6 +415,9 @@
     --hv-income: #1F66C1;
     --hv-expense: #B04A08;
     --hv-saving: #0F7A57;
+    /* ตัวอักษรบนป้าย "ใช้มากสุด/น้อยสุด" ของกราฟรายจ่าย 6 เดือน (R31) · มืด = ตัวเข้มบนสีสว่าง · สว่าง = ขาวบนสีเข้ม (ผ่าน 4.5:1) */
+    --hv-on-expense: #ffffff;
+    --hv-on-saving: #ffffff;
     --hv-logo: #8B5CF6;
     /* สีโลโก้ (home v2 PR 4) ค่าเดียวกับโหมดมืด · ต้องประกาศซ้ำตามเทสต์ themeTokens */
     --brand-blue: #2563EB;
@@ -1539,7 +1548,7 @@ select { font: inherit; }
   .hv-iconbtn[aria-disabled='true'] { color: var(--hv-muted); cursor: default; opacity: 0.55; }
   .hv-iconbtn:focus-visible { outline: 2px solid var(--hv-focus); outline-offset: 2px; }
 
-  .hv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 168px; gap: 16px; }
+  .hv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(168px, auto); gap: 16px; }
   .hv-balance { grid-column: 1 / span 2; grid-row: 1 / span 2; }
   .hv-income { grid-column: 3; grid-row: 1; }
   .hv-expense { grid-column: 3; grid-row: 2; }
@@ -1618,6 +1627,47 @@ select { font: inherit; }
   .hv-keep h3 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
   /* สีรายรับฟ้าแบบ v2 ทั้งหน้าภาพรวม (เจ้าของสั่ง 4 ธ.ค. 2569 ข้อ E) · หน้าอื่นคงสีเดิม */
   .hv-home .tx-income { color: var(--hv-income); }
+  /* สีรายจ่ายส้มแบบ v2 ในรายการล่าสุดทั้งหน้าภาพรวม (เจ้าของสั่ง 5 ธ.ค. 2569 ข้อ L) */
+  .hv-home .tx-expense { color: var(--hv-expense); }
+  /* กราฟรายจ่าย 6 เดือนในการ์ดคงเหลือ (R31 · home v2 PR 3) · สีแท่ง = สีรายจ่าย ความทึบจาก domain · ไม่มีเส้นค่าเฉลี่ย */
+  .hv-balance { justify-content: flex-start; gap: 10px; }
+  .hv-balance .hv-big { font-size: 36px; }
+  .hv-chart { position: relative; z-index: 1; display: flex; flex: 1; flex-direction: column; gap: 6px; min-height: 0; }
+  .hv-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .hv-chart-title { margin: 0; font-size: 13px; font-weight: 600; color: var(--hv-muted); }
+  .hv-chart-switch { min-height: 32px; padding: 0 10px; font-size: 13px; }
+  .hv-bars { display: grid; flex: 1; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; min-height: 88px; margin: 0; padding: 0; list-style: none; }
+  .hv-bar-col { position: relative; display: flex; min-width: 0; }
+  .hv-bar-btn { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; padding: 4px 2px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--hv-text); font: inherit; cursor: pointer; }
+  .hv-bar-btn:hover, .hv-bar-col[data-pinned] .hv-bar-btn { background: var(--hv-accent-12); }
+  .hv-bar-btn:focus-visible { outline: 2px solid var(--hv-focus); outline-offset: 3px; }
+  .hv-bar-col[data-current] .hv-bar-btn { border-color: var(--hv-accent); }
+  .hv-bar-area { position: relative; flex: 1; min-height: 0; }
+  /* ช่องแท่งเว้นด้านบนไว้ให้ป้ายและตัวเลข · ความสูงแท่ง = --bar-h ของช่องนี้ (ExpenseChart ตั้งต่อแท่ง) */
+  .hv-bar-track { position: absolute; inset: 36px 0 0; }
+  .hv-bar { position: absolute; bottom: 0; left: 50%; width: min(28px, 70%); height: var(--bar-h, 0%); min-height: 2px; box-sizing: border-box; border: 1px solid var(--hv-expense); border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--hv-expense) var(--bar-o, 100%), transparent); transform: translateX(-50%); }
+  .hv-bar-stack { position: absolute; bottom: calc(var(--bar-h, 0%) + 2px); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .hv-bar-num { font-size: 11px; line-height: 1.2; white-space: nowrap; color: var(--hv-text); visibility: hidden; }
+  .hv-bars[data-numbers] .hv-bar-num, .hv-bar-col:hover .hv-bar-num, .hv-bar-col:focus-within .hv-bar-num { visibility: visible; }
+  .hv-chip { padding: 2px 6px 0; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+  .hv-chip-max { background: var(--hv-expense); color: var(--hv-on-expense); }
+  .hv-chip-min { background: var(--hv-saving); color: var(--hv-on-saving); }
+  .hv-bar-empty { position: absolute; bottom: 0; left: 0; right: 0; font-size: 11px; line-height: 1.2; text-align: center; color: var(--hv-muted); }
+  .hv-bar-month { font-size: 12px; text-align: center; white-space: nowrap; color: var(--hv-muted); }
+  .hv-bar-col[data-current] .hv-bar-month { font-weight: 700; color: var(--hv-text); }
+  /* tooltip ชี้/โฟกัส/ปักหมุด · ข้อความเต็มอยู่ในชื่อปุ่มแล้ว (โปรแกรมอ่านจอ) */
+  .hv-bar-tip { position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 3; display: none; flex-direction: column; gap: 2px; min-width: 190px; padding: 8px 10px; border: 1px solid var(--hv-line); border-radius: 10px; background: var(--hv-card); color: var(--hv-text); font-size: 12px; line-height: 1.4; white-space: nowrap; box-shadow: 0 8px 24px var(--hv-tip-shadow); transform: translateX(-50%); pointer-events: none; }
+  .hv-bar-col:first-child .hv-bar-tip, .hv-bar-col:nth-child(2) .hv-bar-tip { left: 0; transform: none; }
+  .hv-bar-col:last-child .hv-bar-tip, .hv-bar-col:nth-child(5) .hv-bar-tip { left: auto; right: 0; transform: none; }
+  .hv-bar-col:hover .hv-bar-tip, .hv-bar-col:focus-within .hv-bar-tip, .hv-bar-col[data-pinned] .hv-bar-tip { display: flex; }
+  .hv-bar-col[data-dismissed] .hv-bar-tip { display: none; }
+  /* บรรทัดคืนรายรับในการ์ดรายรับ: ตัดบรรทัดได้ ยอดเงินไม่ถูกตัดเป็น … (ข้อ N) */
+  .hv-return { font-size: 12px; }
+  .hv-nowrap { white-space: nowrap; }
+  /* ปักหมุดแท่งหนึ่งแล้วชี้อีกแท่ง: แสดง tooltip ของแท่งที่ชี้อันเดียว */
+  .hv-bars:has(.hv-bar-col:hover) .hv-bar-col[data-pinned]:not(:hover) .hv-bar-tip { display: none; }
+  /* ดาวอยู่ครึ่งบนของการ์ดคงเหลือ ไม่ปนกับแท่งกราฟ */
+  .hv-balance .hv-stars { clip-path: inset(0 0 60% 0); }
   /* ไม่มีพื้นหลังออโรราบนคอม ให้ตรงแบบร่าง v2 (เจ้าของสั่ง 4 ธ.ค. 2569 ข้อ D) · มือถือคงเดิม */
   .aurora { display: none; }
   .hv-more-title { margin: 8px 0 0; font-size: 18px; font-weight: 600; color: var(--hv-muted); }
@@ -1639,4 +1689,24 @@ select { font: inherit; }
 /* ลดความโปร่งใส: ไม่มีแสงเรือง */
 @media (prefers-reduced-transparency: reduce) {
   .hv-spot, .hv-rim { display: none; }
+}
+/* กราฟรายจ่าย 6 เดือน: จอ 1024–1199px คอลัมน์แคบ ป้ายตัดคำว่า "ใช้" ตัวหนังสือตัดบรรทัดได้ */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .hv-chip-pre { display: none; }
+  /* คอลัมน์แคบเกินกว่าจะแสดงยอดเต็มบนแท่ง: ไม่แสดงตัวเลขและสวิตช์เลย (ไม่ตัด/ไม่ปัดยอด R8 · money-auditor 5 ธ.ค. 2569) ยอดเต็มอยู่ใน tooltip และชื่อปุ่ม */
+  .hv-bar-num, .hv-bars[data-numbers] .hv-bar-num, .hv-bar-col:hover .hv-bar-num, .hv-bar-col:focus-within .hv-bar-num { display: none; }
+  .hv-chart-switch { display: none; }
+  .hv-bars { gap: 4px; }
+  .hv-bar-empty, .hv-bar-month { white-space: normal; }
+  .hv-bar-tip { white-space: normal; }
+}
+@media (min-width: 1200px) {
+  .hv-bar-num, .hv-chip, .hv-bar-empty { font-size: 12px; }
+}
+/* โหมดสีบังคับ: แท่งใช้สีตัวหนังสือของระบบ เดือนนี้มีกรอบ Highlight */
+@media (min-width: 1024px) and (forced-colors: active) {
+  .hv-bar { forced-color-adjust: none; background: CanvasText; border-color: CanvasText; }
+  .hv-bar-col[data-current] .hv-bar-btn { border-color: Highlight; }
+  .hv-bar-col[data-pinned] .hv-bar-btn { border-color: CanvasText; }
+  .hv-chip { border: 1px solid CanvasText; }
 }

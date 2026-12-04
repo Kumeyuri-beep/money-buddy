@@ -8,6 +8,7 @@ import type { Account, Entry } from '../../domain/ledger/types';
 import { formatBaht, satang } from '../../domain/money/satang';
 import { cardGlowHandlers } from '../useCardGlow';
 import { CashFlowSankey } from './CashFlowSankey';
+import { ExpenseChart } from './ExpenseChart';
 import { RecentEntries } from './RecentEntries';
 
 interface HomeBentoProps {
@@ -60,7 +61,7 @@ const ARROW_OUT = 'M7 17 17 7M9 7h8v8';
 
 /**
  * หน้าภาพรวม v2 บนคอม (home v2 PR 2 · docs/design/home-v2/README.md): หัวหน้า + เลือกเดือน · การ์ด Bento · Cash flow กลางหน้า · หมวดที่ใช้มากสุด | รายการล่าสุด
- * ตัวเลขทุกตัวมาจาก src/app/homeBento.ts (เรียก domain เท่านั้น ไม่มีสูตรเงินในคอมโพเนนต์) · กราฟรายจ่าย 6 เดือนรอกฎ R31 (PR 3)
+ * ตัวเลขทุกตัวมาจาก src/app/homeBento.ts (เรียก domain เท่านั้น ไม่มีสูตรเงินในคอมโพเนนต์) · กราฟรายจ่าย 6 เดือนตามกฎ R31 (ExpenseChart)
  */
 export function HomeBento({ accounts, entries, settings, today, onAdd, onOpenLedger, onOpenBills, cashFlowView, onCashFlowView }: HomeBentoProps) {
   const bounds = useMemo(() => homeMonthBounds(entries, today), [entries, today]);
@@ -117,8 +118,14 @@ export function HomeBento({ accounts, entries, settings, today, onAdd, onOpenLed
                       {' '}+ คืนเงิน <b className="hv-save">{formatBaht(satang(result.bento.expense.refundExcess))}</b>
                     </>
                   ) : null}
+                  {result.bento.income.returnExcess > 0 ? (
+                    <>
+                      {' '}− คืนรายรับ <b className="hv-exp">{formatBaht(satang(result.bento.income.returnExcess))}</b>
+                    </>
+                  ) : null}
                 </span>
               </div>
+              <ExpenseChart accounts={accounts} entries={entries} month={month} today={today} />
               <p className="hv-note">
                 <span className={result.bento.net < 0 ? 'hv-exp' : result.bento.net > 0 ? 'hv-save' : undefined}>
                   {result.bento.net > 0 ? '✓ เหลือเก็บ' : result.bento.net < 0 ? '⚠ ใช้เกินรายรับ' : 'รายรับเท่ารายจ่าย'}
@@ -137,6 +144,11 @@ export function HomeBento({ accounts, entries, settings, today, onAdd, onOpenLed
               <div className="hv-in">
                 <span className="hv-mid num hv-inc">{formatBaht(satang(result.bento.income.total))}</span>
                 <span className="hv-sub">{result.bento.income.count.toLocaleString('th-TH')} รายการ</span>
+                {result.bento.income.returnExcess > 0 ? (
+                  <span className="hv-sub hv-return">
+                    คืนรายรับมากกว่ารับ <b className="num hv-nowrap">{formatBaht(satang(result.bento.income.returnExcess))}</b>
+                  </span>
+                ) : null}
               </div>
             </Card>
 
