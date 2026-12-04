@@ -1,13 +1,13 @@
 import type { Page } from '@playwright/test';
 
 /**
- * เปิดหน้าบนคอม (≥1024px) ผ่าน dock แนวตั้ง · "โปรไฟล์" ไม่ได้อยู่ในรายการเมนูแล้ว แต่อยู่ในเมนูบัญชีท้าย dock ("โปรไฟล์และตั้งค่า")
+ * เปิดหน้าบนคอม (≥1024px) ผ่านเมนู Drawer (home v2 · 4 ธ.ค. 2569) · "โปรไฟล์" อยู่ท้าย Drawer ("โปรไฟล์และการตั้งค่า")
  */
 export async function openDesktopView(page: Page, name: string): Promise<void> {
+  const nav = page.getByRole('navigation', { name: 'เมนูหลัก' });
   if (name === 'โปรไฟล์') {
-    await page.getByRole('button', { name: 'บัญชีของฉัน', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'โปรไฟล์และตั้งค่า' }).click();
+    await nav.getByRole('button', { name: /โปรไฟล์และการตั้งค่า/ }).click();
     return;
   }
-  await page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('button', { name, exact: true }).click();
+  await nav.getByRole('button', { name, exact: true }).click();
 }

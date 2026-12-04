@@ -67,6 +67,12 @@ export function Header({ ledger, onAdd, onQuickSaved, onScan, scanning }: Header
           </svg>
           เพิ่มรายการ
         </button>
+        {/* คอม ≥1024px (home v2 · 4 ธ.ค. 2569): ปุ่ม + สีม่วง 44×44 แทนปุ่มเพิ่มรายการแบบมีข้อความ · เปิดฟอร์มเพิ่มรายการเดิม · ซ่อนบนมือถือ */}
+        <button type="button" className="add-fab" aria-label="เพิ่มรายการ" title="เพิ่มรายการ" onClick={onAdd}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
       </div>
     </header>
   );

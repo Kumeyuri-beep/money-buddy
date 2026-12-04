@@ -15,8 +15,26 @@ export function parseThemeChoice(raw: unknown): ThemeChoice {
   return raw === 'dark' || raw === 'light' ? raw : 'system';
 }
 
-export function resolveTheme(choice: ThemeChoice, systemPrefersLight: boolean): ResolvedTheme {
-  return choice === 'system' ? (systemPrefersLight ? 'light' : 'dark') : choice;
+/** เกณฑ์จอคอม (ตรงกับ useDesktop และ public/theme-init.js) */
+export const DESKTOP_THEME_QUERY = '(min-width: 1024px)';
+
+/**
+ * สีที่ใช้จริง · บนคอม (home v2 · เจ้าของอนุมัติ 4 ธ.ค. 2569) ไม่เคยเลือก/ตามเครื่อง = มืดเสมอ
+ * มือถือ (<1024px) ยังตามเครื่องเหมือนเดิม (กติกา "มือถือห้ามเปลี่ยนหน้าตา")
+ */
+export function resolveTheme(choice: ThemeChoice, systemPrefersLight: boolean, desktop = false): ResolvedTheme {
+  if (choice !== 'system') return choice;
+  if (desktop) return 'dark';
+  return systemPrefersLight ? 'light' : 'dark';
+}
+
+/** ปุ่มธีมในเมนู Drawer: สลับจากสีที่เห็นอยู่ */
+export function toggleTheme(resolved: ResolvedTheme): ResolvedTheme {
+  return resolved === 'dark' ? 'light' : 'dark';
+}
+
+export function isDesktopScreen(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(DESKTOP_THEME_QUERY).matches;
 }
 
 /** ค่าที่เขียนลงค่าตั้งค่า: ตามเครื่อง = ลบคีย์ (null) */
@@ -46,12 +64,16 @@ export function systemPrefersLight(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: light)').matches;
 }
 
-/** ใช้ธีมกับหน้าเว็บ: ตั้ง data-theme (ตามเครื่อง = ไม่ตั้ง ให้ CSS ตาม prefers-color-scheme) และสีแถบมือถือ */
-export function applyTheme(choice: ThemeChoice, doc: Document = document): ResolvedTheme {
+/**
+ * ใช้ธีมกับหน้าเว็บ: ตั้ง data-theme และสีแถบมือถือ
+ * มือถือ: ตามเครื่อง = ไม่ตั้ง (ให้ CSS ตาม prefers-color-scheme) · คอม: ตามเครื่อง = ตั้ง "dark" (ค่าเริ่มต้นมืด โดยไม่แตะ CSS ของมือถือ)
+ */
+export function applyTheme(choice: ThemeChoice, doc: Document = document, desktop: boolean = isDesktopScreen()): ResolvedTheme {
   const root = doc.documentElement;
-  if (choice === 'system') root.removeAttribute('data-theme');
-  else root.setAttribute('data-theme', choice);
-  const resolved = resolveTheme(choice, systemPrefersLight());
+  if (choice !== 'system') root.setAttribute('data-theme', choice);
+  else if (desktop) root.setAttribute('data-theme', 'dark');
+  else root.removeAttribute('data-theme');
+  const resolved = resolveTheme(choice, systemPrefersLight(), desktop);
   doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[resolved]);
   return resolved;
 }

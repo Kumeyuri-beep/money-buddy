@@ -3,7 +3,7 @@ import themeInit from '../../public/theme-init.js?raw';
 import indexHtml from '../../index.html?raw';
 import { planSettingsPatch } from '../../src/domain/bills/settingsPatch';
 import { sanitizeSettings, settingsProblem } from '../../src/domain/bills/settings';
-import { THEME_COLORS, THEME_STORAGE_KEY, applyTheme, parseThemeChoice, readStoredTheme, resolveTheme, storeTheme, themeSettingPatch } from '../../src/app/theme';
+import { DESKTOP_THEME_QUERY, THEME_COLORS, THEME_STORAGE_KEY, applyTheme, parseThemeChoice, readStoredTheme, resolveTheme, storeTheme, themeSettingPatch, toggleTheme } from '../../src/app/theme';
 
 describe('ธีม: ฟังก์ชันล้วน', () => {
   it('parseThemeChoice: ค่าแปลก/ว่าง = ตามเครื่อง', () => {
@@ -16,6 +16,18 @@ describe('ธีม: ฟังก์ชันล้วน', () => {
     expect(resolveTheme('system', false)).toBe('dark');
     expect(resolveTheme('dark', true)).toBe('dark');
     expect(resolveTheme('light', false)).toBe('light');
+  });
+  it('resolveTheme บนคอม (home v2 · 4 ธ.ค. 2569): ไม่เคยเลือก = มืดเสมอ (ไม่ตามเครื่อง) · เลือกเองยังชนะ', () => {
+    expect(resolveTheme('system', true, true)).toBe('dark');
+    expect(resolveTheme('system', false, true)).toBe('dark');
+    expect(resolveTheme('light', false, true)).toBe('light');
+    expect(resolveTheme('dark', true, true)).toBe('dark');
+    // มือถือ = แบบเดิม
+    expect(resolveTheme('system', true, false)).toBe('light');
+  });
+  it('toggleTheme: สลับมืด ↔ สว่าง จากสีที่เห็นอยู่', () => {
+    expect(toggleTheme('dark')).toBe('light');
+    expect(toggleTheme('light')).toBe('dark');
   });
   it('themeSettingPatch: ตามเครื่อง = ลบคีย์', () => {
     expect(themeSettingPatch('system')).toEqual({ theme: null });
@@ -83,11 +95,37 @@ describe('applyTheme', () => {
   });
 });
 
+describe('applyTheme บนคอม', () => {
+  const fakeDoc = () => {
+    const attrs = new Map<string, string>();
+    const doc = {
+      documentElement: { setAttribute: (k: string, v: string) => void attrs.set(k, v), removeAttribute: (k: string) => void attrs.delete(k) },
+      querySelector: () => ({ setAttribute: () => undefined }),
+    } as unknown as Document;
+    return { doc, attrs };
+  };
+  it('ไม่เคยเลือก/ตามเครื่อง บนคอม: ตั้ง data-theme="dark" (CSS ตามเครื่องของมือถือจึงไม่ทำงานบนคอม)', () => {
+    const a = fakeDoc();
+    expect(applyTheme('system', a.doc, true)).toBe('dark');
+    expect(a.attrs.get('data-theme')).toBe('dark');
+  });
+  it('ตามเครื่อง บนมือถือ: ยังเอา data-theme ออกเหมือนเดิม', () => {
+    const a = fakeDoc();
+    a.attrs.set('data-theme', 'dark');
+    applyTheme('system', a.doc, false);
+    expect(a.attrs.has('data-theme')).toBe(false);
+  });
+});
+
 describe('สคริปต์ก่อนวาดหน้า (public/theme-init.js) ตรงกับ src/app/theme.ts', () => {
   it('ใช้คีย์ localStorage และสีแถบเดียวกัน', () => {
     expect(themeInit).toContain(`'${THEME_STORAGE_KEY}'`);
     expect(themeInit).toContain(`'${THEME_COLORS.dark}'`);
     expect(themeInit).toContain(`'${THEME_COLORS.light}'`);
+  });
+  it('ใช้เกณฑ์จอคอมเดียวกัน ให้ค่าเริ่มต้นมืดบนคอมตั้งแต่ก่อนวาดหน้า', () => {
+    expect(DESKTOP_THEME_QUERY).toBe('(min-width: 1024px)');
+    expect(themeInit).toContain(`'${DESKTOP_THEME_QUERY}'`);
   });
   it('index.html โหลดสคริปต์แบบไฟล์ (CSP ห้ามสคริปต์ในหน้า) ก่อนโหลดแอป และ meta theme-color มาก่อนสคริปต์', () => {
     const script = indexHtml.indexOf('<script src="/theme-init.js"></script>');

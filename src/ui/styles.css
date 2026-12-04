@@ -114,21 +114,29 @@
   --surface-select-solid: #1a1d27;
   --gold-grad-hi-hover: #fbe79f;
   --gold-grad-lo-hover: #d3a537;
-  --dock-hue-today: #FFC9A8;
-  --dock-hue-ledger: #A8D8FF;
-  --dock-hue-bills: #CDB8FF;
-  --dock-hue-portfolio: #A8EBCF;
-  --dock-hue-averaging: #F7E59A;
-  --dock-hue-retirement: #FFB8D2;
-  --dock-hue-tax: #A8EEF0;
-  --dock-ink-today: #FFC9A8;
-  --dock-ink-ledger: #A8D8FF;
-  --dock-ink-bills: #CDB8FF;
-  --dock-ink-portfolio: #A8EBCF;
-  --dock-ink-averaging: #F7E59A;
-  --dock-ink-retirement: #FFB8D2;
-  --dock-ink-tax: #A8EEF0;
-  --dock-on-hue: #1f1a2b;
+  /* home v2 (เจ้าของอนุมัติ 4 ธ.ค. 2569 · docs/design/home-v2/README.md): ชุดสี Drawer/ปุ่ม +/หน้าภาพรวมบนคอม · โหมดมืด */
+  --hv-bg: #0B0A12;
+  --hv-card: #15131F;
+  --hv-line: rgba(255, 255, 255, 0.08);
+  --hv-text: #F4F2FA;
+  --hv-muted: #A9A5BC;
+  --hv-track: rgba(255, 255, 255, 0.08);
+  --hv-accent: rgb(139, 92, 246);
+  --hv-accent-12: rgba(139, 92, 246, 0.12);
+  --hv-accent-22: rgba(139, 92, 246, 0.22);
+  --hv-accent-40: rgba(139, 92, 246, 0.4);
+  --hv-on-accent: #ffffff;
+  --hv-focus: #B79CFF;
+  --hv-income: #6CB6FF;
+  --hv-expense: #FF9F5A;
+  --hv-saving: #5FD3A6;
+  --hv-logo: #8B5CF6;
+  --hv-drawer-bg: #100E19;
+  --hv-drawer-line: rgba(255, 255, 255, 0.07);
+  --hv-drawer-ink: #C9C5D8;
+  --hv-drawer-head: #8E89A3;
+  --hv-drawer-strong: #ffffff;
+  --hv-avatar: #2A2540;
   --income-border: rgba(111, 217, 168, 0.4);
   --income-bg: rgba(111, 217, 168, 0.2);
   /* สีกราฟ (อ่านโดย src/ui/chartColors.ts) */
@@ -210,21 +218,29 @@
   --gold-grad-lo: #6a4400;
   --gold-grad-hi-hover: #9d6700;
   --gold-grad-lo-hover: #7a5000;
-  --dock-hue-today: #FFC9A8;
-  --dock-hue-ledger: #A8D8FF;
-  --dock-hue-bills: #CDB8FF;
-  --dock-hue-portfolio: #A8EBCF;
-  --dock-hue-averaging: #F7E59A;
-  --dock-hue-retirement: #FFB8D2;
-  --dock-hue-tax: #A8EEF0;
-  --dock-ink-today: #9A4A1C;
-  --dock-ink-ledger: #1F6AAE;
-  --dock-ink-bills: #6440C0;
-  --dock-ink-portfolio: #17754F;
-  --dock-ink-averaging: #7F6400;
-  --dock-ink-retirement: #B02B58;
-  --dock-ink-tax: #0F6F73;
-  --dock-on-hue: #1f1a2b;
+  /* home v2 โหมดสว่าง (พื้น Drawer ปรับให้เข้ากับธีมสว่างตาม README) */
+  --hv-bg: #F6F5F2;
+  --hv-card: #ffffff;
+  --hv-line: #E6E3DC;
+  --hv-text: #1A1823;
+  --hv-muted: #5E5A6B;
+  --hv-track: #EEECE7;
+  --hv-accent: rgb(109, 76, 230);
+  --hv-accent-12: rgba(109, 76, 230, 0.1);
+  --hv-accent-22: rgba(109, 76, 230, 0.16);
+  --hv-accent-40: rgba(109, 76, 230, 0.35);
+  --hv-on-accent: #ffffff;
+  --hv-focus: rgb(109, 76, 230);
+  --hv-income: #1F66C1;
+  --hv-expense: #B04A08;
+  --hv-saving: #0F7A57;
+  --hv-logo: #8B5CF6;
+  --hv-drawer-bg: #EFEDE8;
+  --hv-drawer-line: #DCD8CF;
+  --hv-drawer-ink: #3B3847;
+  --hv-drawer-head: #5E5A6B;
+  --hv-drawer-strong: #1A1823;
+  --hv-avatar: #DDD8EE;
   --shade-22: rgba(18, 21, 31, 0.05);
   --shade-25: rgba(255, 255, 255, 0.75);
   --shade-45: rgba(30, 40, 80, 0.18);
@@ -358,21 +374,29 @@
     --gold-grad-lo: #6a4400;
     --gold-grad-hi-hover: #9d6700;
     --gold-grad-lo-hover: #7a5000;
-    --dock-hue-today: #FFC9A8;
-    --dock-hue-ledger: #A8D8FF;
-    --dock-hue-bills: #CDB8FF;
-    --dock-hue-portfolio: #A8EBCF;
-    --dock-hue-averaging: #F7E59A;
-    --dock-hue-retirement: #FFB8D2;
-    --dock-hue-tax: #A8EEF0;
-    --dock-ink-today: #9A4A1C;
-    --dock-ink-ledger: #1F6AAE;
-    --dock-ink-bills: #6440C0;
-    --dock-ink-portfolio: #17754F;
-    --dock-ink-averaging: #7F6400;
-    --dock-ink-retirement: #B02B58;
-    --dock-ink-tax: #0F6F73;
-    --dock-on-hue: #1f1a2b;
+    /* home v2 โหมดสว่าง (พื้น Drawer ปรับให้เข้ากับธีมสว่างตาม README) */
+    --hv-bg: #F6F5F2;
+    --hv-card: #ffffff;
+    --hv-line: #E6E3DC;
+    --hv-text: #1A1823;
+    --hv-muted: #5E5A6B;
+    --hv-track: #EEECE7;
+    --hv-accent: rgb(109, 76, 230);
+    --hv-accent-12: rgba(109, 76, 230, 0.1);
+    --hv-accent-22: rgba(109, 76, 230, 0.16);
+    --hv-accent-40: rgba(109, 76, 230, 0.35);
+    --hv-on-accent: #ffffff;
+    --hv-focus: rgb(109, 76, 230);
+    --hv-income: #1F66C1;
+    --hv-expense: #B04A08;
+    --hv-saving: #0F7A57;
+    --hv-logo: #8B5CF6;
+    --hv-drawer-bg: #EFEDE8;
+    --hv-drawer-line: #DCD8CF;
+    --hv-drawer-ink: #3B3847;
+    --hv-drawer-head: #5E5A6B;
+    --hv-drawer-strong: #1A1823;
+    --hv-avatar: #DDD8EE;
     --shade-22: rgba(18, 21, 31, 0.05);
     --shade-25: rgba(255, 255, 255, 0.75);
     --shade-45: rgba(30, 40, 80, 0.18);
@@ -1316,84 +1340,68 @@ select { font: inherit; }
 .memo-option-remove { border-left: 1px solid var(--ov-12); border-radius: 0 8px 8px 0; font-size: 16px; }
 
 /*
- * เมนู dock แนวตั้งซ้าย (15 พ.ย. 2569 · docs/plans/2026-11-15-dock-vertical.md · ทับ dock แนวนอนของ #178): จอ ≥1024px เท่านั้น แทนแถบข้างทั้งแถบ
- * กระจกลอยซ้ายกึ่งกลางแนวตั้ง (glass-lite เดิม · blur ชั้นเดียว ไม่ซ้อน) · ไอคอนขยายด้วย transform: scale ที่ JS ตั้ง --s (ไม่เปลี่ยน width/height · ช่องว่างกว้างพอไม่ทับกันจึงไม่ต้องเลื่อนตำแหน่ง)
- * ต่ำกว่า 1024px = ซ่อนทั้งหมด (display: none ออกจากลำดับ Tab/โปรแกรมอ่านจอ) · ทุกกฎของคอมอยู่ใน @media (min-width: 1024px) เพื่อไม่ให้มือถือ/แท็บเล็ตเปลี่ยน
+ * เมนู Drawer ซ้าย + ปุ่ม + สีม่วงที่หัวหน้า (home v2 · เจ้าของอนุมัติ 4 ธ.ค. 2569 · docs/design/home-v2/README.md · แทน dock แนวตั้งของ 15 พ.ย. 2569)
+ * ย่อ/ขยายและพื้นตอนชี้เปลี่ยนทันที ไม่ทำอนิเมชัน width/background (กติกาเดิม: อนิเมชันใช้เฉพาะ transform/opacity · tests/unit/liquidGlass.test.ts)
+ * จอ ≥1024px เท่านั้น: ทุกกฎของคอมอยู่ใน @media (min-width: 1024px) · ต่ำกว่านั้นซ่อนทั้งหมด (มือถือ/แท็บเล็ตใช้เมนูเดิม ไม่เปลี่ยน)
+ * พื้น Drawer ทึบ (ไม่ใช่กระจก ไม่นับโควตาการ์ดกระจก) จึงอ่านชัดเท่ากันทุกโหมด รวมโหมดลดความโปร่งใส
+ * บนคอม: พื้นหน้า/ตัวหนังสือหลักใช้ค่าของ home v2 (ต่างจากเดิมเล็กน้อย) · สีรายรับ/รายจ่ายของหน้าอื่นยังเป็นค่าเดิม (ดู docs/decisions/2026-12-04-home-v2-pr1.md)
  */
-.dock, .status-row, .skip-link-dock { display: none; }
+.drawer, .add-fab, .status-row, .skip-link-drawer { display: none; }
 @media (min-width: 1024px) {
-  /* แถบข้างถูกตัดทั้งแถบ: โลโก้/บัญชี/ออกจากระบบ/สถานะ ย้ายไปอยู่ใน dock และป้ายมุมขวาบน */
-  .sidebar-has-dock { display: none; }
-  .page-dock { padding-left: 132px; }
+  :root[data-theme='dark'] { --bg: #0B0A12; --text: #F4F2FA; }
+  :root[data-theme='light'] { --bg: #F6F5F2; --text: #1A1823; }
+  .sidebar-has-drawer { display: none; }
+  .page-drawer { --drawer-w: 248px; padding-left: calc(var(--drawer-w) + 24px); }
+  .page-drawer:has(.drawer-narrow) { --drawer-w: 72px; }
   .btn-add-header { display: none; }
-  .skip-link-dock { display: block; }
+  .skip-link-drawer { display: block; }
   .status-row { display: flex; justify-content: flex-end; margin-bottom: -6px; }
   .status-row .integrity-status { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--ov-14); background: var(--ov-7); align-items: center; }
   .status-row .integrity-status .dot { margin-top: 0; }
-  .dock { display: flex; flex-direction: column; align-items: center; gap: 16px; position: fixed; left: 20px; top: 50%; transform: translateY(-50%); z-index: 15; width: 72px; box-sizing: border-box; padding: 14px 12px; border-radius: 28px; box-shadow: inset 0 1px 0 var(--hl-top), 0 18px 44px -18px var(--shade-85); }
-  .dock.glass-lite { background: linear-gradient(140deg, var(--glass-grad-a), var(--glass-grad-b) 62%), color-mix(in srgb, var(--surface-fallback) 84%, transparent); }
-  .dock-logo { flex: none; width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(145deg, var(--gold-grad-hi), var(--gold-grad-lo)); color: var(--on-gold); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; box-shadow: inset 0 1px 0 var(--ov-60); }
-  .dock-line { flex: none; width: 32px; height: 1px; background: var(--ov-22); }
-  .dock-list { display: flex; flex-direction: column; align-items: center; gap: 16px; margin: 0; padding: 0; list-style: none; }
-  .dock-cell { position: relative; flex: none; width: 48px; height: 48px; }
-  .dock-item { position: relative; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--dock-hue) 34%, transparent); background: color-mix(in srgb, var(--dock-hue) 18%, transparent); color: var(--dock-ink); transform: scale(var(--s, 1)); transform-origin: left center; transition: transform 0.09s ease-out; }
-  .dock-item .ico { width: 22px; height: 22px; stroke-width: 2; }
-  .dock-item:hover { background: color-mix(in srgb, var(--dock-hue) 30%, transparent); }
-  /* หน้าที่เปิดอยู่: พื้นพาสเทลเต็ม ไอคอนสีเข้ม + ขีดสีเดียวกันด้านซ้าย */
-  .dock-item-active, .dock-item-active:hover { background: var(--dock-hue); border-color: var(--dock-hue); color: var(--dock-on-hue); }
-  .dock-item-active::before { content: ''; position: absolute; left: -10px; top: 50%; width: 4px; height: 18px; margin-top: -9px; border-radius: 4px; background: var(--dock-ink); }
-  .dock-item-add { --dock-hue: var(--gold); --dock-ink: var(--on-gold); background: var(--gold); border-color: transparent; color: var(--on-gold); }
-  .dock-item-add:hover { background: var(--gold); filter: brightness(1.06); }
-  .dock-account { --dock-hue: var(--ov-14); --dock-ink: var(--text-strong); background: var(--ov-8); border: 1px solid var(--ov-14); color: var(--text-strong); border-radius: 50%; transform: none; }
-  .dock-account:hover, .dock-account[aria-expanded='true'] { background: var(--ov-15); }
-  .dock-account-active { box-shadow: inset 0 0 0 2px var(--gold); }
-  .dock-c-today { --dock-hue: var(--dock-hue-today); --dock-ink: var(--dock-ink-today); }
-  .dock-c-ledger { --dock-hue: var(--dock-hue-ledger); --dock-ink: var(--dock-ink-ledger); }
-  .dock-c-bills { --dock-hue: var(--dock-hue-bills); --dock-ink: var(--dock-ink-bills); }
-  .dock-c-portfolio { --dock-hue: var(--dock-hue-portfolio); --dock-ink: var(--dock-ink-portfolio); }
-  .dock-c-averaging { --dock-hue: var(--dock-hue-averaging); --dock-ink: var(--dock-ink-averaging); }
-  .dock-c-retirement { --dock-hue: var(--dock-hue-retirement); --dock-ink: var(--dock-ink-retirement); }
-  .dock-c-tax { --dock-hue: var(--dock-hue-tax); --dock-ink: var(--dock-ink-tax); }
-  /* ชื่อหน้า: ทางขวาของไอคอน (พื้นทึบ) ตอนเมาส์ชี้หรือโฟกัสคีย์บอร์ด */
-  .dock-cell-static[data-open] .dock-tip { display: none; }
-  .dock-tip { position: absolute; top: 50%; left: calc(100% + 14px + (var(--s, 1) - 1) * var(--dock-cell, 48px)); transform: translateY(-50%); padding: 6px 12px; border-radius: 10px; border: 1px solid var(--ov-18); background: var(--surface-solid); color: var(--text-strong); font-size: 13px; font-weight: 600; line-height: 1.4; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.1s; box-shadow: 0 8px 22px var(--shade-45); }
-  .dock-cell:hover .dock-tip, .dock-cell:has(.dock-item:focus-visible) .dock-tip { opacity: 1; visibility: visible; }
-  .dock[data-tips-off] .dock-cell .dock-tip { opacity: 0; visibility: hidden; }
-  /* เมนูบัญชี */
-  .dock-menu { position: absolute; left: calc(100% + 14px); bottom: 0; z-index: 2; width: 232px; box-sizing: border-box; padding: 10px; border-radius: 18px; background: var(--surface-solid); border: 1px solid var(--ov-18); box-shadow: 0 14px 34px var(--shade-45); display: flex; flex-direction: column; gap: 4px; }
-  .dock-menu-head { padding: 6px 8px 10px; display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--ov-14); }
-  .dock-menu-name { font-size: 14px; font-weight: 600; word-break: break-all; }
-  .dock-menu .integrity-status { padding: 0; }
-  .dock-menuitem { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 8px; border-radius: 10px; border: 0; background: transparent; color: var(--text-strong); font-size: 14px; text-align: left; }
-  .dock-menuitem:hover, .dock-menuitem:focus-visible { background: var(--ov-10); }
-  .dock-menuitem-danger { color: var(--expense); }
-  .dock-menuitem .ico { width: 18px; height: 18px; }
+
+  .drawer { position: fixed; left: 0; top: 0; bottom: 0; z-index: 15; width: var(--drawer-w, 248px); box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 16px 12px; background: var(--hv-drawer-bg); border-right: 1px solid var(--hv-drawer-line); color: var(--hv-drawer-ink); overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 4px 8px; }
+  .drawer-narrow .drawer-head { justify-content: center; padding: 0 0 8px; }
+  .drawer-brand { display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; }
+  .drawer-narrow .drawer-brand { display: none; }
+  .drawer-brand .drawer-label { font-weight: 700; font-size: 17px; color: var(--hv-drawer-strong); }
+  .drawer-logo { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--hv-logo); color: var(--hv-on-accent); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
+  .drawer-group { display: flex; flex-direction: column; gap: 2px; }
+  .drawer-heading { font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--hv-drawer-head); padding: 14px 12px 4px; white-space: nowrap; }
+  .drawer-sep { height: 1px; background: var(--hv-drawer-line); margin: 10px 8px; }
+  .drawer-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--hv-drawer-ink); font-size: 15px; text-align: left; white-space: nowrap; }
+  .drawer-item .ico { flex: none; width: 20px; height: 20px; stroke-width: 2; }
+  .drawer-item:hover { background: var(--hv-accent-12); color: var(--hv-drawer-strong); }
+  .drawer-item:focus-visible { outline: 2px solid var(--hv-focus); outline-offset: -2px; }
+  /* หน้าปัจจุบัน: พื้นม่วงจาง + แถบซ้ายทึบ (พื้นอย่างเดียวต่างจากพื้น Drawer ไม่ถึง 3:1 · ผลตรวจ design-critic) */
+  .drawer-item-active, .drawer-item-active:hover { background: var(--hv-accent-22); color: var(--hv-drawer-strong); font-weight: 600; box-shadow: inset 3px 0 0 var(--hv-focus); }
+  .drawer-item-active .drawer-badge { color: var(--hv-drawer-ink); }
+  .drawer-narrow .drawer-item { justify-content: center; padding: 0; }
+  .drawer-toggle { width: 44px; flex: none; padding: 0; justify-content: center; }
+  .drawer-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .drawer-badge { margin-left: auto; padding: 1px 8px; border: 1px solid var(--hv-drawer-line); border-radius: 999px; font-size: 12px; font-weight: 400; color: var(--hv-drawer-head); }
+  .drawer-foot { margin-top: auto; display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--hv-drawer-line); }
+  .drawer-note { padding: 4px 12px; font-size: 12px; color: var(--hv-drawer-ink); white-space: normal; }
+  .drawer-profile { gap: 10px; min-height: 52px; }
+  .drawer-avatar { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--hv-avatar); color: var(--hv-drawer-strong); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+  .drawer-profile-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+  .drawer-profile-name { overflow: hidden; text-overflow: ellipsis; color: var(--hv-drawer-strong); }
+  .drawer-profile-sub { font-size: 12px; color: var(--hv-drawer-head); }
+
+  .add-fab { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--hv-accent); color: var(--hv-on-accent); box-shadow: 0 6px 18px var(--hv-accent-40); transition: transform 0.15s; }
+  .add-fab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  .add-fab:hover { transform: translateY(-1px) scale(1.05); }
+  .add-fab:active { transform: scale(0.96); }
+  .add-fab:focus-visible { outline: 2px solid var(--hv-focus); outline-offset: 2px; }
 }
-@media (min-width: 1024px) and (max-height: 760px) {
-  .dock { gap: 8px; padding: 10px 12px; }
-  .dock-list { gap: 8px; }
+/* โหมดสีบังคับของ Windows ลบพื้นทิ้ง: หน้าปัจจุบันต้องยังเห็นด้วยเส้นกรอบ */
+@media (min-width: 1024px) and (forced-colors: active) {
+  .drawer-item-active { outline: 2px solid CanvasText; outline-offset: -2px; }
 }
-/* จอเตี้ยมาก (สูง ≤620px): ลดขนาดปุ่มให้ dock ไม่ล้นจอ */
-@media (min-width: 1024px) and (max-height: 620px) {
-  .dock { gap: 4px; padding: 8px 10px; }
-  .dock-list { gap: 4px; }
-  .dock-logo { width: 36px; height: 36px; font-size: 13px; border-radius: 12px; }
-  .dock { --dock-cell: 40px; }
-  .dock-cell, .dock-item { width: 40px; height: 40px; }
-  .dock-account { border-radius: 50%; }
-}
-/* จอเตี้ยสุดขั้ว (สูง ≤480px): dock เลื่อนในตัวเองได้ ปุ่มบัญชีท้ายสุดไม่ตกขอบจอ (ผลตรวจ design-critic) */
-@media (min-width: 1024px) and (max-height: 480px) {
-  .dock { max-height: calc(100dvh - 24px); overflow-y: auto; scrollbar-width: none; }
-}
-/* ลดการเคลื่อนไหว: ไม่ขยาย ตำแหน่งไม่กระโดด (JS ก็ไม่ตั้งค่า) */
+/* ลดการเคลื่อนไหว: ย่อ/ขยายทันที ปุ่มไม่ขยับ */
 @media (prefers-reduced-motion: reduce) {
-  .dock-item { transform: none; transition-property: none; }
-  .dock-tip { transition-property: none; }
-}
-/* ลดความโปร่งใส: dock ทึบ (ต้องมาหลังกฎพื้นโปร่งของ dock ด้านบน) */
-@media (min-width: 1024px) and (prefers-reduced-transparency: reduce) {
-  .dock.glass-lite { background: var(--surface-fallback); }
+  .add-fab { transition-property: none; }
+  .add-fab:hover, .add-fab:active { transform: none; }
 }
 
 /* พอร์ตการลงทุนแบบแท็บ (A3-2): ภาพรวมพอร์ต / หุ้นสหรัฐ · พื้นฐานใช้ได้ทุกขนาดจอ (ปุ่มเรียงต่อกัน ตัดบรรทัดได้) · ส่วนปรับสำหรับคอมอยู่ใน @media (min-width: 1024px) ด้านล่าง */

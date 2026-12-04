@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เมนู Drawer (คอม)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.dw{flex:0 0 auto;box-sizing:border-box;min-height:1160px;background:#100E19;border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:6px;padding:16px 12px;transition:width .25s ease;overflow:hidden}
+.it{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;box-sizing:border-box;padding:0 12px;border:0;border-radius:12px;background:transparent;color:#C9C5D8;font:inherit;font-size:15px;text-align:left;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.it:hover{background:rgba(139,92,246,.12);color:#F4F2FA}
+.it svg{flex:0 0 auto}
+.sh{font-size:12px;font-weight:600;letter-spacing:.06em;color:#8E89A3;padding:14px 12px 4px;white-space:nowrap}
+.ri{position:relative;display:flex;align-items:center}
+.pen{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:8px;background:#1F1B2E;color:#C9C5D8;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .15s}
+.ri:hover .pen,.pen:focus-visible{opacity:1}.pen:hover{color:#fff;background:#2C2643}
+.mini{min-height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:none;color:#F4F2FA;font:inherit;font-size:13px;cursor:pointer}
+.ham{display:none}
+@media(max-width:900px){.dw{position:fixed;left:0;top:0;bottom:0;z-index:20;transition:transform .25s ease;box-shadow:0 0 40px rgba(0,0,0,.5)}.dw.shut{transform:translateX(-100%)}.ham{display:inline-flex}.scrim{display:block!important}}
+@media(prefers-reduced-motion:reduce){.dw{transition:none}}
+</style>
+</helmet>
+<div style="display: flex; min-height: 1160px; background: #0B0A12; color: #F4F2FA; font-family: 'IBM Plex Sans Thai', system-ui, sans-serif">
+
+<nav class="{{ navClass }}" aria-label="เมนูหลัก" style="{{ navStyle }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 4px 8px">
+<sc-if value="{{ brandView }}" hint-placeholder-val="{{ true }}">
+<div class="ri" style="flex: 1 1 auto; min-width: 0">
+<div style="display: flex; align-items: center; gap: 10px; white-space: nowrap; min-width: 0; padding-right: 34px">
+<span style="{{ logoStyle }}">{{ logoChar }}</span>
+<span style="font-weight: 700; font-size: 17px; overflow: hidden; text-overflow: ellipsis">{{ brandName }}</span>
+</div>
+<button class="pen" onClick="{{ brandEditOpen }}" aria-label="แก้ชื่อและโลโก้" title="แก้ชื่อและโลโก้"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg></button>
+</div>
+</sc-if>
+<button class="it" onClick="{{ toggle }}" aria-label="{{ toggleLabel }}" style="width: 44px; padding: 0; justify-content: center; flex: 0 0 auto">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{ toggleIcon }}"></path></svg>
+</button>
+</div>
+<sc-if value="{{ brandEditing }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 10px; margin-bottom: 6px; border-radius: 12px; background: rgba(139,92,246,.12)">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="{{ draftLogoStyle }}">{{ draftLogo }}</span>
+<span style="font-size: 12px; color: #A9A5BC">ตัวอย่างโลโก้</span>
+</div>
+<label for="bn" style="font-size: 12px; color: #A9A5BC">ชื่อแอป (สูงสุด 20 ตัวอักษร)</label>
+<input id="bn" value="{{ draftName }}" onChange="{{ onDraftName }}" onKeyDown="{{ onBrandKey }}" maxLength="20" autoFocus="{{ true }}" style="min-height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(139,92,246,.7); background: #0B0A12; color: #F4F2FA; font: inherit; font-size: 14px; outline: none">
+<label for="bl" style="font-size: 12px; color: #A9A5BC">ตัวอักษรในโลโก้ (1–2 ตัว)</label>
+<input id="bl" value="{{ draftLogo }}" onChange="{{ onDraftLogo }}" onKeyDown="{{ onBrandKey }}" maxLength="2" style="width: 70px; min-height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: #0B0A12; color: #F4F2FA; font: inherit; font-size: 14px; outline: none; text-align: center">
+<span style="font-size: 12px; color: #A9A5BC">สีโลโก้</span>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{ swatches }}" as="w" hint-placeholder-count="5"><button onClick="{{ w.pick }}" aria-label="{{ w.label }}" aria-pressed="{{ w.on }}" style="{{ w.style }}"></button></sc-for>
+</div>
+<button class="mini" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg>อัปโหลดรูปโลโก้แทน</button>
+<div style="display: flex; gap: 6px; align-items: center">
+<button class="mini" onClick="{{ brandSave }}" style="background: rgb(139, 92, 246); color: #fff; border-color: transparent">บันทึก</button>
+<button class="mini" onClick="{{ brandCancel }}">ยกเลิก</button>
+<button class="mini" onClick="{{ brandReset }}" style="margin-left: auto; border: 0; color: #A9A5BC; text-decoration: underline">ค่าเดิม</button>
+</div>
+</div>
+</sc-if>
+
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+<sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><div class="sh">{{ g.title }}</div></sc-if>
+<sc-if value="{{ narrow }}" hint-placeholder-val="{{ false }}"><div style="height: 1px; background: rgba(255,255,255,.07); margin: 10px 8px"></div></sc-if>
+<sc-for list="{{ g.items }}" as="i" hint-placeholder-count="3">
+<sc-if value="{{ i.viewing }}" hint-placeholder-val="{{ true }}">
+<div class="ri">
+<button class="it" onClick="{{ i.pick }}" title="{{ i.label }}" aria-current="{{ i.current }}" style="{{ i.style }}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ i.icon }}"></path></svg>
+<sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span style="overflow: hidden; text-overflow: ellipsis">{{ i.label }}</span></sc-if>
+<sc-if value="{{ i.badgeOn }}" hint-placeholder-val="{{ false }}"><span style="margin-left: auto; padding-right: 26px; font-size: 11px; color: #8E89A3">พักไว้</span></sc-if>
+</button>
+<sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><button class="pen" onClick="{{ i.edit }}" aria-label="{{ i.editLabel }}" title="แก้ชื่อ"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg></button></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ i.editing }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; border-radius: 12px; background: rgba(139,92,246,.12)">
+<label for="rn" style="font-size: 12px; color: #A9A5BC">ชื่อเมนู (สูงสุด 20 ตัวอักษร)</label>
+<input id="rn" value="{{ draft }}" onChange="{{ onDraft }}" onKeyDown="{{ onKey }}" maxLength="20" autoFocus="{{ true }}" style="min-height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(139,92,246,.7); background: #0B0A12; color: #F4F2FA; font: inherit; font-size: 14px; outline: none">
+<div style="display: flex; gap: 6px; align-items: center">
+<button class="mini" onClick="{{ save }}" style="background: rgb(139, 92, 246); color: #fff; border-color: transparent">บันทึก</button>
+<button class="mini" onClick="{{ cancel }}">ยกเลิก</button>
+<button class="mini" onClick="{{ i.reset }}" style="margin-left: auto; border: 0; color: #A9A5BC; text-decoration: underline">ชื่อเดิม</button>
+</div>
+</div>
+</sc-if>
+</sc-for>
+</sc-for>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid rgba(255,255,255,.07); padding-top: 10px">
+<button class="it" title="ธีม">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+<sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span>ธีม: มืด</span></sc-if>
+</button>
+<button class="it" title="โปรไฟล์" style="gap: 10px">
+<span style="flex: 0 0 auto; width: 28px; height: 28px; margin-left: -4px; border-radius: 50%; background: #2A2540; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">O</span>
+<sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span style="display: flex; flex-direction: column; line-height: 1.3"><span>owen</span><span style="font-size: 12px; color: #8E89A3">โปรไฟล์และการตั้งค่า</span></span></sc-if>
+</button>
+<button class="it" title="ออกจากระบบ">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>
+<sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span>ออกจากระบบ</span></sc-if>
+</button>
+</div>
+</nav>
+<dc-import name="Main" hint-size="100%,1160px"></dc-import><button class="it ham" onClick="{{ toggle }}" aria-label="เปิดเมนู" style="position: absolute; left: 16px; top: 16px; width: 44px; padding: 0; justify-content: center; z-index: 5; background: #15131F; border: 1px solid rgba(255,255,255,.08)">
+
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+
+
+
+<sc-if value="{{ overlayOpen }}" hint-placeholder-val="{{ false }}">
+<div class="scrim" onClick="{{ toggle }}" style="display: none; position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.55)"></div>
+</sc-if>
+
+
+
+</div>
+<svg width="27" height="39" viewBox="0 0 27 39" preserveAspectRatio="none" style="position: absolute; left: 893px; top: -22px; width: 27px; height: 39px; overflow: visible; fill: none; stroke: #8a8378; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M0 39 C8.7 26.2 17.3 11.8 27 0" vector-effect="non-scaling-stroke"></path></svg><svg width="2" height="19" viewBox="0 0 2 19" preserveAspectRatio="none" style="position: absolute; left: 949px; top: 0px; width: 2px; height: 19px; overflow: visible; fill: none; stroke: #8a8378; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M0 19 C0 12.7 0 6.3 0 0" vector-effect="non-scaling-stroke"></path></svg><svg width="2" height="2" viewBox="0 0 2 2" preserveAspectRatio="none" style="position: absolute; left: 1030px; top: 671px; width: 2px; height: 2px; overflow: visible; fill: none; stroke: #8a8378; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M0 0 L2 0" vector-effect="non-scaling-stroke"></path></svg><svg width="5" height="2" viewBox="0 0 5 2" preserveAspectRatio="none" style="position: absolute; left: 728px; top: 408px; width: 5px; height: 2px; overflow: visible; fill: none; stroke: #8a8378; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M5 2 C3.4 1.4 1.6 0.6 0 0" vector-effect="non-scaling-stroke"></path></svg></x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1160}}'>
+class Component extends DCLogic {
+  state = { wide: true, active: 'today', names: {}, editing: null, draft: '', brand: { name: 'Money Buddy', logo: '฿', color: '#8B5CF6' }, brandEditing: false, bd: null };
+  brandEditOpen = () => this.setState({ brandEditing: true, bd: { ...this.state.brand } });
+  onDraftName = (e) => this.setState({ bd: { ...this.state.bd, name: e.target.value } });
+  onDraftLogo = (e) => this.setState({ bd: { ...this.state.bd, logo: e.target.value } });
+  brandSave = () => {
+    const d = this.state.bd;
+    this.setState({ brand: { name: d.name.trim().slice(0, 20) || 'Money Buddy', logo: d.logo.trim().slice(0, 2) || '฿', color: d.color }, brandEditing: false });
+  };
+  brandCancel = () => this.setState({ brandEditing: false });
+  brandReset = () => this.setState({ brand: { name: 'Money Buddy', logo: '฿', color: '#8B5CF6' }, brandEditing: false });
+  onBrandKey = (e) => { if (e.key === 'Enter') this.brandSave(); if (e.key === 'Escape') this.brandCancel(); };
+  onDraft = (e) => this.setState({ draft: e.target.value });
+  save = () => {
+    const v = this.state.draft.trim().slice(0, 20);
+    const names = { ...this.state.names };
+    if (v) names[this.state.editing] = v; else delete names[this.state.editing];
+    this.setState({ names, editing: null });
+  };
+  cancel = () => this.setState({ editing: null });
+  onKey = (e) => { if (e.key === 'Enter') this.save(); if (e.key === 'Escape') this.cancel(); };
+  toggle = () => this.setState({ wide: !this.state.wide });
+  renderVals() {
+    const I = {
+      today: 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+      ledger: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+      bills: 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4',
+      portfolio: 'M21 12A9 9 0 1 1 12 3v9z M14 2.5A9 9 0 0 1 21.5 10H14z',
+      averaging: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+      retirement: 'M12 3v2M5.6 5.6l1.4 1.4M3 12h2M19 12h2M17 7l1.4-1.4M7 15a5 5 0 0 1 10 0M3 19h18',
+      tax: 'M5 3h14v18H5zM9 7h6M9 11h.01M12 11h.01M15 11h.01M9 15h.01M12 15h.01M15 15h.01'
+    };
+    const G = [
+      { title: 'เงินประจำวัน', items: [['today', 'ภาพรวม'], ['ledger', 'รายรับ-รายจ่าย'], ['bills', 'บิลและเป้า']] },
+      { title: 'ลงทุน', items: [['portfolio', 'พอร์ตการลงทุน', 1], ['averaging', 'ถัวเฉลี่ยต้นทุน', 1]] },
+      { title: 'เครื่องมือ', items: [['retirement', 'วางแผนเกษียณ'], ['tax', 'คำนวณภาษี']] }
+    ];
+    const wide = this.state.wide;
+    const logo = (c) => 'flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; background: ' + c + '; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px';
+    const bd = this.state.bd || this.state.brand;
+    const swatches = [['#8B5CF6', 'ม่วง'], ['#2563EB', 'น้ำเงิน'], ['#0F766E', 'เขียวหัวเป็ด'], ['#C2410C', 'ส้ม'], ['#BE185D', 'ชมพู']].map(([c, label]) => {
+      const on = bd.color === c;
+      return { label: 'สี' + label, on: on ? 'true' : 'false', pick: () => this.setState({ bd: { ...bd, color: c } }),
+        style: 'width: 30px; height: 30px; border-radius: 50%; cursor: pointer; background: ' + c + '; border: 2px solid ' + (on ? '#FFFFFF' : 'transparent') + '; box-shadow: 0 0 0 1px rgba(255,255,255,.2)' };
+    });
+    const groups = G.map((g) => ({
+      title: g.title,
+      items: g.items.map(([id, base, paused]) => {
+        const on = this.state.active === id;
+        const label = this.state.names[id] || base;
+        const editing = wide && this.state.editing === id;
+        return {
+          label, icon: I[id], badgeOn: wide && !!paused, editing, viewing: !editing,
+          editLabel: 'แก้ชื่อเมนู ' + label,
+          edit: () => this.setState({ editing: id, draft: label }),
+          reset: () => { const names = { ...this.state.names }; delete names[id]; this.setState({ names, editing: null }); },
+          current: on ? 'page' : 'false',
+          pick: () => this.setState({ active: id }),
+          style: on ? 'background: rgba(139,92,246,.22); color: #FFFFFF; font-weight: 600' : ''
+        };
+      })
+    }));
+    return {
+      wide, narrow: !wide, groups, toggle: this.toggle,
+      brandView: wide && !this.state.brandEditing, brandEditing: wide && this.state.brandEditing,
+      brandName: this.state.brand.name, logoChar: this.state.brand.logo, logoStyle: logo(this.state.brand.color),
+      draftName: bd.name, draftLogo: bd.logo || '฿', draftLogoStyle: logo(bd.color), swatches,
+      brandEditOpen: this.brandEditOpen, onDraftName: this.onDraftName, onDraftLogo: this.onDraftLogo, onBrandKey: this.onBrandKey,
+      brandSave: this.brandSave, brandCancel: this.brandCancel, brandReset: this.brandReset,
+      draft: this.state.draft, onDraft: this.onDraft, onKey: this.onKey, save: this.save, cancel: this.cancel,
+      overlayOpen: wide,
+      navClass: wide ? 'dw' : 'dw shut',
+      navStyle: 'width: ' + (wide ? 248 : 72) + 'px',
+      toggleLabel: wide ? 'ย่อเมนู' : 'ขยายเมนู',
+      toggleIcon: wide ? 'M11 17l-5-5 5-5M18 17l-5-5 5-5' : 'M13 17l5-5-5-5M6 17l5-5-5-5'
+    };
+  }
+}
+</script>
+</body>
+</html>
