@@ -6,14 +6,17 @@ interface Props {
   finance: FinanceInput;
   today: string;
   onOpenBills: () => void;
+  /** ค่าเริ่มต้น 2 · หน้าภาพรวม v2 บนคอมใช้ 3 */
+  headingLevel?: 2 | 3;
 }
 
 /** บิลที่จะถึง (glass-lite): ยังไม่จ่ายและครบกำหนดถึงวันเงินเดือนถัดไป รวมวันนั้น (หรือ 30 วันข้างหน้าถ้ายังไม่ตั้งวันเงินเดือน) */
-export function UpcomingBillsPanel({ finance, today, onOpenBills }: Props) {
+export function UpcomingBillsPanel({ finance, today, onOpenBills, headingLevel = 2 }: Props) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
   const panel = buildUpcomingPanel(finance, today);
   return (
     <section className="glass-lite card empty-panel" aria-labelledby="bills-title">
-      <h2 id="bills-title">บิลที่จะถึง</h2>
+      <Heading id="bills-title">บิลที่จะถึง</Heading>
       {panel.kind === 'no-bills' ? (
         <>
           <div className="summary-empty">ยังไม่ได้ตั้งบิลประจำ</div>

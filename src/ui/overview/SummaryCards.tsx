@@ -307,6 +307,41 @@ function RunwayCard({ state }: { state: Overview['runway'] }) {
   );
 }
 
+/**
+ * แผงใต้หน้าภาพรวม v2 บนคอม (เจ้าของสั่ง 4 ธ.ค. 2569 ข้อ H): เก็บเฉพาะมูลค่าสุทธิ และเงินที่ใช้ได้ต่อวัน + อยู่ได้กี่เดือน
+ * การ์ดรายรับ/รายจ่าย/คงเหลือ/อัตราการออม/เทียบเดือนก่อนไม่แสดง (ซ้ำกับการ์ด Bento) · ตัวเลขจาก buildOverview เดิม
+ */
+export function DesktopKeepCards({ accounts, entries, today, finance, onOpenBills, onAdd, wallets }: Omit<SummaryCardsProps, 'onOpenLedger'> & { wallets: ReactNode }) {
+  const result = tryBuildOverview(accounts, entries, today, finance);
+  if (!result.ok) {
+    // คำนวณการ์ดไม่ได้ (ยอดเกินช่วง) แต่ยังแสดงกระเป๋าเงินต่อ
+    return (
+      <>
+        <div className="hv-keep-col">
+          <p className="form-error" role="alert">
+            คำนวณสรุปภาพรวมไม่ได้ เพราะยอดเงินสูงเกินช่วงที่รองรับ
+          </p>
+          {wallets}
+        </div>
+        <div className="hv-keep-col" />
+      </>
+    );
+  }
+  const o: Overview = result.overview;
+  return (
+    <>
+      <div className="hv-keep-col">
+        <NetWorthCard state={o.netWorth} onAdd={onAdd} />
+        {wallets}
+      </div>
+      <div className="hv-keep-col">
+        <SafeToSpendCard state={o.safeToSpend} onOpenBills={onOpenBills} />
+        <RunwayCard state={o.runway} />
+      </div>
+    </>
+  );
+}
+
 export function SummaryCards({ accounts, entries, today, finance, onOpenLedger, onOpenBills, onAdd }: SummaryCardsProps) {
   // มือถือ: โชว์ 3 ใบสำคัญ (เงินทั้งหมดที่มี, คงเหลือเดือนนี้, ใช้ได้ต่อวัน) + ปุ่ม "ดูทั้งหมด" (เจ้าของตัดสิน 13 พ.ย. 2569) · จอใหญ่แสดงครบ 8 ใบเสมอ
   const [showAll, setShowAll] = useState(false);

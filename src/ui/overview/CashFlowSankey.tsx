@@ -7,7 +7,7 @@ import { buildCashFlow, cashFlowMonths } from '../../domain/ledger/sankey';
 import type { FlowNode } from '../../domain/ledger/sankey';
 import type { Account, Entry } from '../../domain/ledger/types';
 import { formatBaht, satang } from '../../domain/money/satang';
-import { chartColor, type ChartColorKey } from '../chartColors';
+import { chartColor, homeV2IncomeColor, type ChartColorKey } from '../chartColors';
 import { stackColumn } from './sankeyLayout';
 import type { Placed } from './sankeyLayout';
 
@@ -43,10 +43,12 @@ const CATEGORY_COLOR_KEYS: Record<string, ChartColorKey> = {
 const FALLBACK_COLOR_KEYS: readonly ChartColorKey[] = ['fb1', 'fb2', 'fb3', 'fb4'];
 
 /** สีโหนด: อ่านจากตัวแปร CSS ของธีมที่ใช้อยู่ (src/ui/chartColors.ts) */
-function colorOf(node: FlowNode, index: number): string {
-  if (node.kind === 'income') return chartColor('income');
+function colorOf(node: FlowNode, index: number, v2 = false): string {
+  if (node.kind === 'income') return v2 ? homeV2IncomeColor() : chartColor('income');
   if (node.kind === 'shortfall') return chartColor('shortfall');
-  const key = CATEGORY_COLOR_KEYS[node.name] ?? FALLBACK_COLOR_KEYS[index % FALLBACK_COLOR_KEYS.length] ?? 'catOther';
+  // v2: ข้ามสีสำรอง fb1 (ฟ้า) เพราะใกล้สีรายรับฟ้าของ v2 · ฝั่งเงินออกต้องไม่ดูเหมือนรายรับ
+  const fallbacks = v2 ? FALLBACK_COLOR_KEYS.slice(1) : FALLBACK_COLOR_KEYS;
+  const key = CATEGORY_COLOR_KEYS[node.name] ?? fallbacks[index % fallbacks.length] ?? 'catOther';
   return chartColor(key);
 }
 
@@ -232,18 +234,18 @@ export function CashFlowSankey({ accounts, entries, today, view: savedView = 'di
     const d = ribbon(X_LEFT + BAR_W, PAD_TOP + p.y, p.h, X_MID, PAD_TOP + leftCursor, p.h);
     leftCursor += p.h;
     return hoverDetails ? (
-      <path key={p.node.key} className="sankey-link" d={d} fill={colorOf(p.node, i)} onPointerMove={showTip(p.node)} onPointerLeave={hideTip} />
+      <path key={p.node.key} className="sankey-link" d={d} fill={colorOf(p.node, i, hoverDetails)} onPointerMove={showTip(p.node)} onPointerLeave={hideTip} />
     ) : (
-      <path key={p.node.key} d={d} fill={colorOf(p.node, i)} fillOpacity={0.35} />
+      <path key={p.node.key} d={d} fill={colorOf(p.node, i, hoverDetails)} fillOpacity={0.35} />
     );
   });
   const rightRibbons = right.placed.map((p, i) => {
     const d = ribbon(X_MID + BAR_W, PAD_TOP + rightCursor, p.h, X_RIGHT, PAD_TOP + p.y, p.h);
     rightCursor += p.h;
     return hoverDetails ? (
-      <path key={p.node.key} className="sankey-link" d={d} fill={colorOf(p.node, i)} onPointerMove={showTip(p.node)} onPointerLeave={hideTip} />
+      <path key={p.node.key} className="sankey-link" d={d} fill={colorOf(p.node, i, hoverDetails)} onPointerMove={showTip(p.node)} onPointerLeave={hideTip} />
     ) : (
-      <path key={p.node.key} d={d} fill={colorOf(p.node, i)} fillOpacity={0.35} />
+      <path key={p.node.key} d={d} fill={colorOf(p.node, i, hoverDetails)} fillOpacity={0.35} />
     );
   });
 
@@ -257,12 +259,12 @@ export function CashFlowSankey({ accounts, entries, today, view: savedView = 'di
   const cLeftRibbons = cLeft.placed.map((p, i) => {
     const d = ribbon(C_LEFT + C_BAR_W, PAD_TOP + p.y, p.h, C_MID, PAD_TOP + cLeftCursor, p.h);
     cLeftCursor += p.h;
-    return <path key={p.node.key} d={d} fill={colorOf(p.node, i)} fillOpacity={0.35} />;
+    return <path key={p.node.key} d={d} fill={colorOf(p.node, i, hoverDetails)} fillOpacity={0.35} />;
   });
   const cRightRibbons = cRight.placed.map((p, i) => {
     const d = ribbon(C_MID + C_BAR_W, PAD_TOP + cRightCursor, p.h, C_RIGHT, PAD_TOP + p.y, p.h);
     cRightCursor += p.h;
-    return <path key={p.node.key} d={d} fill={colorOf(p.node, i)} fillOpacity={0.35} />;
+    return <path key={p.node.key} d={d} fill={colorOf(p.node, i, hoverDetails)} fillOpacity={0.35} />;
   });
   const selected = [...flow.sources, ...flow.categories].find((n) => n.key === selectedKey) ?? null;
   const detail = selected ? `${selected.name} · ${formatBaht(satang(selected.amount))} · ${formatPercentBps(selected.shareBps)}` : 'แตะชื่อหรือแถบสีเพื่อดูยอดเงิน';
@@ -359,11 +361,11 @@ export function CashFlowSankey({ accounts, entries, today, view: savedView = 'di
             {cLeftRibbons}
             {cRightRibbons}
             {cLeft.placed.map((p, i) => (
-              <rect key={p.node.key} x={C_LEFT} y={PAD_TOP + p.y} width={C_BAR_W} height={p.h} rx={3} fill={colorOf(p.node, i)} className={selectedKey === p.node.key ? 'sankey-bar-selected' : undefined} />
+              <rect key={p.node.key} x={C_LEFT} y={PAD_TOP + p.y} width={C_BAR_W} height={p.h} rx={3} fill={colorOf(p.node, i, hoverDetails)} className={selectedKey === p.node.key ? 'sankey-bar-selected' : undefined} />
             ))}
             <rect x={C_MID} y={PAD_TOP} width={C_BAR_W} height={cMidHeight} rx={3} fill={chartColor('mid')} />
             {cRight.placed.map((p, i) => (
-              <rect key={p.node.key} x={C_RIGHT} y={PAD_TOP + p.y} width={C_BAR_W} height={p.h} rx={3} fill={colorOf(p.node, i)} className={selectedKey === p.node.key ? 'sankey-bar-selected' : undefined} />
+              <rect key={p.node.key} x={C_RIGHT} y={PAD_TOP + p.y} width={C_BAR_W} height={p.h} rx={3} fill={colorOf(p.node, i, hoverDetails)} className={selectedKey === p.node.key ? 'sankey-bar-selected' : undefined} />
             ))}
             {cLeft.placed.map((p) => (
               <CompactLabel key={p.node.key} x={C_LEFT - 6} anchor="end" placed={p} selected={selectedKey === p.node.key} />
@@ -389,11 +391,11 @@ export function CashFlowSankey({ accounts, entries, today, view: savedView = 'di
             {leftRibbons}
             {rightRibbons}
             {left.placed.map((p, i) => (
-              <rect key={p.node.key} x={X_LEFT} y={PAD_TOP + p.y} width={BAR_W} height={p.h} rx={4} fill={colorOf(p.node, i)} onPointerMove={hoverDetails ? showTip(p.node) : undefined} onPointerLeave={hoverDetails ? hideTip : undefined} />
+              <rect key={p.node.key} x={X_LEFT} y={PAD_TOP + p.y} width={BAR_W} height={p.h} rx={4} fill={colorOf(p.node, i, hoverDetails)} onPointerMove={hoverDetails ? showTip(p.node) : undefined} onPointerLeave={hoverDetails ? hideTip : undefined} />
             ))}
             <rect x={X_MID} y={PAD_TOP} width={BAR_W} height={midHeight} rx={4} fill={chartColor('mid')} />
             {right.placed.map((p, i) => (
-              <rect key={p.node.key} x={X_RIGHT} y={PAD_TOP + p.y} width={BAR_W} height={p.h} rx={4} fill={colorOf(p.node, i)} onPointerMove={hoverDetails ? showTip(p.node) : undefined} onPointerLeave={hoverDetails ? hideTip : undefined} />
+              <rect key={p.node.key} x={X_RIGHT} y={PAD_TOP + p.y} width={BAR_W} height={p.h} rx={4} fill={colorOf(p.node, i, hoverDetails)} onPointerMove={hoverDetails ? showTip(p.node) : undefined} onPointerLeave={hoverDetails ? hideTip : undefined} />
             ))}
             {left.placed.map((p) => (
               <Label key={p.node.key} x={X_LEFT - 12} anchor="end" placed={p} nameOnly={hoverDetails && !showNumbers} />

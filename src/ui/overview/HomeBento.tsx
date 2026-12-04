@@ -24,7 +24,7 @@ interface HomeBentoProps {
   onCashFlowView?: (view: CashFlowView) => Promise<void>;
 }
 
-/** ดาวลอยในการ์ดยอดคงเหลือ (ตกแต่ง · ตำแหน่งคงที่ ไม่สุ่ม เพื่อให้ภาพหน้าจอเหมือนเดิมทุกครั้ง) */
+/** ดาวลอยในการ์ดคงเหลือเดือนนี้ (ตกแต่ง · ตำแหน่งคงที่ ไม่สุ่ม เพื่อให้ภาพหน้าจอเหมือนเดิมทุกครั้ง) */
 const STARS: { left: string; top: string; dx: string; dy: string }[] = [
   { left: '12%', top: '22%', dx: '6px', dy: '-8px' },
   { left: '28%', top: '70%', dx: '-5px', dy: '7px' },
@@ -107,11 +107,16 @@ export function HomeBento({ accounts, entries, settings, today, onAdd, onOpenLed
       ) : (
         <>
           <div className="hv-grid">
-            <Card id="hv-balance-title" className="hv-balance" label="ยอดคงเหลือ" tilt stars>
+            <Card id="hv-balance-title" className="hv-balance" label={isCurrent ? 'คงเหลือเดือนนี้' : `คงเหลือ${monthLabel}`} tilt stars>
               <div className="hv-in">
                 <span className="hv-big num">{formatBaht(satang(result.bento.net))}</span>
                 <span className="hv-sub num">
                   รายรับ <b className="hv-inc">{formatBaht(satang(result.bento.income.total))}</b> − รายจ่าย <b className="hv-exp">{formatBaht(satang(result.bento.expense.total))}</b>
+                  {result.bento.expense.refundExcess > 0 ? (
+                    <>
+                      {' '}+ คืนเงิน <b className="hv-save">{formatBaht(satang(result.bento.expense.refundExcess))}</b>
+                    </>
+                  ) : null}
                 </span>
               </div>
               <p className="hv-note">
@@ -178,6 +183,9 @@ export function HomeBento({ accounts, entries, settings, today, onAdd, onOpenLed
               <div className="hv-in">
                 <span className="hv-mid num hv-exp">{formatBaht(satang(result.bento.expense.total))}</span>
                 <span className="hv-sub">{result.bento.expense.count.toLocaleString('th-TH')} รายการ</span>
+                {result.bento.expense.refundExcess > 0 ? (
+                  <span className="hv-sub hv-small num">คืนเงินมากกว่าจ่าย {formatBaht(satang(result.bento.expense.refundExcess))}</span>
+                ) : null}
               </div>
             </Card>
           </div>
@@ -197,12 +205,15 @@ export function HomeBento({ accounts, entries, settings, today, onAdd, onOpenLed
           <div className="hv-row2">
             <Card id="hv-top-title" className="hv-top" label="หมวดที่ใช้มากสุด" tilt>
               {result.bento.topCategory === null ? (
-                <span className="hv-sub">ยังไม่มีรายจ่าย{isCurrent ? 'ในเดือนนี้' : `ใน${monthLabel}`}</span>
+                <span className="hv-sub">
+                  {result.bento.expense.count > 0 ? 'ไม่มีรายจ่ายสุทธิ' : 'ยังไม่มีรายจ่าย'}
+                  {isCurrent ? 'ในเดือนนี้' : `ใน${monthLabel}`}
+                </span>
               ) : (
                 <div className="hv-in">
                   <span className="hv-catname">{result.bento.topCategory.name}</span>
                   <span className="hv-sub num">
-                    {formatBaht(satang(result.bento.topCategory.amount))} · {formatPercentBps(result.bento.topCategory.shareOfExpenseBps)} ของรายจ่าย
+                    {formatBaht(satang(result.bento.topCategory.amount))} · {formatPercentBps(result.bento.topCategory.shareOfExpenseBps)} ของรายจ่าย{result.bento.expense.refundExcess > 0 ? ' (ก่อนหักเงินคืน)' : ''}
                   </span>
                 </div>
               )}

@@ -1539,7 +1539,22 @@ select { font: inherit; }
   .hv-recent > .recent { height: 100%; margin: 0; }
   .hv-wide { grid-column: 1 / -1; }
   .hv-more { display: grid; gap: 16px; }
+  /* แผงที่เก็บไว้ใต้ Bento (เจ้าของสั่ง 4 ธ.ค. 2569 ข้อ H): 3 คอลัมน์ มูลค่าสุทธิ + กระเป๋า | ใช้ได้ต่อวัน + อยู่ได้กี่เดือน | บิลที่จะถึง */
+  .hv-keep { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .hv-keep-col { display: grid; gap: 16px; min-width: 0; }
+  .hv-keep-col > * { margin: 0; }
+  .hv-small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hv-keep .summary-label-en { display: none; }
+  .hv-keep .card-link { color: var(--hv-focus); }
+  .hv-keep .summary-value { white-space: nowrap; overflow-wrap: normal; }
+  .hv-keep h3 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+  /* สีรายรับฟ้าแบบ v2 ทั้งหน้าภาพรวม (เจ้าของสั่ง 4 ธ.ค. 2569 ข้อ E) · หน้าอื่นคงสีเดิม */
+  .hv-home .tx-income { color: var(--hv-income); }
+  /* ไม่มีพื้นหลังออโรราบนคอม ให้ตรงแบบร่าง v2 (เจ้าของสั่ง 4 ธ.ค. 2569 ข้อ D) · มือถือคงเดิม */
+  .aurora { display: none; }
   .hv-more-title { margin: 8px 0 0; font-size: 18px; font-weight: 600; color: var(--hv-muted); }
+  /* จอคอมแคบ (1024–1199px): 2 คอลัมน์ ตัวเลขในการ์ดไม่หักกลางเลข */
+  @media (max-width: 1199px) { .hv-keep { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 }
 @keyframes hv-star { from { transform: translate(0, 0); opacity: 0.35; } to { transform: translate(var(--dx, 0), var(--dy, 0)); opacity: 0.85; } }
 /* จอสัมผัส/ไม่มีเมาส์: ไม่มีแสง ขอบเรือง และการเอียงตามเมาส์ */

@@ -3,7 +3,7 @@ import themeInit from '../../public/theme-init.js?raw';
 import indexHtml from '../../index.html?raw';
 import { planSettingsPatch } from '../../src/domain/bills/settingsPatch';
 import { sanitizeSettings, settingsProblem } from '../../src/domain/bills/settings';
-import { DESKTOP_THEME_QUERY, THEME_COLORS, THEME_STORAGE_KEY, applyTheme, parseThemeChoice, readStoredTheme, resolveTheme, storeTheme, themeSettingPatch, toggleTheme } from '../../src/app/theme';
+import { DESKTOP_THEME_QUERY, THEME_COLORS, THEME_STORAGE_KEY, applyTheme, parseThemeChoice, readStoredTheme, resolveTheme, storeTheme, themeSettingPatch, toggleTheme, toggleThemeChoice } from '../../src/app/theme';
 
 describe('ธีม: ฟังก์ชันล้วน', () => {
   it('parseThemeChoice: ค่าแปลก/ว่าง = ตามเครื่อง', () => {
@@ -28,6 +28,13 @@ describe('ธีม: ฟังก์ชันล้วน', () => {
   it('toggleTheme: สลับมืด ↔ สว่าง จากสีที่เห็นอยู่', () => {
     expect(toggleTheme('dark')).toBe('light');
     expect(toggleTheme('light')).toBe('dark');
+  });
+  it('toggleThemeChoice (ปุ่มใน Drawer · เจ้าของสั่ง 4 ธ.ค. 2569 ข้อ F): บนคอม สลับกลับเป็นมืด = บันทึก "ค่าเริ่มต้น" (มือถือกลับไปตามเครื่อง)', () => {
+    expect(toggleThemeChoice('dark', true)).toBe('light');
+    expect(toggleThemeChoice('light', true)).toBe('system');
+    // จอเล็ก (ไม่ควรเกิดเพราะ Drawer มีเฉพาะคอม) ยังสลับตรงๆ
+    expect(toggleThemeChoice('light', false)).toBe('dark');
+    expect(toggleThemeChoice('dark', false)).toBe('light');
   });
   it('themeSettingPatch: ตามเครื่อง = ลบคีย์', () => {
     expect(themeSettingPatch('system')).toEqual({ theme: null });

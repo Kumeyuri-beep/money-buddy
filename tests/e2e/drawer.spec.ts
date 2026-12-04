@@ -118,7 +118,7 @@ for (const scheme of ['dark', 'light'] as const) {
         await expect(item(page, 'รายรับ-รายจ่าย')).toHaveAttribute('aria-current', 'page');
       });
 
-      test('ปุ่มธีม: สลับมืด ↔ สว่าง ทันที จำในเครื่อง · ตรงกับตัวเลือกในหน้าโปรไฟล์', async ({ page }) => {
+      test('ปุ่มธีม: สลับมืด ↔ สว่าง ทันที จำในเครื่อง · ตรงกับตัวเลือกในหน้าโปรไฟล์ · กลับเป็นมืด = ค่าเริ่มต้น', async ({ page }) => {
         await open(page);
         const btn = drawer(page).getByRole('button', { name: /^ธีม:/ });
         await expect(btn).toHaveText('ธีม: มืด');
@@ -131,7 +131,9 @@ for (const scheme of ['dark', 'light'] as const) {
         await expect(page.getByRole('radio', { name: /^สว่าง/ })).toBeChecked();
         await btn.click();
         await expect.poll(() => themeAttr(page)).toBe('dark');
-        await expect(page.getByRole('radio', { name: /^มืด/ })).toBeChecked();
+        // สลับกลับเป็นมืดบนคอม = บันทึกเป็น "ค่าเริ่มต้น" ไม่ใช่ "มืด" ถาวร (เจ้าของสั่ง 4 ธ.ค. 2569 ข้อ F)
+        await expect(page.getByRole('radio', { name: /^ค่าเริ่มต้น/ })).toBeChecked();
+        expect(await page.evaluate(() => window.localStorage.getItem('mb.theme'))).toBeNull();
       });
 
       test('ท้าย Drawer: โปรไฟล์และการตั้งค่าเปิดหน้าโปรไฟล์ (aria-current) · มีปุ่มออกจากระบบ', async ({ page }) => {

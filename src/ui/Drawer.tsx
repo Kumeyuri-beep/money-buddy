@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { readDrawerCollapsed, storeDrawerCollapsed } from '../app/drawerPref';
+import { isDesktopScreen, toggleThemeChoice } from '../app/theme';
 import { useThemeChoice } from './useThemeChoice';
 
 export interface DrawerItem<Id extends string> {
@@ -69,7 +70,7 @@ export function Drawer<Id extends string>({ groups, current, onSelect, accountNa
 
   const flipTheme = async () => {
     setThemeNote('');
-    setThemeNote(await theme.pick(theme.resolved === 'dark' ? 'light' : 'dark'));
+    setThemeNote(await theme.pick(toggleThemeChoice(theme.resolved, isDesktopScreen())));
   };
 
   return (
