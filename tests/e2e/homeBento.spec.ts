@@ -25,7 +25,7 @@ for (const scheme of ['dark', 'light'] as const) {
         await open(page);
         await expect(home(page).getByRole('heading', { name: 'ภาพรวมเดือนนี้' })).toBeVisible();
         await expect(home(page).locator('.hv-month')).toHaveText('พฤศจิกายน 2569');
-        const bal = (await card(page, 'ยอดคงเหลือ').boundingBox())!;
+        const bal = (await card(page, 'คงเหลือเดือนนี้').boundingBox())!;
         const inc = (await card(page, 'รายรับเดือนนี้').boundingBox())!;
         const exp = (await card(page, 'รายจ่ายเดือนนี้').boundingBox())!;
         const bud = (await card(page, 'งบประมาณเดือนนี้').boundingBox())!;
@@ -87,7 +87,7 @@ for (const scheme of ['dark', 'light'] as const) {
       test('คีย์บอร์ด: สวิตช์ "แสดงตัวเลข" เปิดจำนวนเงินข้างแผนภาพ · หัวข้อการ์ดเป็น h3 ใต้ h2 ของหน้า', async ({ page }) => {
         await open(page);
         await expect(page.locator('main h2.page-title')).toHaveText('ภาพรวมเดือนนี้');
-        await expect(home(page).getByRole('heading', { level: 3, name: 'ยอดคงเหลือ' })).toBeVisible();
+        await expect(home(page).getByRole('heading', { level: 3, name: 'คงเหลือเดือนนี้' })).toBeVisible();
         const sw = home(page).getByRole('switch', { name: 'แสดงตัวเลข' });
         await expect(sw).toHaveAttribute('aria-checked', 'false');
         await sw.focus();
@@ -99,12 +99,73 @@ for (const scheme of ['dark', 'light'] as const) {
   }
 }
 
+for (const scheme of ['dark', 'light'] as const) {
+  test.describe(`คำตอบเจ้าของ 4 ธ.ค. (D/E/H) ${scheme} 1280px`, () => {
+    test.use({ viewport: { width: 1280, height: 900 }, colorScheme: scheme, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
+
+    test('D: ไม่มีพื้นหลังออโรราบนคอม', async ({ page }) => {
+      await open(page);
+      await expect(page.locator('.aurora')).toBeHidden();
+    });
+
+    test('E: รายรับในหน้าภาพรวมเป็นสีฟ้า v2 (Cash flow + รายการล่าสุด)', async ({ page }) => {
+      await open(page);
+      const want = await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--hv-income)';
+        document.body.append(probe);
+        const c = getComputedStyle(probe).color;
+        probe.remove();
+        return c;
+      });
+      const recentIncome = home(page).locator('section.recent .tx-income').first();
+      expect(await recentIncome.evaluate((el) => getComputedStyle(el).color)).toBe(want);
+      // แท่งแหล่งเงิน (รายรับ) ใน Sankey ใช้ค่าเดียวกับ token
+      const token = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--hv-income').trim().toLowerCase());
+      const fills = await home(page).locator('.sankey-svg rect').evaluateAll((els) => els.map((el) => (el.getAttribute('fill') ?? '').toLowerCase()));
+      expect(fills).toContain(token);
+    });
+
+    test('H: เก็บมูลค่าสุทธิ+กระเป๋า · ใช้ได้ต่อวัน+อยู่ได้กี่เดือน · บิลที่จะถึง · ไม่มีการ์ดซ้ำและไม่มีแผงเครื่องมือ', async ({ page }) => {
+      await open(page);
+      const keep = page.locator('.hv-keep');
+      await expect(keep).toBeVisible();
+      for (const name of [/มูลค่าสุทธิ/, /ใช้ได้ต่อวัน/, /อยู่ได้|ใช้ได้อีก/]) await expect(keep.getByRole('article', { name })).toBeVisible();
+      await expect(keep.locator('section.wallets')).toBeVisible();
+      await expect(keep.getByRole('heading', { name: 'บิลที่จะถึง' })).toBeVisible();
+      await expect(page.getByRole('article', { name: /^รายรับเดือนนี้$|^รายจ่ายเดือนนี้$|คงเหลือสุทธิ|อัตราการออม|เทียบเดือนก่อน/ })).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'เครื่องมือวางแผน' })).toHaveCount(0);
+    });
+  });
+}
+
+test.describe('จอคอมแคบ 1024px', () => {
+  test.use({ viewport: { width: 1024, height: 900 }, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
+  test('แผงใต้ Bento เป็น 2 คอลัมน์ · ตัวเลขในการ์ดไม่ขึ้นบรรทัดใหม่ · ไม่ล้นจอ · หัวข้อส่วนเป็น h2 แผงเป็น h3', async ({ page }) => {
+    await open(page);
+    const cols = await page.locator('.hv-keep').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    expect(cols).toBe(2);
+    // ตัวเลขไม่หักบรรทัด (nowrap) จึงต้องตรวจว่าไม่ล้นออกนอกการ์ดแทน
+    for (const v of await page.locator('.hv-keep .summary-value').all()) {
+      const fits = await v.evaluate((el) => {
+        const card = el.closest('article')!.getBoundingClientRect();
+        return el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= card.right;
+      });
+      expect(fits).toBe(true);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(page.getByRole('heading', { level: 2, name: /เงินที่มีและบิลที่จะถึง/ })).toBeVisible();
+    await expect(page.locator('.hv-keep').getByRole('heading', { level: 3, name: 'กระเป๋าเงิน' })).toBeVisible();
+    await expect(page.locator('.hv-keep').getByRole('heading', { level: 3, name: 'บิลที่จะถึง' })).toBeVisible();
+  });
+});
+
 test.describe('เอฟเฟกต์การ์ด 1280px', () => {
   test.use({ viewport: { width: 1280, height: 900 }, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
 
   test('ชี้การ์ดสรุป = เอียงไม่เกิน 4° และมีแสง · การ์ดรายการล่าสุดไม่เอียง', async ({ page }) => {
     await open(page);
-    const bal = card(page, 'ยอดคงเหลือ');
+    const bal = card(page, 'คงเหลือเดือนนี้');
     const b = (await bal.boundingBox())!;
     await page.mouse.move(b.x + b.width * 0.15, b.y + b.height * 0.15);
     await page.mouse.move(b.x + b.width * 0.1, b.y + b.height * 0.1);
@@ -121,7 +182,7 @@ test.describe('ลดการเคลื่อนไหว 1280px', () => {
 
   test('ไม่เอียง ไม่มีดาว', async ({ page }) => {
     await open(page);
-    const bal = card(page, 'ยอดคงเหลือ');
+    const bal = card(page, 'คงเหลือเดือนนี้');
     const b = (await bal.boundingBox())!;
     await page.mouse.move(b.x + b.width * 0.15, b.y + b.height * 0.15);
     await page.mouse.move(b.x + b.width * 0.1, b.y + b.height * 0.1);
@@ -140,6 +201,10 @@ for (const width of [360, 390]) {
       expect(await page.locator('article.glass.card').count()).toBeGreaterThan(1);
       await expect(page.locator('.sankey-hint, .sankey-switch')).toHaveCount(0);
       await expect(page.locator('h2#sankey-title')).toBeAttached();
+      // มือถือ: ออโรรา แผงเครื่องมือ และการ์ดสรุปครบชุดยังอยู่เหมือนเดิม
+      await expect(page.locator('.aurora')).toBeAttached();
+      expect(await page.locator('.aurora').evaluate((el) => getComputedStyle(el).display)).not.toBe('none');
+      await expect(page.getByRole('heading', { name: 'เครื่องมือวางแผน' })).toBeAttached();
     });
   });
 }

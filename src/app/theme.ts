@@ -33,6 +33,15 @@ export function toggleTheme(resolved: ResolvedTheme): ResolvedTheme {
   return resolved === 'dark' ? 'light' : 'dark';
 }
 
+/**
+ * ตัวเลือกที่บันทึกเมื่อกดปุ่มสลับธีม (Drawer) · บนคอม "ค่าเริ่มต้น" = มืด จึงสลับกลับเป็นมืดด้วยการบันทึก 'system'
+ * มือถือที่เคยตามเครื่องจะไม่ถูกบังคับมืดถาวร (เจ้าของสั่ง 4 ธ.ค. 2569 ข้อ F)
+ */
+export function toggleThemeChoice(resolved: ResolvedTheme, desktop: boolean): ThemeChoice {
+  if (resolved === 'dark') return 'light';
+  return desktop ? 'system' : 'dark';
+}
+
 export function isDesktopScreen(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(DESKTOP_THEME_QUERY).matches;
 }

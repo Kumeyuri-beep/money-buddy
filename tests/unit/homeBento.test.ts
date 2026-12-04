@@ -41,7 +41,7 @@ describe('buildHomeBento', () => {
     expect(b.asOf).toBe('2026-12-04');
     expect(b.isCurrentMonth).toBe(true);
     expect(b.income).toEqual({ total: 3_500_001, count: 2 });
-    expect(b.expense).toEqual({ total: 962_050, count: 3 });
+    expect(b.expense).toEqual({ total: 962_050, count: 3, refundExcess: 0 });
     expect(b.net).toBe(3_500_001 - 962_050);
     expect(b.budget).toBeNull();
   });
@@ -55,7 +55,7 @@ describe('buildHomeBento', () => {
     expect(b.asOf).toBe('2026-11-30');
     expect(b.isCurrentMonth).toBe(false);
     expect(b.income).toEqual({ total: 1_000_000, count: 1 });
-    expect(b.expense).toEqual({ total: 50_000, count: 1 });
+    expect(b.expense).toEqual({ total: 50_000, count: 1, refundExcess: 0 });
     expect(b.topCategory).toEqual({ name: 'อาหาร', amount: 50_000, shareOfExpenseBps: 10000 });
   });
   it('งบประมาณ: ใช้ไปเทียบเป้า เป็น bps · เกิน 90% = ใกล้เต็ม · เกินเป้าเป็นยอดเกิน', () => {
@@ -85,7 +85,7 @@ describe('buildHomeBento', () => {
   it('ขอบ: ไม่มีรายการ = ทุกยอด 0 ไม่มีหมวดเด่น', () => {
     const b = buildHomeBento(accounts, [], {}, '2026-12', '2026-12-04');
     expect(b.income).toEqual({ total: 0, count: 0 });
-    expect(b.expense).toEqual({ total: 0, count: 0 });
+    expect(b.expense).toEqual({ total: 0, count: 0, refundExcess: 0 });
     expect(b.net).toBe(0);
     expect(b.topCategory).toBeNull();
   });
@@ -104,6 +104,23 @@ describe('buildHomeBento', () => {
   it('ยอดใหญ่เกินช่วงปลอดภัย: tryBuildHomeBento คืน out-of-range ไม่ throw', () => {
     const huge = [e('2026-12-01', [['food', Number.MAX_SAFE_INTEGER], ['cash', -Number.MAX_SAFE_INTEGER]]), e('2026-12-02', [['food', Number.MAX_SAFE_INTEGER], ['cash', -Number.MAX_SAFE_INTEGER]])];
     expect(tryBuildHomeBento(accounts, huge, {}, '2026-12', '2026-12-04')).toEqual({ ok: false, reason: 'out-of-range' });
+  });
+});
+
+describe('คืนเงินมากกว่าจ่าย (เจ้าของสั่ง 4 ธ.ค. 2569 ข้อ K)', () => {
+  it('รายจ่ายสุทธิติดลบ: การ์ดแสดง 0 (เหมือนการ์ดงบ/Sankey) และบอกยอดคืนเงินที่เกินแยก · คงเหลือยังเป็นรายรับ − รายจ่ายจริง (R4)', () => {
+    const list = [
+      e('2026-12-01', [['bank', 100_000], ['salary', -100_000]]),
+      e('2026-12-02', [['cash', 50_000], ['food', -50_000]]), // คืนเงินค่าอาหาร ไม่มีรายจ่ายอื่น
+    ];
+    const b = buildHomeBento(accounts, list, {}, '2026-12', '2026-12-04');
+    expect(b.expense).toEqual({ total: 0, count: 1, refundExcess: 50_000 });
+    expect(b.net).toBe(150_000);
+  });
+  it('รายจ่ายเป็นบวก/ศูนย์: ไม่มียอดคืนเงินเกิน · ขอบ 1 สตางค์', () => {
+    expect(buildHomeBento(accounts, [], {}, '2026-12', '2026-12-04').expense.refundExcess).toBe(0);
+    const one = [e('2026-12-02', [['cash', 1], ['food', -1]])];
+    expect(buildHomeBento(accounts, one, {}, '2026-12', '2026-12-04').expense).toEqual({ total: 0, count: 1, refundExcess: 1 });
   });
 });
 

@@ -17,7 +17,8 @@ export interface HomeBento {
   asOf: string;
   isCurrentMonth: boolean;
   income: { total: number; count: number };
-  expense: { total: number; count: number };
+  /** total ไม่ติดลบ (เหมือนการ์ดงบ/Sankey) · refundExcess = คืนเงินมากกว่าจ่ายในเดือน (รายจ่ายสุทธิติดลบ) ไม่เช่นนั้น 0 */
+  expense: { total: number; count: number; refundExcess: number };
   /** ยอดคงเหลือของเดือน = รายรับ − รายจ่าย (ติดลบได้) */
   net: number;
   /** null = ยังไม่ตั้งเป้างบ · usedBps null = เป้างบ 0 (หารไม่ได้) · nearLimit = ใช้เกิน 90% ของเป้า */
@@ -84,7 +85,8 @@ export function buildHomeBento(accounts: readonly Account[], entries: readonly E
     asOf,
     isCurrentMonth,
     income: { total: totals.income, count: counts.income },
-    expense: { total: totals.expense, count: counts.expense },
+    // รายจ่ายสุทธิติดลบ (คืนเงินมากกว่าจ่าย) แสดงเป็น 0 และบอกส่วนเกินแยก (เจ้าของสั่ง 4 ธ.ค. 2569 ข้อ K) · net ยังเป็นรายรับ − รายจ่ายจริง (R4)
+    expense: { total: Math.max(0, totals.expense), count: counts.expense, refundExcess: Math.max(0, -totals.expense) },
     net: totals.net,
     budget,
     topCategory,

@@ -63,6 +63,10 @@ function readVar(name: string, fallback: string): string {
 export function chartColor(key: ChartColorKey): string {
   return readVar(chartVarName(key), CHART_DARK[key]);
 }
+/** สีรายรับของหน้าภาพรวม v2 (token --hv-income ตามธีม) · เจ้าของสั่ง 4 ธ.ค. 2569 ข้อ E ให้หน้าภาพรวมบนคอมใช้สีรายรับฟ้าทั้งหน้า · หน้าอื่นยังใช้ chartColor('income') */
+export function homeV2IncomeColor(): string {
+  return readVar('--hv-income', '#6CB6FF');
+}
 /** สีการ์ดแชร์ตามธีมที่ใช้อยู่ */
 export function cardColor(key: CardColorKey): string {
   return readVar(cardVarName(key), CARD_DARK[key]);
