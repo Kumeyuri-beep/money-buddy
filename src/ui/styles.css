@@ -862,6 +862,10 @@ select { font: inherit; }
 .entry-form input[aria-invalid='true'], .entry-form select[aria-invalid='true'] { border-color: var(--expense); border-width: 2px; }
 .field-hint { margin: 0; font-size: 13px; color: var(--expense); font-weight: 500; }
 .slip-transfer .btn-small { min-height: 44px; }
+.amount-result { display: block; font-size: 15px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.amount-result:empty { position: absolute; }
+/* กำลังพิมพ์สูตร: จองบรรทัดไว้ กันกล่องกระโดดตอนผลหายชั่วคราว */
+.amount-result.is-formula { position: static; min-height: 1.5em; }
 .btn[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 .scan-status { flex-direction: column; align-items: stretch; padding: 12px 18px; }
 .scan-status progress { width: 100%; height: 8px; accent-color: var(--gold-fill); }

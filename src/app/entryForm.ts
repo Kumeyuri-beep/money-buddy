@@ -1,10 +1,15 @@
 import { isCashWallet, isInvestResultAccount } from '../domain/ledger/accountKind';
 import { isValidIsoDate } from '../domain/ledger/entry';
 import type { Account, Entry, NewEntry } from '../domain/ledger/types';
+import { AmountExpressionError, evaluateAmount } from '../domain/money/amountExpression';
 import { parseBahtToSatang, satang, toBahtString } from '../domain/money/satang';
 
 export class EntryFormError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    /** ช่องที่ผิด ให้หน้าจอผูกข้อความกับช่องนั้น */
+    readonly field?: 'amount',
+  ) {
     super(message);
     this.name = 'EntryFormError';
   }
@@ -37,23 +42,35 @@ export function counterOptions(accounts: readonly Account[], kind: FormKind, wal
   return accounts.filter((a) => a.type === kind && a.currency === 'THB' && (!a.archived || a.id === keepId) && !isInvestResultAccount(a));
 }
 
+/** ยอดที่ใช้ตรวจรายการซ้ำจากสลิป = ผลที่จะบันทึกจริง (R32.6) · บันทึกไม่ได้ = ค่าว่าง (ไม่เตือนซ้ำ) */
+export function resolvedAmountText(text: string): string {
+  try {
+    const result = evaluateAmount(text);
+    return result > 0 ? toBahtString(result) : '';
+  } catch {
+    return '';
+  }
+}
+
 /**
  * แปลงฟอร์มเป็นรายการสมุดบัญชี พร้อมข้อความแจ้งข้อผิดพลาดภาษาไทยที่เข้าใจง่าย
  *   รายจ่าย: เดบิตหมวดรายจ่าย  เครดิตกระเป๋า
  *   รายรับ:  เดบิตกระเป๋า       เครดิตหมวดรายรับ
  *   โอน:     เดบิตกระเป๋าปลายทาง เครดิตกระเป๋าต้นทาง (ไม่นับเป็นรายรับรายจ่าย ตามกฎ R4)
  * ผลลัพธ์ยังต้องผ่าน createEntry ตอนบันทึกอีกชั้นหนึ่ง
+ * options.allowFormula = ช่องจำนวนเงินรับสูตรคิดเลข (R32.1 เฉพาะฟอร์มเพิ่ม/แก้รายการ)
  * options.keepCounterId = หมวดเดิมของรายการที่กำลังแก้ (ยอมให้เป็นหมวดที่ซ่อนอยู่ได้เฉพาะหมวดนั้น หมวดซ่อนอื่นยังเลือกไม่ได้)
  */
-export function buildEntry(accounts: readonly Account[], form: EntryForm, id: string, options?: { keepCounterId?: string }): NewEntry {
+export function buildEntry(accounts: readonly Account[], form: EntryForm, id: string, options?: { keepCounterId?: string; allowFormula?: boolean }): NewEntry {
   let amount: number;
   try {
-    amount = parseBahtToSatang(form.amount);
+    amount = options?.allowFormula ? evaluateAmount(form.amount) : parseBahtToSatang(form.amount);
   } catch (error) {
-    if (error instanceof RangeError) throw new EntryFormError('จำนวนเงินใหญ่เกินไป');
-    throw new EntryFormError('อ่านจำนวนเงินไม่ได้ ใส่เป็นตัวเลข เช่น 65 หรือ 65.50');
+    if (error instanceof AmountExpressionError) throw new EntryFormError(error.message, 'amount');
+    if (error instanceof RangeError) throw new EntryFormError('จำนวนเงินใหญ่เกินไป', 'amount');
+    throw new EntryFormError('อ่านจำนวนเงินไม่ได้ ใส่เป็นตัวเลข เช่น 65 หรือ 65.50', 'amount');
   }
-  if (amount <= 0) throw new EntryFormError('จำนวนเงินต้องมากกว่า 0');
+  if (amount <= 0) throw new EntryFormError('จำนวนเงินต้องมากกว่า 0', 'amount');
   if (!isValidIsoDate(form.date)) throw new EntryFormError('วันที่ไม่ถูกต้อง');
 
   const wallet = walletOptions(accounts).find((a) => a.id === form.walletId);
