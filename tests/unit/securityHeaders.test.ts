@@ -93,7 +93,9 @@ describe('โค้ดต้นทางสอดคล้องกับ CSP', 
   it('index.html ไม่เรียกโดเมนภายนอกเลย (ฟอนต์ self-host) · ถ้าอนาคตมี ทุกโดเมนต้องได้รับอนุญาตใน CSP', () => {
     const csp = directives(headerOf('Content-Security-Policy'));
     const allowed = [...csp.values()].flat();
-    const origins = new Set((indexHtml.match(/https:\/\/[a-z0-9.-]+/gi) ?? []).map((o) => o.toLowerCase()));
+    // og:url / og:image ต้องเป็น URL เต็ม (บอท LINE/Facebook อ่าน) เบราว์เซอร์ไม่โหลดจาก meta · ยกเว้นเฉพาะโดเมนของแอปเอง
+    const loaded = indexHtml.replace(/<meta property="og:(url|image)" content="https:\/\/money-buddy-phi\.vercel\.app\/[a-z0-9.-]*" \/>/g, '');
+    const origins = new Set((loaded.match(/https:\/\/[a-z0-9.-]+/gi) ?? []).map((o) => o.toLowerCase()));
     expect([...origins]).toEqual([]);
     for (const origin of origins) expect(allowed, origin).toContain(origin);
   });
