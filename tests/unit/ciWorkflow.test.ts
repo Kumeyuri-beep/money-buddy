@@ -13,6 +13,13 @@ const live = text
   .filter((l) => !l.trim().startsWith('#'))
   .join('\n');
 
+describe('ci.yml: ไฟล์ต้องไม่เสียรูป', () => {
+  it('บรรทัดที่ชิดซ้ายมีได้เฉพาะหัวข้อระดับบนสุดหรือคอมเมนต์ (คำสั่งใน run ที่หลุดย่อหน้าทำให้ GitHub อ่านไฟล์ไม่ได้ · #406)', () => {
+    const bad = text.split('\n').filter((l) => l !== '' && !/^[ #]/.test(l) && !/^(name|on|permissions|concurrency|jobs):/.test(l));
+    expect(bad).toEqual([]);
+  });
+});
+
 describe('ci.yml: e2e แบบ shard', () => {
   it('มีงานรวมชื่อ e2e ที่ต้องรอทุก shard และล้มถ้า shard ใดไม่สำเร็จ (ไม่ถูกข้ามเมื่อ shard ล้ม)', () => {
     expect(text).toMatch(/\n  e2e:\n    needs: \[changes, e2e-shard\]\n    if: \$\{\{ always\(\) \}\}/);

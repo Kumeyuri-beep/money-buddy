@@ -104,10 +104,7 @@ jobs:
       # เพดาน 4 นาทีต่อรอบ และลองใหม่อัตโนมัติ 1 รอบเฉพาะขั้นติดตั้ง (ขั้นเทสต์ไม่ลองซ้ำ)
       - name: ตั้งให้ apt รอล็อกและลองดาวน์โหลดใหม่เอง
         run: |
-          printf 'DPkg::Lock::Timeout "60";
-Acquire::Retries "3";
-Acquire::http::Timeout "30";
-' | sudo tee /etc/apt/apt.conf.d/99-ci-wait
+          { echo 'DPkg::Lock::Timeout "60";'; echo 'Acquire::Retries "3";'; echo 'Acquire::http::Timeout "30";'; } | sudo tee /etc/apt/apt.conf.d/99-ci-wait
       - name: ติดตั้งไลบรารีของเบราว์เซอร์ (รอบ 1)
         id: pw-deps-1
         continue-on-error: true
