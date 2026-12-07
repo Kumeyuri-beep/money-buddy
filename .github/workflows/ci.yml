@@ -81,8 +81,8 @@ jobs:
     needs: [changes, test]
     if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
-    # เพดานทั้ง job 14 นาที (เดิม 10): เผื่อขั้นติดตั้งรอบ 2 (สูงสุด 4+4 นาที) + เทสต์ราว 4-5 นาที
-    timeout-minutes: 14
+    # เพดานทั้ง job 16 นาที: เผื่อขั้นติดตั้ง 2 รอบ (4+4 นาที) + รอล็อกระหว่างรอบ (ราว 2 นาที) + เทสต์ราว 4-5 นาที
+    timeout-minutes: 16
     strategy:
       fail-fast: false
       matrix:
@@ -102,12 +102,28 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       # ขั้นติดตั้งเคยค้างจนชนเพดาน job โดยไม่มีเทสต์รันเลย (#363 #367 #371) · เจ้าของสั่ง 3 ธ.ค. 2569:
       # เพดาน 4 นาทีต่อรอบ และลองใหม่อัตโนมัติ 1 รอบเฉพาะขั้นติดตั้ง (ขั้นเทสต์ไม่ลองซ้ำ)
+      - name: ตั้งให้ apt รอล็อกและลองดาวน์โหลดใหม่เอง
+        run: |
+          printf 'DPkg::Lock::Timeout "60";
+Acquire::Retries "3";
+Acquire::http::Timeout "30";
+' | sudo tee /etc/apt/apt.conf.d/99-ci-wait
       - name: ติดตั้งไลบรารีของเบราว์เซอร์ (รอบ 1)
         id: pw-deps-1
         continue-on-error: true
         timeout-minutes: 4
         run: |
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
+      # รอบ 1 ถูกตัดเพราะหมดเวลา apt-get เดิมยังทำงานค้างและถือล็อก รอบ 2 จึงล้มทันที (7 ธ.ค. 2569)
+      # รอให้จบเองก่อน 90 วินาที ค้างเกินจึงปิด (เครื่อง CI ใช้ครั้งเดียวทิ้ง) แล้วเก็บกวาดงานติดตั้งที่ค้างครึ่งทาง
+      - name: รอตัวติดตั้งของระบบว่าง (เฉพาะเมื่อรอบ 1 ไม่สำเร็จ)
+        if: steps.pw-deps-1.outcome != 'success'
+        timeout-minutes: 3
+        run: |
+          for i in $(seq 1 18); do pgrep -x 'apt-get|dpkg' > /dev/null || break; sleep 5; done
+          sudo pkill -x apt-get && sleep 5 || true
+          sudo pkill -9 -x apt-get || true
+          sudo dpkg --configure -a
       - name: ติดตั้งไลบรารีของเบราว์เซอร์ (รอบ 2 เฉพาะเมื่อรอบ 1 ไม่สำเร็จ)
         if: steps.pw-deps-1.outcome != 'success'
         timeout-minutes: 4
