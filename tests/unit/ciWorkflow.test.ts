@@ -26,7 +26,7 @@ describe('ci.yml: e2e แบบ shard', () => {
   });
   it('ชื่อ shard ขึ้นต้นด้วย "e2e-shard" (ไม่ชนกับคำสั่ง merge ที่จับ job ชื่อ e2e) และมีเพดานเวลา', () => {
     expect(text).toContain('name: e2e-shard (${{ matrix.shard }}/5)');
-    expect(live).toMatch(/e2e-shard:\n    name: [^\n]+\n    needs: [^\n]+\n    if: [^\n]+\n    runs-on: ubuntu-latest\n    timeout-minutes: 14\n/);
+    expect(live).toMatch(/e2e-shard:\n    name: [^\n]+\n    needs: [^\n]+\n    if: [^\n]+\n    runs-on: ubuntu-latest\n    timeout-minutes: 16\n/);
   });
   it('ขั้นติดตั้งไลบรารีของ Playwright: เพดาน 4 นาทีต่อรอบ · ลองใหม่อัตโนมัติ 1 รอบเฉพาะเมื่อรอบแรกไม่สำเร็จ · ขั้นเทสต์รันครั้งเดียว ไม่ลองซ้ำ (เจ้าของสั่ง 3 ธ.ค. 2569)', () => {
     const job = live.slice(live.indexOf('\n  e2e-shard:'), live.indexOf('\n  e2e:'));
@@ -42,6 +42,22 @@ describe('ci.yml: e2e แบบ shard', () => {
     // เทสต์: ขั้นเดียว ไม่มี --retries
     expect(job.split('npx playwright test').length - 1).toBe(1);
     expect(job).not.toMatch(/playwright test[^\n]*--retries/);
+  });
+  it('ติดตั้งล้ม: รอตัวติดตั้งของระบบว่างก่อนรอบ 2 (ค้างเกินก็ปิด) · apt รอล็อกและลองดาวน์โหลดใหม่เอง (7 ธ.ค. 2569)', () => {
+    const job = live.slice(live.indexOf('\n  e2e-shard:'), live.indexOf('\n  e2e:'));
+    const first = job.indexOf('(รอบ 1)');
+    const wait = job.indexOf('- name: รอตัวติดตั้งของระบบว่าง');
+    const second = job.indexOf('(รอบ 2 ');
+    expect(job.indexOf('DPkg::Lock::Timeout')).toBeGreaterThan(0);
+    expect(job.indexOf('DPkg::Lock::Timeout')).toBeLessThan(first);
+    expect(job).toContain('Acquire::Retries');
+    expect(wait).toBeGreaterThan(first);
+    expect(wait).toBeLessThan(second);
+    const step = job.slice(wait, job.lastIndexOf('- name:', second));
+    expect(step).toContain("if: steps.pw-deps-1.outcome != 'success'");
+    expect(step).toContain('timeout-minutes: 3');
+    expect(step.indexOf('sleep 5')).toBeLessThan(step.indexOf('sudo pkill'));
+    expect(step).toContain('sudo dpkg --configure -a');
   });
   it('shard เก็บผลเมื่อล้มด้วยชื่อ artifact ไม่ซ้ำกันต่อ shard', () => {
     expect(text).toContain('name: playwright-results-${{ matrix.shard }}');
