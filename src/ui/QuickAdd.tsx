@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { EntryAlreadySavedError, isNetworkError, SAVE_RETRY_TEXT, saveNewEntry } from '../app/saveEntry';
 import { friendlyError } from '../app/errorText';
 import { thaiIsoDate, thaiDayLabel } from '../app/dates';
 import { buildEntry, counterOptions, walletOptions, type FormKind } from '../app/entryForm';
@@ -13,18 +14,23 @@ import { useRepository } from './RepositoryContext';
 interface QuickAddProps {
   ledger: Ledger;
   onSaved: (entry: Entry) => void;
+  /** ครั้งก่อนบันทึกเข้าแล้วแต่หน้าจอยังไม่รู้: ให้โหลดใหม่ */
+  onStale?: () => void;
 }
 
 const KIND_LABEL: Record<FormKind, string> = { expense: 'รายจ่าย', income: 'รายรับ', transfer: 'ย้ายเงิน' };
 
 /** ช่องพิมพ์สั้นๆ เช่น "กาแฟ 65" พร้อมตัวอย่างที่แก้ได้ก่อนกด Enter บันทึก */
-export function QuickAdd({ ledger, onSaved }: QuickAddProps) {
+export function QuickAdd({ ledger, onSaved, onStale }: QuickAddProps) {
   const repo = useRepository();
   const { accounts, entries } = ledger;
   const [text, setText] = useState('');
   const [override, setOverride] = useState<{ walletId?: string; counterId?: string }>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [retry, setRetry] = useState(false);
+  // รหัสของร่างนี้: ใช้เดิมทุกครั้งที่ลองใหม่ ทิ้งเมื่อบันทึกสำเร็จหรือล้างช่อง (กันรายการซ้ำ)
+  const draftId = useRef<string | null>(null);
   const counterRef = useRef<HTMLSelectElement>(null);
 
   const learned = useMemo(() => learnFromHistory(accounts, entries), [accounts, entries]);
@@ -51,24 +57,31 @@ export function QuickAdd({ ledger, onSaved }: QuickAddProps) {
     setText('');
     setOverride({});
     setError(null);
+    setRetry(false);
+    draftId.current = null;
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!form) return;
+    if (!form || saving) return;
     if (!counterId) {
       setError(form.kind === 'transfer' ? 'เลือกกระเป๋าปลายทางก่อน' : 'เลือกหมวดก่อน');
       counterRef.current?.focus();
       return;
     }
     setSaving(true);
+    setError(null);
+    setRetry(false);
     try {
-      const input = { ...buildEntry(accounts, { ...form, counterId }, newId('e')), source: 'quick' as const };
-      const entry = await repo.appendEntry(input);
+      draftId.current ??= newId('e');
+      const input = { ...buildEntry(accounts, { ...form, counterId }, draftId.current), source: 'quick' as const };
+      const entry = await saveNewEntry(repo, input);
       reset();
       onSaved(entry);
     } catch (e) {
-      setError(friendlyError(e));
+      setError(isNetworkError(e) ? SAVE_RETRY_TEXT : e instanceof EntryAlreadySavedError ? `${e.message} ถ้าเป็นรายการใหม่ ลบข้อความในช่องให้หมด (หรือกด Esc ในช่อง) แล้วพิมพ์ใหม่` : friendlyError(e));
+      setRetry(isNetworkError(e));
+      if (e instanceof EntryAlreadySavedError) onStale?.();
     } finally {
       setSaving(false);
     }
@@ -94,17 +107,22 @@ export function QuickAdd({ ledger, onSaved }: QuickAddProps) {
           title="ตัวอย่าง: กาแฟ 65 / เงินเดือน 17000 เข้า Mainframe / ย้ายเงิน 2500 ไป Vault / เมื่อวาน ข้าว 50"
           aria-describedby="quick-preview"
           value={text}
+          readOnly={saving}
           onChange={(e) => {
             setText(e.target.value);
             setError(null);
-            if (e.target.value.trim() === '') setOverride({});
+            setRetry(false);
+            if (e.target.value.trim() === '') {
+              setOverride({});
+              draftId.current = null;
+            }
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') reset();
+            if (e.key === 'Escape' && !saving) reset();
           }}
         />
-        <button type="submit" className="btn btn-primary" disabled={saving || !form}>
-          บันทึก
+        <button type="submit" className="btn btn-primary" disabled={!form} aria-disabled={saving}>
+          {saving ? 'กำลังบันทึก…' : retry ? 'ลองอีกครั้ง' : 'บันทึก'}
         </button>
       </div>
 
@@ -120,7 +138,12 @@ export function QuickAdd({ ledger, onSaved }: QuickAddProps) {
               <span>{walletLabel}</span>
               <select
                 value={form.walletId}
-                onChange={(e) => setOverride((o) => ({ ...o, walletId: e.target.value }))}
+                disabled={saving}
+                onChange={(e) => {
+                  setOverride((o) => ({ ...o, walletId: e.target.value }));
+                  setError(null);
+                  setRetry(false);
+                }}
               >
                 {wallets.map((w) => (
                   <option key={w.id} value={w.id}>
@@ -136,9 +159,11 @@ export function QuickAdd({ ledger, onSaved }: QuickAddProps) {
                 ref={counterRef}
                 value={counterId}
                 aria-invalid={!counterId}
+                disabled={saving}
                 onChange={(e) => {
                   setOverride((o) => ({ ...o, counterId: e.target.value }));
                   setError(null);
+                  setRetry(false);
                 }}
               >
                 {!counterId && <option value="">{form.kind === 'transfer' ? 'เลือกปลายทาง' : 'เลือกหมวด'}</option>}

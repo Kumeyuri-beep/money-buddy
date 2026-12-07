@@ -560,6 +560,7 @@ export function App() {
         ledger={state.ledger}
         onAdd={openAdd}
         onQuickSaved={(entry) => saved(entry)}
+        onStale={() => void refresh()}
         onScan={(file) => void scanSlip(file)}
         scanning={scanning !== null}
       />
@@ -661,6 +662,7 @@ export function App() {
           editing={dialog.mode === 'edit' ? dialog.entry : undefined}
           onClose={() => setDialog(null)}
           onSaved={saved}
+          onStale={() => void refresh()}
         />
       )}
 

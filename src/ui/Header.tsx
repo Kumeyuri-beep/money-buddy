@@ -9,6 +9,7 @@ interface HeaderProps {
   ledger: Ledger;
   onAdd: () => void;
   onQuickSaved: (entry: Entry) => void;
+  onStale: () => void;
   /** เลือกรูปสลิปจากเครื่อง (วางด้วย Ctrl+V และลากมาวางจัดการที่ App) */
   onScan: (file: File) => void;
   /** กำลังอ่านสลิปอยู่ */
@@ -16,7 +17,7 @@ interface HeaderProps {
 }
 
 /** หัวหน้า: ทักทายตามเวลา + วันที่ + ช่องพิมพ์จดด่วน + ปุ่มสแกนสลิป + ปุ่มเพิ่มรายการ */
-export function Header({ ledger, onAdd, onQuickSaved, onScan, scanning }: HeaderProps) {
+export function Header({ ledger, onAdd, onQuickSaved, onStale, onScan, scanning }: HeaderProps) {
   const now = useThaiNow();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -33,7 +34,7 @@ export function Header({ ledger, onAdd, onQuickSaved, onScan, scanning }: Header
         <p className="muted">{thaiHeaderDate(now)}</p>
       </div>
       <div className="topbar-actions">
-        <QuickAdd ledger={ledger} onSaved={onQuickSaved} />
+        <QuickAdd ledger={ledger} onSaved={onQuickSaved} onStale={onStale} />
         <input
           ref={fileRef}
           type="file"

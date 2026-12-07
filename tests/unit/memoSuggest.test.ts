@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_HIDDEN_MEMOS, buildMemoIndex, hideMemo, loadHiddenMemos, memoKey, saveHiddenMemos, suggestMemos } from '../../src/app/memoSuggest';
+import { MAX_HIDDEN_MEMOS, buildMemoIndex, clearHiddenMemos, hideMemo, loadHiddenMemos, memoKey, saveHiddenMemos, suggestMemos } from '../../src/app/memoSuggest';
 import type { Account, Entry } from '../../src/domain/ledger/types';
 
 /** บันทึกช่วยจำแบบเดาคำ (ฟีดแบ็กใช้งานจริง 14 พ.ย. 2569): ในเครื่องจากรายการที่โหลดแล้ว · ไม่เติมจำนวนเงิน */
@@ -120,5 +120,20 @@ describe('ที่เก็บข้อความที่ลบ (ในเ�
     };
     expect(() => saveHiddenMemos('u', set, broken)).not.toThrow();
     expect(loadHiddenMemos('u', broken).size).toBe(0);
+  });
+});
+
+describe('ออกจากระบบ: ล้างข้อความที่ซ่อนไว้', () => {
+  it('ลบทุกคีย์ mb.hiddenMemos.* ของทุกชื่อผู้ใช้ · คีย์อื่นอยู่ครบ', () => {
+    const data = new Map([['mb.theme', 'dark'], ['mb.hiddenMemos.ก', '["a"]'], ['mb.drawer', 'x'], ['mb.hiddenMemos.ข', '["b"]']]);
+    clearHiddenMemos({
+      get length() { return data.size; },
+      key: (i: number) => [...data.keys()][i] ?? null,
+      removeItem: (k: string) => void data.delete(k),
+    });
+    expect([...data.keys()]).toEqual(['mb.theme', 'mb.drawer']);
+  });
+  it('ที่เก็บใช้ไม่ได้ ไม่โยน', () => {
+    expect(() => clearHiddenMemos({ get length(): number { throw new Error('blocked'); }, key: () => null, removeItem: () => undefined })).not.toThrow();
   });
 });

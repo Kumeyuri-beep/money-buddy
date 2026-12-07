@@ -8,7 +8,7 @@ const css = Object.values(import.meta.glob('/src/ui/styles.css', { query: '?raw'
 
 describe('Header', () => {
   const html = renderToString(
-    createElement(Header, { ledger: { accounts: [], entries: [] }, onAdd: () => undefined, onQuickSaved: () => undefined, onScan: () => undefined, scanning: false }),
+    createElement(Header, { ledger: { accounts: [], entries: [] }, onAdd: () => undefined, onQuickSaved: () => undefined, onStale: () => undefined, onScan: () => undefined, scanning: false }),
   );
   it('ยัง render ปุ่ม "เพิ่มรายการ" และ "สแกนสลิป" ทั้งคู่ (จอใหญ่ใช้ได้) ปุ่มเพิ่มมี class ให้ซ่อนบนมือถือ', () => {
     expect(html).toContain('btn btn-primary btn-add btn-add-header');

@@ -144,7 +144,10 @@ export async function appendEntry(db: MoneyDB, input: NewEntry): Promise<Entry> 
     const accounts = await db.accounts.toArray();
     // คง createdAt เดิมเมื่อกู้คืนรายการที่ลบ (เลิกทำการลบ) เพื่อให้กลับไปอยู่ตำแหน่งเดิม
     const entry = createEntry(accounts, { ...input, createdAt: input.createdAt ?? nextCreatedAt() });
-    await db.entries.add(entry); // id ซ้ำจะ error ไม่เขียนทับ
+    // id ซ้ำจะ error ไม่เขียนทับ · แปลงเป็นรหัสเดียวกับฝั่งออนไลน์
+    await db.entries.add(entry).catch((error: unknown) => {
+      throw error instanceof Error && error.name === 'ConstraintError' ? storeError('store.entryIdExists') : error;
+    });
     return entry;
   });
 }

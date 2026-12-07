@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { EntryAlreadySavedError, isNetworkError, SAVE_RETRY_TEXT, saveNewEntry } from '../app/saveEntry';
 import { friendlyError } from '../app/errorText';
 import { restoreFocus } from './focus';
 import { thaiIsoDate, thaiDayLabel } from '../app/dates';
@@ -26,6 +27,8 @@ interface Props {
   onClose: () => void;
   /** before มีค่าเมื่อเป็นการแก้ไข (ใช้ทำปุ่มเลิกทำ) */
   onSaved: (entry: Entry, before?: Entry) => void;
+  /** ข้อมูลบนจอเก่ากว่าเซิร์ฟเวอร์ (ครั้งก่อนบันทึกเข้าแล้ว): ให้โหลดใหม่โดยไม่ปิดฟอร์ม */
+  onStale?: () => void;
 }
 
 const KINDS: { value: FormKind; label: string }[] = [
@@ -35,7 +38,7 @@ const KINDS: { value: FormKind; label: string }[] = [
 ];
 
 /** ฟอร์มบันทึกรายการ แสดงเป็น dialog ของเบราว์เซอร์ (กด Esc ปิดได้ และโฟกัสอยู่ในฟอร์ม) */
-export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose, onSaved }: Props) {
+export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose, onSaved, onStale }: Props) {
   const repo = useRepository();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const wallets = walletOptions(accounts);
@@ -49,6 +52,10 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
   const [memo, setMemo] = useState(initial?.memo ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // รหัสรายการใหม่กำหนดครั้งเดียวตอนเปิดฟอร์ม ลองบันทึกกี่ครั้งก็รหัสเดิม (กันรายการซ้ำ)
+  const [entryId] = useState(() => newId('e'));
+  const [retry, setRetry] = useState(false);
+  const failedBefore = useRef(false);
   // ค่าที่ OCR เติมให้ (ยอด/วันที่) ถือว่า "ยังไม่ได้ยืนยัน" จนกว่าผู้ใช้จะแก้ หรือกด "ตรงกับสลิป"
   const [confirmed, setConfirmed] = useState({ amount: false, date: false });
   // ข้อความประกาศผลให้โปรแกรมอ่านหน้าจอหลังกดยืนยัน (live region ที่คงอยู่ตลอด)
@@ -105,11 +112,13 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
   const amountInvalid = amountError && error !== null;
   const clearError = () => {
     setError(null);
+    setRetry(false);
     setAmountError(false);
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (saving) return;
     // เติมจากสลิปและยังไม่ได้ยืนยันยอด/วันที่: เตือนก่อน 1 ครั้ง (ไม่บล็อก กดบันทึกซ้ำเพื่อบันทึกต่อ)
     if (scan && !editing && !warnedUnverified && (amountUnverified || dateUnverified)) {
       setWarnedUnverified(true);
@@ -118,20 +127,25 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
       return;
     }
     setSaving(true);
+    clearError(); // ล้างก่อนส่ง ให้โปรแกรมอ่านจอประกาศอีกครั้งถ้าล้มซ้ำ
     try {
       const form = { kind, date, amount, walletId, counterId, memo };
       if (editing) {
         // คงแหล่งที่มาเดิม (เช่น สแกนสลิป) และกลุ่มเดิมไว้
         const input = { ...buildEntry(accounts, form, editing.id, { keepCounterId, allowFormula: true }), source: editing.source, groupId: editing.groupId };
         const { before, after } = await repo.updateEntry(editing.id, input);
-        onSaved(after, before);
+        // เคยบันทึกล้มในฟอร์มนี้: เซิร์ฟเวอร์อาจแก้ไปแล้ว before จึงเป็นค่าใหม่ ให้ "เลิกทำ" กลับไปค่าตอนเปิดฟอร์ม
+        onSaved(after, failedBefore.current ? editing : before);
       } else {
-        const built = buildEntry(accounts, form, newId('e'), { allowFormula: true });
-        const entry = await repo.appendEntry(scan ? { ...built, source: 'ocr' as const } : built);
+        const built = buildEntry(accounts, form, entryId, { allowFormula: true });
+        const entry = await saveNewEntry(repo, scan ? { ...built, source: 'ocr' as const } : built);
         onSaved(entry);
       }
     } catch (e) {
-      setError(friendlyError(e));
+      failedBefore.current = true;
+      setError(isNetworkError(e) ? SAVE_RETRY_TEXT : e instanceof EntryAlreadySavedError ? `${e.message} ถ้าเป็นรายการใหม่ ปิดฟอร์มนี้แล้วเปิดใหม่` : friendlyError(e));
+      setRetry(isNetworkError(e));
+      if (e instanceof EntryAlreadySavedError) onStale?.();
       const fromAmount = e instanceof EntryFormError && e.field === 'amount';
       setAmountError(fromAmount);
       if (fromAmount) amountRef.current?.focus();
@@ -382,8 +396,8 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             ยกเลิก
           </button>
-          <button type="submit" className="btn btn-primary" disabled={saving}>
-            {editing ? 'บันทึกการแก้ไข' : 'บันทึก'}
+          <button type="submit" className="btn btn-primary" aria-disabled={saving}>
+            {saving ? 'กำลังบันทึก…' : retry ? 'ลองอีกครั้ง' : editing ? 'บันทึกการแก้ไข' : 'บันทึก'}
           </button>
         </div>
       </form>

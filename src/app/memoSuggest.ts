@@ -92,7 +92,19 @@ export function suggestMemos(stats: readonly MemoStat[], query: string, hidden: 
 type ReadStorage = Pick<Storage, 'getItem'>;
 type WriteStorage = Pick<Storage, 'setItem'>;
 
-const hiddenKey = (user: string): string => `mb.hiddenMemos.${user}`;
+const HIDDEN_PREFIX = 'mb.hiddenMemos.';
+const hiddenKey = (user: string): string => `${HIDDEN_PREFIX}${user}`;
+
+/** ออกจากระบบ: ล้างข้อความที่ซ่อนไว้ของทุกชื่อผู้ใช้ในเบราว์เซอร์นี้ (เป็นข้อความหมายเหตุของผู้ใช้) */
+export function clearHiddenMemos(storage?: Pick<Storage, 'length' | 'key' | 'removeItem'>): void {
+  try {
+    const s = storage ?? window.localStorage;
+    const keys = Array.from({ length: s.length }, (_, i) => s.key(i));
+    for (const key of keys) if (key?.startsWith(HIDDEN_PREFIX)) s.removeItem(key);
+  } catch {
+    /* ที่เก็บใช้ไม่ได้ = ไม่มีอะไรให้ล้าง */
+  }
+}
 
 export function loadHiddenMemos(user: string, storage?: ReadStorage): Set<string> {
   try {
