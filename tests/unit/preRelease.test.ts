@@ -8,9 +8,9 @@ describe('ของพื้นฐานก่อนปล่อย (เจ้�
     expect(all).toHaveLength(1);
     expect(all[0]![1]!.length).toBeGreaterThan(20);
   });
-  it('ห้ามเครื่องมือค้นหาเก็บ: meta robots noindex, nofollow และ robots.txt Disallow: /', () => {
+  it('ห้ามเครื่องมือค้นหาเก็บ: meta robots noindex, nofollow และ robots.txt Disallow: / (ยกเว้นบอททำภาพตัวอย่างลิงก์ Facebook/LINE)', () => {
     expect(html).toContain('<meta name="robots" content="noindex, nofollow" />');
-    expect(robots.replace(/\r\n/g, '\n').trim()).toBe('User-agent: *\nDisallow: /');
+    expect(robots.replace(/\r\n/g, '\n').trim()).toBe('User-agent: facebookexternalhit\nAllow: /\n\nUser-agent: *\nDisallow: /');
   });
   it('#root มีสถานะกำลังโหลดก่อนสคริปต์ทำงาน (ไม่มีจอว่าง) · ไม่ใช้ style ในหน้า (CSP)', () => {
     expect(html).toMatch(/<div id="root">\s*<p class="boot-loading" role="status">กำลังโหลด…<\/p>\s*<\/div>/);

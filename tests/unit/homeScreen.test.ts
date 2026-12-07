@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 /** "เพิ่มลงหน้าจอโฮม" (เจ้าของสั่ง 13 พ.ย. 2569): manifest + ไอคอน + theme color · ห้ามมี service worker ที่แคชข้อมูลการเงิน · CSP ไม่หลวม */
-const raws = import.meta.glob(['/index.html', '/vercel.json', '/package.json', '/public/manifest.webmanifest', '/src/ui/styles.css', '/src/**/*.{ts,tsx}'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const raws = import.meta.glob(['/index.html', '/vercel.json', '/package.json', '/public/manifest.webmanifest', '/public/favicon.svg', '/src/ui/styles.css', '/src/**/*.{ts,tsx}'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const publicScripts = import.meta.glob('/public/**/*.{js,mjs}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const pngs = import.meta.glob('/public/*.png', { query: '?inline', import: 'default', eager: true }) as Record<string, string>;
+const icos = import.meta.glob('/public/favicon.ico', { query: '?inline', import: 'default', eager: true }) as Record<string, string>;
 const read = (p: string): string => raws['/' + p] ?? '';
 const manifest = JSON.parse(read('public/manifest.webmanifest')) as {
   name: string; short_name: string; lang: string; start_url: string; scope: string; display: string; background_color: string; theme_color: string;
@@ -34,11 +35,11 @@ describe('web app manifest', () => {
     expect(manifest.start_url).toBe('/');
     expect(manifest.scope).toBe('/');
   });
-  it('สีพื้นและสีแถบตรงกับ --bg ของดีไซน์ (#07080d) และ index.html ใช้สีเดียวกัน', () => {
+  it('สีพื้นและสีแถบของแอปที่ติดตั้ง = พื้นธีมมืด v2 (#0B0A12) · meta theme-color ยังตรง --bg พื้นฐาน (แถบมือถือ ไม่เปลี่ยน)', () => {
+    expect(read('src/ui/styles.css')).toContain(":root[data-theme='dark'] { --bg: #0B0A12;");
+    expect(manifest.background_color).toBe('#0B0A12');
+    expect(manifest.theme_color).toBe('#0B0A12');
     const bg = /--bg:\s*(#[0-9a-fA-F]{6})/.exec(read('src/ui/styles.css'))?.[1]?.toLowerCase();
-    expect(bg).toBe('#07080d');
-    expect(manifest.background_color).toBe(bg);
-    expect(manifest.theme_color).toBe(bg);
     expect(indexHtml).toContain(`<meta name="theme-color" content="${bg}" />`);
   });
   it('ไอคอน 192 + 512 (any) และ 512 (maskable) · ไฟล์มีจริง เป็น PNG ขนาดตรงกับที่ประกาศ', () => {
@@ -104,5 +105,23 @@ describe('CSP ยังไม่หลวมหลังเพิ่ม manifest
     expect(parts).toContain("script-src 'self' 'wasm-unsafe-eval'");
     expect(parts).toContain("worker-src 'self'");
     expect(csp).not.toMatch(/'unsafe-inline'|'unsafe-eval'|\*|data:|blob:|http:/);
+  });
+});
+
+describe('favicon และภาพ Open Graph', () => {
+  it('favicon.ico มีขนาด 16, 32, 48 · favicon.svg ใช้สีม่วง #8B5CF6 · index.html ชี้ทั้งสองไฟล์', () => {
+    const bin = atob(String(Object.values(icos)[0] ?? '').split(',')[1] ?? '');
+    const b = (i: number): number => bin.charCodeAt(i);
+    expect([b(0), b(1), b(2), b(3), b(4)]).toEqual([0, 0, 1, 0, 3]);
+    expect([0, 1, 2].map((n) => b(6 + n * 16))).toEqual([16, 32, 48]);
+    expect(read('public/favicon.svg')).toContain('#8B5CF6');
+    expect(indexHtml).toContain('<link rel="icon" href="/favicon.ico" sizes="48x48" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />');
+  });
+  it('og-image.png 1200x630 และ meta og:title / og:description / og:image (URL เต็ม https)', () => {
+    expect(pngInfo('public/og-image.png')).toMatchObject({ width: 1200, height: 630 });
+    expect(indexHtml).toContain('<meta property="og:title" content="Money Buddy" />');
+    expect(indexHtml).toMatch(/<meta property="og:description" content="[^"]{20,}" \/>/);
+    expect(indexHtml).toContain('<meta property="og:image" content="https://money-buddy-phi.vercel.app/og-image.png" />');
   });
 });
