@@ -61,8 +61,30 @@ describe('expenseChartView: ชื่อเดือน ป้าย และ t
 });
 
 describe('expenseChartView: ยอดบนแท่งเต็มจำนวน (ไม่ปัด/ไม่ตัด R8)', () => {
-  it('ยอดหลายหลัก · 0 · ติดลบ', () => {
+  it('ยอดหลายหลัก · 0 · ติดลบ (แสดง 0 ตาม R31.7)', () => {
     const v = expenseChartView(summarizeExpenseMonths([row('2026-10', 1_234_567), row('2026-11', 0), row('2026-12', -1)], { firstMonth: '2026-10', currentMonth: '2026-12' }));
-    expect(v.bars.map((b) => b.amountText)).toEqual(['฿12,345.67', '฿0.00', '−฿0.01']);
+    expect(v.bars.map((b) => b.amountText)).toEqual(['฿12,345.67', '฿0.00', '฿0.00']);
+  });
+});
+
+describe('R31.7: เดือนที่คืนเงินมากกว่าจ่าย แสดงเหมือนการ์ดรายจ่าย (อนุมัติ 7 ธ.ค. 2569)', () => {
+  // ตัวอย่างจากข้อเสนอ: ก.ย. 500,000 · ต.ค. −20,000 · พ.ย. 300,000 · รายรับ ต.ค. 3,000,000
+  const data = summarizeExpenseMonths([row('2026-09', 500_000), row('2026-10', -20_000, 3_000_000), row('2026-11', 300_000), row('2026-12', -1)], { firstMonth: '2026-09', currentMonth: '2026-12' });
+  const [, oct, nov, dec] = expenseChartView(data).bars;
+
+  it('tooltip: รายจ่าย ฿0.00 + "คืนเงินมากกว่าจ่าย" · เหลือและการเทียบค่าเฉลี่ยยังคิดจากยอดติดลบ', () => {
+    expect(oct!.lines).toEqual(['รายรับ ฿30,000.00', 'รายจ่าย ฿0.00', 'คืนเงินมากกว่าจ่าย ฿200.00', 'เหลือ ฿30,200.00', 'ต่ำกว่าค่าเฉลี่ย ฿2,800.00 (−107.69%)']);
+    expect(oct!.amountText).toBe('฿0.00');
+    expect(data.average).toBe(260_000);
+    expect(oct!.label).toBe('ใช้น้อยสุด');
+  });
+  it('ขอบ 1 สตางค์ในเดือนที่ยังไม่จบ', () => {
+    expect(dec!.lines).toEqual(['รายรับ ฿0.00', 'รายจ่าย ฿0.00', 'คืนเงินมากกว่าจ่าย ฿0.01', 'เหลือ ฿0.01', 'ยังไม่จบเดือน · ไม่นับในค่าเฉลี่ย']);
+    expect(dec!.amountText).toBe('฿0.00');
+  });
+  it('รายจ่ายเป็นบวกหรือ 0: ไม่มีบรรทัดคืนเงิน', () => {
+    expect(nov!.lines.some((l) => l.startsWith('คืนเงิน'))).toBe(false);
+    const zero = expenseChartView(summarizeExpenseMonths([row('2026-11', 0)], { firstMonth: '2026-11', currentMonth: '2026-12' })).bars[0]!;
+    expect(zero.lines.some((l) => l.startsWith('คืนเงิน'))).toBe(false);
   });
 });

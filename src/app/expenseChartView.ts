@@ -21,7 +21,7 @@ export interface ExpenseBarView {
   isUnfinished: boolean;
   hasBar: boolean;
   expense: number;
-  /** ยอดรายจ่ายบนแท่ง (เต็มจำนวน ไม่ปัด/ไม่ตัด) */
+  /** ยอดรายจ่ายบนแท่ง (เต็มจำนวน ไม่ปัด/ไม่ตัด · ยอดติดลบแสดง 0 ตาม R31.7) */
   amountText: string;
   label: 'ใช้มากสุด' | 'ใช้น้อยสุด' | null;
   /** บรรทัดใน tooltip (R31.7) */
@@ -40,11 +40,15 @@ export function expenseChartView(data: ExpenseSixMonths): ExpenseChartView {
   const bars = data.months.map((m): ExpenseBarView => {
     const short = MONTHS_SHORT[Number(m.month.slice(5, 7)) - 1]!;
     const isUnfinished = m.state === 'unfinished';
+    const shownExpense = Math.max(0, m.expense);
     let lines: string[];
     if (m.state === 'no-data') {
       lines = ['ไม่มีข้อมูล'];
     } else {
-      lines = [`รายรับ ${formatBaht(satang(m.income))}`, `รายจ่าย ${formatBaht(satang(m.expense))}`, `เหลือ ${formatBaht(satang(m.net))}`];
+      // R31.7 คืนเงินมากกว่าจ่าย: แสดง 0 + บรรทัดคืนเงิน เหมือนการ์ดรายจ่าย (การคำนวณยังใช้ยอดติดลบ)
+      lines = [`รายรับ ${formatBaht(satang(m.income))}`, `รายจ่าย ${formatBaht(satang(shownExpense))}`];
+      if (m.expense < 0) lines.push(`คืนเงินมากกว่าจ่าย ${formatBaht(satang(-m.expense))}`);
+      lines.push(`เหลือ ${formatBaht(satang(m.net))}`);
       if (isUnfinished) {
         lines.push('ยังไม่จบเดือน · ไม่นับในค่าเฉลี่ย');
       } else if (m.diffFromAverage !== null) {
@@ -62,7 +66,7 @@ export function expenseChartView(data: ExpenseSixMonths): ExpenseChartView {
       isUnfinished,
       hasBar: m.state !== 'no-data',
       expense: m.expense,
-      amountText: formatBaht(satang(m.expense)),
+      amountText: formatBaht(satang(shownExpense)),
       label: m.label === 'max' ? 'ใช้มากสุด' : m.label === 'min' ? 'ใช้น้อยสุด' : null,
       lines,
       heightRatio: m.heightRatio,
