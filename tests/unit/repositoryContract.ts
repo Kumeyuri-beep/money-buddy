@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { EntryAlreadySavedError, saveNewEntry } from '../../src/app/saveEntry';
 import { buildInitialLedger } from '../../src/app/setup';
 import type { Bill } from '../../src/domain/bills/types';
 import { parseBackup, type BackupData } from '../../src/domain/backup/parseBackup';
@@ -50,6 +51,18 @@ export function describeRepositoryContract(name: string, factory: () => Promise<
       ],
     });
     const bill = (over: Partial<Bill> = {}): Bill => ({ id: billId, name: 'ค่าเน็ต', amount: 59_900, dueDay: 5, ...over });
+
+    it('ส่งรหัสเดิมซ้ำ (ลองใหม่หลังเน็ตหลุด) = รายการเดียว · เนื้อหาต่าง = ไม่เขียนทับ', async () => {
+      await seed();
+      const id = `retry-${seq}-${Math.random().toString(36).slice(2, 7)}`;
+      await saveNewEntry(repo, spend(id, 12_000));
+      await expect(repo.appendEntry(spend(id, 12_000))).rejects.toMatchObject({ code: 'store.entryIdExists' });
+      expect((await saveNewEntry(repo, spend(id, 12_000))).id).toBe(id);
+      await expect(saveNewEntry(repo, spend(id, 12_001))).rejects.toBeInstanceOf(EntryAlreadySavedError);
+      const found = (await repo.loadLedger()).entries.filter((e) => e.id === id);
+      expect(found).toHaveLength(1);
+      expect(found[0]!.lines.map((l) => l.amount).sort((a, b) => a - b)).toEqual([-12_000, 12_000]);
+    });
 
     it('ว่างเมื่อเริ่ม · ตั้งต้นแล้วอ่านกลับครบและสมดุล · ตั้งต้นซ้ำถูกปฏิเสธ', async () => {
       expect(await repo.isEmpty()).toBe(true);

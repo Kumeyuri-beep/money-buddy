@@ -137,7 +137,7 @@ describe('รหัส + อังกฤษ ของ storage', () => {
   const THAI = /[฀-๿]/;
   type P = Record<string, string | number>;
   const ALL: [string, P][] = [
-    ['store.dbDuplicate', {}], ['store.dbBadReference', {}], ['store.dbRejected', {}], ['store.network', {}], ['store.saveFailed', {}], ['store.readIncomplete', {}],
+    ['store.dbDuplicate', {}], ['store.entryIdExists', {}], ['store.dbBadReference', {}], ['store.dbRejected', {}], ['store.network', {}], ['store.saveFailed', {}], ['store.readIncomplete', {}],
     ['store.badAccountKind', { value: 'zzz' }], ['store.badAssetKind', { value: 'zzz' }], ['store.badAssetCurrency', { value: 'JPY' }], ['store.badTimestamp', {}],
     ['store.badTradeKind', { value: 'zzz' }], ['store.badUnits', {}], ['store.badFxDirection', { value: 'zzz' }],
     ['store.assetIdInvalid', {}], ['store.assetNameLength', { max: 200 }], ['store.assetKindInvalid', {}], ['store.walletIdInvalid', {}], ['store.walletNameLength', { max: 200 }],

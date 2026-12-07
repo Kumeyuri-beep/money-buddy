@@ -31,6 +31,8 @@ const BAD = 'ข้อมูลจากเซิร์ฟเวอร์ไม�
 export const storeMsg = defineMessages({
   // แปลง error ของฐานข้อมูล (storageErrorFrom)
   'store.dbDuplicate': { th: () => 'รหัสนี้มีอยู่แล้ว ไม่เขียนทับ', en: () => 'This ID already exists. Nothing was overwritten.' },
+  // รหัสรายการซ้ำที่คีย์หลักของ entries เท่านั้น (ใช้ตัดสินว่าการลองใหม่เข้าไปแล้ว)
+  'store.entryIdExists': { th: () => 'รหัสนี้มีอยู่แล้ว ไม่เขียนทับ', en: () => 'This ID already exists. Nothing was overwritten.' },
   'store.dbBadReference': {
     th: () => 'ข้อมูลอ้างอิงไม่ถูกต้อง (บัญชีหรือบิลที่เกี่ยวข้องไม่มีอยู่)',
     en: () => 'Invalid reference: the related account or bill does not exist.',

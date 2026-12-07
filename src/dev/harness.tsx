@@ -1,7 +1,7 @@
 /**
  * ชุดทดสอบหน้าจอบนเครื่องผู้พัฒนาเท่านั้น (เปิดผ่าน `npm run dev` ที่ /harness.html) ไม่ถูกรวมใน build จริง (vite build ใช้ index.html ตัวเดียว)
  * ติดตั้งแอปบนข้อมูลในเครื่อง (Dexie ของเบราว์เซอร์นั้น) ข้ามการล็อกอิน เพื่อถ่ายภาพหน้าจอ 360px ด้วยเบราว์เซอร์แบบไม่มีหน้าต่าง
- * พารามิเตอร์: ?seed=1 ใส่ข้อมูลสมมติ · ?investDemo=1 ใส่ข้อมูลลงทุนสมมติ (src/dev/investDemo.ts) · ?view=<ชื่อเมนู> เปิดหน้านั้น · ?menu=1 เปิดเมนูมือถือ
+ * พารามิเตอร์: ?seed=1 ใส่ข้อมูลสมมติ · ?investDemo=1 ใส่ข้อมูลลงทุนสมมติ (src/dev/investDemo.ts) · ?view=<ชื่อเมนู> เปิดหน้านั้น · ?menu=1 เปิดเมนูมือถือ · ?saveFault=lost|down จำลองเน็ตหลุดตอนบันทึก (?saveDelay=ms หน่วงก่อนล้ม)
  * ห้ามใส่ข้อมูลการเงินจริง ข้อมูลทั้งหมดเป็นตัวเลขสมมติ
  */
 import { StrictMode, useEffect, useState } from 'react';
@@ -11,6 +11,7 @@ import { db } from '../storage/instance';
 import { AccountChangedError, createDexieRepository, ImportUnconfirmedError, InvestmentImportError } from '../storage/ledgerRepository';
 import { emptyInvestments, type InvestmentData } from '../domain/invest/types';
 import { App } from '../ui/App';
+import { storageErrorFrom } from '../storage/supabaseRepository';
 import { RepositoryProvider, localLedgerRepository } from '../ui/RepositoryContext';
 import { buildCashAdjustmentEntry } from '../domain/invest/cashAdjustment';
 import { editedTradeOf } from '../domain/invest/editImpact';
@@ -50,6 +51,33 @@ async function seed(): Promise<void> {
 /** หน้าย้ายข้อมูล (?wizard=…): สร้างปลายทางจำลองครั้งเดียวต่อการโหลดหน้า */
 let wizardRepo: ReturnType<typeof wizardDemoRepository> | null = null;
 const wizardOnline = () => (wizardRepo ??= wizardDemoRepository(params.get('wizard') as WizardDemoKind));
+
+/**
+ * ?saveFault=lost|down: การเพิ่มหรือแก้รายการครั้งแรกล้มแบบเน็ตหลุด · lost = บันทึกเข้าแล้วแต่คำตอบหาย · down = ยังไม่ได้บันทึก
+ */
+let faultRepo: ReturnType<typeof localLedgerRepository> | null = null;
+function saveFaultRepository(lost: boolean) {
+  if (faultRepo) return faultRepo;
+  const base = localLedgerRepository();
+  let failed = false;
+  faultRepo = {
+    ...base,
+    updateEntry: async (id, input) => {
+      if (failed) return base.updateEntry(id, input);
+      failed = true;
+      if (lost) await base.updateEntry(id, input);
+      throw storageErrorFrom({ message: 'TypeError: Failed to fetch' });
+    },
+    appendEntry: async (input) => {
+      if (failed) return base.appendEntry(input);
+      failed = true;
+      await new Promise((done) => window.setTimeout(done, Number(params.get('saveDelay') ?? 0)));
+      if (lost) await base.appendEntry(input);
+      throw storageErrorFrom({ message: 'TypeError: Failed to fetch' });
+    },
+  };
+  return faultRepo;
+}
 
 /** StrictMode เรียก effect สองรอบ: ใส่ข้อมูลสมมติครั้งเดียว */
 let seedOnce: Promise<void> | null = null;
@@ -97,6 +125,10 @@ function Harness() {
           </RepositoryProvider>
         ) : params.get('importCategories') !== null ? (
           <RepositoryProvider repository={importDemoRepository(Number(params.get('importCategories')))}>
+            <App />
+          </RepositoryProvider>
+        ) : params.get('saveFault') !== null ? (
+          <RepositoryProvider repository={saveFaultRepository(params.get('saveFault') === 'lost')}>
             <App />
           </RepositoryProvider>
         ) : (

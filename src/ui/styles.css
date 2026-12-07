@@ -791,6 +791,8 @@ select { font: inherit; }
 .quick-input { display: flex; gap: 10px; }
 .quick-input input { flex: 1; min-width: 0; min-height: 44px; border-radius: 999px; border: 1px solid var(--control-border); background: var(--shade-25); color: var(--text); padding: 0 18px; font-size: 14px; }
 .quick-input input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+/* ปุ่มบันทึกเปลี่ยนข้อความ (กำลังบันทึก… / ลองอีกครั้ง) โดยความกว้างไม่กระโดด · เฉพาะคอม */
+@media (min-width: 1024px) { .quick-input .btn, .entry-form .dialog-actions .btn-primary { min-width: 10.5em; } }
 .quick-preview:empty { display: none; }
 .quick-hint, .quick-error { margin: 0; font-size: 14px; }
 .quick-draft { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }

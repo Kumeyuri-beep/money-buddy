@@ -99,12 +99,13 @@ export function storageErrorFrom(error: DbError): StorageError {
   if (error.code === 'PT428') return storeError('store.reloadRequired');
   if (THAI.test(message) && error.code !== undefined && OWN_CODES.has(error.code)) return new StorageError(message);
   if (/bill_cycle_once/i.test(message)) return new StorageError('รอบนี้จ่ายแล้ว (อาจจ่ายจากอีกหน้าต่างหนึ่งไปก่อนแล้ว) โหลดใหม่เพื่อดูสถานะล่าสุด');
+  if (error.code === '23505' && message.includes('"entries_pkey"')) return storeError('store.entryIdExists');
   if (error.code === '23505' || /duplicate key/i.test(message)) return storeError('store.dbDuplicate');
   if (error.code === '23503') return storeError('store.dbBadReference');
   if (error.code === '23514' || error.code === '22003' || error.code === '22023') {
     return storeError('store.dbRejected');
   }
-  if (/fetch|network|timeout/i.test(message)) return storeError('store.network');
+  if (/fetch|network|timeout|load failed/i.test(message)) return storeError('store.network');
   return storeError('store.saveFailed');
 }
 

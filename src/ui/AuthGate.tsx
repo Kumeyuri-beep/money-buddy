@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { gateStateFromProfile, signOutQuietly } from '../app/auth';
+import { clearHiddenMemos } from '../app/memoSuggest';
 import { usernameOfEmail } from '../domain/auth/credentials';
 import { authApi, loadProfile, supabase } from '../storage/supabase';
 import { AccountContext } from './AuthContext';
@@ -38,7 +39,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   const show = useCallback((next: GateView) => {
     // ออกจากระบบ/ยังไม่ล็อกอิน: ทิ้ง repository ออนไลน์ของผู้ใช้เดิม (ปุ่มสำรองตอนแอปล้มต้องไม่ใช้ของคนก่อนหน้า)
-    if (next.kind === 'signed-out') setActiveLedgerRepository(null);
+    if (next.kind === 'signed-out') {
+      setActiveLedgerRepository(null);
+      clearHiddenMemos();
+    }
     setView((prev) => (sameView(prev, next) ? prev : next));
   }, []);
 
