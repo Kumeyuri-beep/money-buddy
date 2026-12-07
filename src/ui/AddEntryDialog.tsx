@@ -3,10 +3,12 @@ import { friendlyError } from '../app/errorText';
 import { restoreFocus } from './focus';
 import { thaiIsoDate, thaiDayLabel } from '../app/dates';
 import { describeEntry } from '../app/describe';
-import { buildEntry, counterOptions, entryToForm, walletOptions, type FormKind } from '../app/entryForm';
+import { buildEntry, counterOptions, entryToForm, walletOptions, resolvedAmountText, EntryFormError, type FormKind } from '../app/entryForm';
 import { newId } from '../app/ids';
 import { findDuplicateEntry } from '../app/slipDuplicates';
 import type { SlipDraft } from '../app/slipParser';
+import { hasAmountOperator, previewAmount } from '../domain/money/amountExpression';
+import { formatBaht } from '../domain/money/satang';
 import { buildMemoIndex } from '../app/memoSuggest';
 import type { Account, Entry } from '../domain/ledger/types';
 import { AccountContext } from './AuthContext';
@@ -67,7 +69,7 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
   const counterId = counters.some((a) => a.id === chosenCounter) ? chosenCounter : scan ? '' : (counters[0]?.id ?? '');
 
   const duplicate = scan
-    ? findDuplicateEntry(entries, { date, amount, ...(scan.recipient ? { recipient: scan.recipient } : {}) })
+    ? findDuplicateEntry(entries, { date, amount: resolvedAmountText(amount), ...(scan.recipient ? { recipient: scan.recipient } : {}) })
     : undefined;
   const transferWarning = scan?.warnings.find((w) => w.code === 'maybe-transfer');
   const otherWarnings = scan?.warnings.filter((w) => w.code !== 'maybe-transfer') ?? [];
@@ -83,6 +85,7 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
   const dateReadable = !!scan && !scan.missing.includes('date');
   const dateUnverified = !!scan && !confirmed.date;
 
+  const result = previewAmount(amount);
   const amountRef = useRef<HTMLInputElement>(null);
   const counterRef = useRef<HTMLSelectElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
@@ -97,7 +100,13 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
     return () => restoreFocus(opener);
   }, []);
 
-  const clearError = () => setError(null);
+  // ข้อผิดพลาดที่มาจากช่องจำนวนเงิน: ผูกข้อความกับช่องและย้ายโฟกัสกลับ
+  const [amountError, setAmountError] = useState(false);
+  const amountInvalid = amountError && error !== null;
+  const clearError = () => {
+    setError(null);
+    setAmountError(false);
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -113,16 +122,19 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
       const form = { kind, date, amount, walletId, counterId, memo };
       if (editing) {
         // คงแหล่งที่มาเดิม (เช่น สแกนสลิป) และกลุ่มเดิมไว้
-        const input = { ...buildEntry(accounts, form, editing.id, { keepCounterId }), source: editing.source, groupId: editing.groupId };
+        const input = { ...buildEntry(accounts, form, editing.id, { keepCounterId, allowFormula: true }), source: editing.source, groupId: editing.groupId };
         const { before, after } = await repo.updateEntry(editing.id, input);
         onSaved(after, before);
       } else {
-        const built = buildEntry(accounts, form, newId('e'));
+        const built = buildEntry(accounts, form, newId('e'), { allowFormula: true });
         const entry = await repo.appendEntry(scan ? { ...built, source: 'ocr' as const } : built);
         onSaved(entry);
       }
     } catch (e) {
       setError(friendlyError(e));
+      const fromAmount = e instanceof EntryFormError && e.field === 'amount';
+      setAmountError(fromAmount);
+      if (fromAmount) amountRef.current?.focus();
       setSaving(false);
     }
   };
@@ -213,8 +225,8 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
             autoComplete="off"
             placeholder="0.00"
             ref={amountRef}
-            aria-invalid={amountMissing || undefined}
-            aria-describedby={amountMissing ? 'entry-amount-hint' : amountUnverified ? 'entry-amount-unverified' : undefined}
+            aria-invalid={amountMissing || amountInvalid || undefined}
+            aria-describedby={amountInvalid ? 'entry-error' : amountMissing ? 'entry-amount-hint' : amountUnverified ? 'entry-amount-unverified' : undefined}
             value={amount}
             onChange={(e) => {
               setAmount(e.target.value);
@@ -222,6 +234,10 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
               clearError();
             }}
           />
+          {/* R32.6 อยู่ใน DOM เสมอ เพื่อให้โปรแกรมอ่านจออ่านเมื่อผลเปลี่ยน */}
+          <output className={hasAmountOperator(amount) ? 'amount-result is-formula' : 'amount-result'} htmlFor="entry-amount">
+            {result === null ? '' : `= ${formatBaht(result)}`}
+          </output>
           {amountMissing && (
             <p id="entry-amount-hint" className="field-hint">
               อ่านยอดจากสลิปไม่ได้ กรอกจำนวนเงินก่อนบันทึก
@@ -357,7 +373,7 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
         </p>
 
         {error && (
-          <p role="alert" className="form-error">
+          <p id="entry-error" role="alert" className="form-error">
             {error}
           </p>
         )}

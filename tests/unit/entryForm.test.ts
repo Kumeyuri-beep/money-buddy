@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { describeEntry } from '../../src/app/describe';
-import { buildEntry, counterOptions, EntryFormError, walletOptions, type EntryForm } from '../../src/app/entryForm';
+import { buildEntry, counterOptions, EntryFormError, resolvedAmountText, walletOptions, type EntryForm } from '../../src/app/entryForm';
 import { newId } from '../../src/app/ids';
 import { buildInitialLedger } from '../../src/app/setup';
 import { balanceOf, periodTotals } from '../../src/domain/ledger/balance';
@@ -109,5 +109,47 @@ describe('newId', () => {
     const ids = new Set(Array.from({ length: 200 }, () => newId('e')));
     expect(ids.size).toBe(200);
     expect([...ids].every((id) => id.startsWith('e-'))).toBe(true);
+  });
+});
+
+describe('R32: สูตรในช่องจำนวนเงินของฟอร์มเพิ่ม/แก้รายการ', () => {
+  const amountOf = (text: string) => buildEntry(accounts, form({ amount: text }), 'x', { allowFormula: true }).lines[0]!.amount;
+  const errorOf = (text: string) => () => amountOf(text);
+
+  it('บันทึกผลลัพธ์เป็นสตางค์ ไม่เก็บสูตร', () => {
+    const built = buildEntry(accounts, form({ amount: '120+35=' }), 'x', { allowFormula: true });
+    expect(built.lines.map((l) => l.amount)).toEqual([15_500, -15_500]);
+    expect(JSON.stringify(built)).not.toContain('120+35');
+  });
+  it('ข้อความผิดพลาดตาม R32.5', () => {
+    expect(errorOf('1÷0')).toThrow('หารด้วยศูนย์ไม่ได้');
+    expect(errorOf('10-20')).toThrow('จำนวนเงินต้องมากกว่า 0');
+    expect(errorOf('0.01÷3')).toThrow('จำนวนเงินต้องมากกว่า 0');
+    expect(errorOf('12+')).toThrow('อ่านสูตรไม่ได้ ตรวจตัวเลข เครื่องหมาย และวงเล็บ');
+    expect(errorOf('1+1'.padEnd(101))).toThrow('สูตรยาวเกินไป');
+    expect(errorOf('90,071,992,547,409.91+0.01')).toThrow('จำนวนเงินใหญ่เกินไป');
+    expect(errorOf('12+')).toThrow(EntryFormError);
+  });
+  it('ตัวเลขที่มีช่องว่างคั่นอ่านไม่ได้ (R32.3)', () => {
+    expect(errorOf('1 000')).toThrow('อ่านจำนวนเงินไม่ได้');
+    expect(amountOf('120=')).toBe(12_000);
+  });
+  it('R32.1: ผู้เรียกอื่น (เพิ่มด่วน) ไม่รับสูตร', () => {
+    expect(() => buildEntry(accounts, form({ amount: '120+35' }), 'x')).toThrow('อ่านจำนวนเงินไม่ได้');
+  });
+});
+
+describe('R32.6: ยอดที่ใช้ตรวจรายการซ้ำจากสลิป = ผลที่จะบันทึกจริง', () => {
+  it.each([
+    ['120', '120.00'],
+    ['120=', '120.00'],
+    ['120+35=', '155.00'],
+    ['1,234.50', '1,234.50'],
+    ['12 34', ''],
+    ['12+', ''],
+    ['10-20', ''],
+    ['', ''],
+  ])('"%s" -> "%s"', (text, expected) => {
+    expect(resolvedAmountText(text)).toBe(expected);
   });
 });
