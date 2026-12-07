@@ -912,6 +912,11 @@ select { font: inherit; }
 
 /* หน้าเข้าสู่ระบบ / บังคับเปลี่ยนรหัส (พื้นทึบ ไม่ใช้กระจก) */
 .auth-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+/* ลิงก์หน้าตาปุ่มในการ์ดหน้าเต็มจอ (หน้าไม่พบ) */
+.auth-card a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.auth-card a.btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* ข้อความระหว่างรอสคริปต์หลัก (index.html) ไม่ให้จอว่าง */
+.boot-loading { min-height: 100vh; margin: 0; display: grid; place-items: center; color: var(--muted); }
 /* หน้าล็อกอิน: โคมไฟทองแบบกระจก (ตกแต่ง) · แสงส่องฉากและขอบการ์ด · อนิเมชันใช้เฉพาะ transform/opacity · ฟอร์มเป็นพื้นทึบเสมอ มองเห็นและใช้ได้ทั้งไฟเปิด/ปิด */
 .login-scene { position: relative; overflow-x: clip; overflow-y: visible; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .login-scene > .auth-card { position: relative; z-index: 2; }

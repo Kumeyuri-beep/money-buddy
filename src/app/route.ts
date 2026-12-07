@@ -32,6 +32,12 @@ export function viewFromLocation(loc: LocationLike): RouteView | null {
   return VIEW_OF[path] ?? null;
 }
 
+/** path นี้มีหน้าจริงไหม (เว็บส่งทุก URL มาที่ index.html) · false = แสดงหน้า "ไม่พบหน้านี้" */
+export function isKnownPath(pathname: string): boolean {
+  const path = normalize(pathname);
+  return path === '/' || path === '/index.html' || Object.hasOwn(VIEW_OF, path) || investPageFromPath(path) !== null;
+}
+
 /** URL ปลายทางของหน้า: หน้าที่มีเส้นทางของตัวเองได้ /invest หรือ /tax · หน้าอื่นได้ "/" (หรือ hash ว่างใน harness) */
 export function urlForView(view: RouteView, loc: LocationLike & { search?: string }): string {
   const target = PATH_OF[view];
