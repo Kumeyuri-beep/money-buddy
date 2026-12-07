@@ -328,7 +328,9 @@ export function App() {
   if (state.status === 'loading') {
     return (
       <Shell showNav={false}>
-        <p className="muted">กำลังเปิดข้อมูล…</p>
+        <p className="muted" role="status">
+          กำลังเปิดข้อมูล…
+        </p>
       </Shell>
     );
   }
