@@ -14,9 +14,11 @@ import { WalletNames } from './WalletNames';
 import { LegacyDataCard } from './LegacyDataCard';
 import { ThemeSelector } from './ThemeSelector';
 import { useRepository } from './RepositoryContext';
+import { UserImagesCard } from './userImages/UserImagesCard';
+import type { BrandSettings } from '../domain/bills/brandSettings';
 
 /** หน้าโปรไฟล์: ชื่อผู้ใช้ เปลี่ยนรหัสผ่าน ออกจากระบบ (หัวหน้าหลักของแอปเป็น h1 แล้ว หน้านี้ใช้ h2) */
-export function AccountView({ onReset, onWalletsChanged, onBackedUp }: { onReset: () => void; onWalletsChanged: () => void; onBackedUp?: () => void }) {
+export function AccountView({ onReset, onWalletsChanged, onBackedUp, brand }: { onReset: () => void; onWalletsChanged: () => void; onBackedUp?: () => void; brand?: BrandSettings }) {
   const { userId, username, signOut } = useAccount();
   const repo = useRepository();
   const requestPassword = usePasswordPrompt();
@@ -104,6 +106,7 @@ export function AccountView({ onReset, onWalletsChanged, onBackedUp }: { onReset
           ออกจากระบบ
         </button>
       </section>
+      <UserImagesCard username={username} brand={brand} />
       <ThemeSelector />
       <WalletNames onChanged={onWalletsChanged} />
       <AccountKinds onChanged={onWalletsChanged} />
@@ -114,7 +117,7 @@ export function AccountView({ onReset, onWalletsChanged, onBackedUp }: { onReset
       </section>
       <section className="solid card account-privacy" aria-labelledby="privacy-title">
         <h2 id="privacy-title">ข้อมูลและความเป็นส่วนตัว</h2>
-        <p>ข้อมูลของคุณเป็นของคุณ ดาวน์โหลดได้ตลอด และลบบัญชีพร้อมข้อมูลทั้งหมดได้เอง</p>
+        <p>ข้อมูลของคุณเป็นของคุณ ดาวน์โหลดได้ตลอด และลบบัญชีพร้อมข้อมูลทั้งหมดได้เอง · ไฟล์สำรองไม่รวมรูปโปรไฟล์และโลโก้ (ดาวน์โหลดรูปได้บนคอมในการ์ดรูป)</p>
         <div className="actions">
           <button className="btn btn-primary" type="button" onClick={() => void doExport()}>
             ดาวน์โหลดข้อมูลของฉัน
@@ -139,7 +142,7 @@ export function AccountView({ onReset, onWalletsChanged, onBackedUp }: { onReset
       <section className="solid card account-danger" aria-labelledby="reset-title">
         <h2 id="reset-title">⚠ ล้างข้อมูลและเริ่มใหม่</h2>
         <p>
-          ล้างข้อมูลการเงินทั้งหมดของบัญชีนี้ (รายการ บิล ค่าตั้งค่า) แล้วเริ่มตั้งต้นใหม่ <strong>ย้อนกลับไม่ได้</strong> · บัญชีผู้ใช้ยังอยู่ · ระบบจะถามรหัสผ่านก่อนล้าง ควรกด "ดาวน์โหลดข้อมูลของฉัน" ด้านบนเก็บไว้ก่อน
+          ล้างข้อมูลการเงินทั้งหมดของบัญชีนี้ (รายการ บิล ค่าตั้งค่า) แล้วเริ่มตั้งต้นใหม่ รูปโปรไฟล์และรูปโลโก้ยังอยู่ <strong>ย้อนกลับไม่ได้</strong> · บัญชีผู้ใช้ยังอยู่ · ระบบจะถามรหัสผ่านก่อนล้าง ควรกด "ดาวน์โหลดข้อมูลของฉัน" ด้านบนเก็บไว้ก่อน
         </p>
         <div className="actions">
           <button className="btn btn-danger" type="button" onClick={onReset}>
@@ -153,7 +156,7 @@ export function AccountView({ onReset, onWalletsChanged, onBackedUp }: { onReset
           ลบบัญชี <strong>{username}</strong> ถาวร <strong>ย้อนกลับไม่ได้</strong> ต้องยืนยันด้วยรหัสผ่าน ควรดาวน์โหลดข้อมูลของคุณไว้ก่อน
         </p>
         <ul className="migrate-list">
-          <li>ถูกลบ: บัญชีผู้ใช้ และข้อมูลออนไลน์ทั้งหมด (กระเป๋า รายการ บิล ค่าตั้งค่า พอร์ตลงทุนและรายการซื้อขาย)</li>
+          <li>ถูกลบ: บัญชีผู้ใช้ และข้อมูลออนไลน์ทั้งหมด (กระเป๋า รายการ บิล ค่าตั้งค่า พอร์ตลงทุนและรายการซื้อขาย รูปโปรไฟล์และโลโก้)</li>
           <li>ไม่ถูกลบ: ข้อมูลเก่าที่เก็บในเบราว์เซอร์นี้ (ถ้ามี) และไฟล์ที่คุณดาวน์โหลดไว้</li>
           <li>ลบไม่ได้ภายใน 24 ชั่วโมงหลังเปลี่ยนรหัสผ่าน (กันผู้อื่นที่เข้าบัญชีคุณได้ไปเปลี่ยนรหัสแล้วลบข้อมูล)</li>
         </ul>

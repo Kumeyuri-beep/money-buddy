@@ -10,6 +10,8 @@ import { buildInitialLedger } from '../app/setup';
 import { db } from '../storage/instance';
 import { MoneyDB } from '../storage/db';
 import { LegacyDepsContext } from '../ui/RepositoryContext';
+import type { ImageSlot, UserImage, UserImageStore } from '../storage/userImages';
+import { UserImagesProvider } from '../ui/userImages/UserImagesContext';
 import { AccountChangedError, createDexieRepository, ImportUnconfirmedError, InvestmentImportError } from '../storage/ledgerRepository';
 import { emptyInvestments, type InvestmentData } from '../domain/invest/types';
 import { App } from '../ui/App';
@@ -104,6 +106,26 @@ function saveFaultRepository(lost: boolean) {
   return faultRepo;
 }
 
+/** ที่เก็บรูปจำลองในหน่วยความจำ (?images=1 ปกติ · fail = โหลดและบันทึกไม่ได้ · bomb = ค่าในฐานข้อมูลประกาศขนาดมหาศาล) */
+const simImages = new Map<ImageSlot, UserImage>();
+const imageSimStore: UserImageStore = {
+  load: async () => {
+    if (params.get('images') === 'fail') throw new Error('จำลอง: อ่านไม่ได้');
+    // หัว WebP (VP8X) ที่บอกขนาด 16000×16000 ต้องไม่ถูกถอดรหัส
+    if (params.get('images') === 'bomb') return [{ slot: 'avatar', mime: 'image/webp', data: 'UklGRhYAAABXRUJQVlA4WAoAAAAAAAAAfz4Afz4A' }];
+    return [...simImages.values()];
+  },
+  save: async (image) => {
+    if (params.get('images') === 'fail') throw new Error('บันทึกไม่สำเร็จ (จำลอง)');
+    simImages.set(image.slot, image);
+    (window as unknown as { __images?: UserImage[] }).__images = [...simImages.values()];
+  },
+  remove: async (slot) => {
+    simImages.delete(slot);
+    (window as unknown as { __images?: UserImage[] }).__images = [...simImages.values()];
+  },
+};
+
 /** StrictMode เรียก effect สองรอบ: ใส่ข้อมูลสมมติครั้งเดียว */
 let seedOnce: Promise<void> | null = null;
 
@@ -158,6 +180,10 @@ function Harness() {
               <App />
             </RepositoryProvider>
           </LegacyDepsContext.Provider>
+        ) : params.get('images') !== null ? (
+          <UserImagesProvider store={imageSimStore}>
+            <App />
+          </UserImagesProvider>
         ) : params.get('saveFault') !== null ? (
           <RepositoryProvider repository={saveFaultRepository(params.get('saveFault') === 'lost')}>
             <App />

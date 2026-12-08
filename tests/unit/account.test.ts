@@ -24,6 +24,24 @@ describe('เวอร์ชันนโยบายต้องอยู่ใ�
   });
 });
 
+describe('หน้ายืนยันล้างข้อมูลบอกว่ารูปไม่ถูกลบ', () => {
+  it('ข้อความอยู่ในหน้าต่างยืนยันรหัสผ่าน (ทุกทางที่ล้างข้อมูลผ่านหน้านี้)', () => {
+    const gate = import.meta.glob('/src/ui/DataSourceGate.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    expect(Object.values(gate)[0]).toContain('รูปโลโก้และรูปโปรไฟล์ไม่ถูกลบ ลบได้ที่หน้าโปรไฟล์');
+  });
+});
+
+describe('นโยบายครอบคลุมรูปที่อัปโหลด', () => {
+  const section = (id: string) => PRIVACY_POLICY.find((p) => p.id === id)?.paragraphs.join(' ') ?? '';
+  it('บอกว่าเก็บรูปอะไร ใครเปิดดูได้ ดาวน์โหลดอย่างไร และหายเมื่อลบบัญชี', () => {
+    expect(section('data')).toContain('รูปโปรไฟล์และรูปโลโก้');
+    expect(section('access')).toContain('รูปที่คุณอัปโหลด');
+    expect(section('rights')).toContain('ไฟล์นี้ไม่รวมรูป');
+    expect(section('rights')).toContain('ข้อมูลการเงิน และรูปที่อัปโหลด');
+    expect(section('rights')).not.toContain('ดาวน์โหลดข้อมูลทั้งหมดของคุณเป็นไฟล์สำรอง');
+  });
+});
+
 describe('ฐานข้อมูลรับเฉพาะเวอร์ชันนโยบายปัจจุบัน (ข)', () => {
   const sorted = Object.entries(migrations).sort(([a], [b]) => a.localeCompare(b)).map(([, sql]) => sql);
   it('migration ล่าสุดที่ประกาศ "current-policy-version" ต้องตรงกับ PRIVACY_POLICY_VERSION (กันลืมสลับฉบับปัจจุบันตอนแก้นโยบาย)', () => {

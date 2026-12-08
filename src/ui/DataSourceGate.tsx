@@ -5,6 +5,8 @@ import { getLocalOwner, hasLocalData } from '../storage/localOwner';
 import { StorageError } from '../storage/repository';
 import { supabase } from '../storage/supabase';
 import { createSupabaseRepository } from '../storage/supabaseRepository';
+import { createUserImageStore } from '../storage/userImages';
+import { UserImagesProvider } from './userImages/UserImagesContext';
 import { useAccount } from './AuthContext';
 import { RESET_CANCELLED_MESSAGE } from '../app/migrate';
 import { MigrationWizard } from './MigrationWizard';
@@ -32,7 +34,7 @@ export function DataSourceGate({ userId, children }: { userId: string; children:
       supabase
         ? createSupabaseRepository(supabase, userId, {
             getPasswordForReset: async () => {
-              const password = await requestPassword('ล้างข้อมูลออนไลน์ทั้งหมดของบัญชีนี้ ต้องยืนยันด้วยรหัสผ่านของคุณ การกระทำนี้ย้อนกลับไม่ได้ (ข้อมูลเดิมที่เก็บในเบราว์เซอร์ไม่ถูกลบ)', 'ล้างข้อมูลออนไลน์');
+              const password = await requestPassword('ล้างข้อมูลออนไลน์ทั้งหมดของบัญชีนี้ ต้องยืนยันด้วยรหัสผ่านของคุณ การกระทำนี้ย้อนกลับไม่ได้ (ข้อมูลเดิมที่เก็บในเบราว์เซอร์ไม่ถูกลบ) · รูปโลโก้และรูปโปรไฟล์ไม่ถูกลบ ลบได้ที่หน้าโปรไฟล์', 'ล้างข้อมูลออนไลน์');
               if (password === null) throw new StorageError(RESET_CANCELLED_MESSAGE);
               return password;
             },
@@ -40,6 +42,8 @@ export function DataSourceGate({ userId, children }: { userId: string; children:
         : null,
     [userId, requestPassword],
   );
+
+  const images = useMemo(() => (supabase ? createUserImageStore(supabase, userId) : null), [userId]);
 
   useEffect(() => {
     if (!online) {
@@ -88,7 +92,11 @@ export function DataSourceGate({ userId, children }: { userId: string; children:
         </main>
       );
     case 'online':
-      return online ? <RepositoryProvider repository={online}>{children}</RepositoryProvider> : null;
+      return online && images ? (
+        <RepositoryProvider repository={online}>
+          <UserImagesProvider store={images}>{children}</UserImagesProvider>
+        </RepositoryProvider>
+      ) : null;
     case 'migrate':
     case 'verify':
       return online ? <MigrationWizard key={state} userId={userId} online={online} mode={state} onDone={recheck} /> : null;

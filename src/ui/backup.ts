@@ -7,7 +7,10 @@ import { supabase } from '../storage/supabase';
 import { activeLedgerRepository, localLedgerRepository } from './RepositoryContext';
 
 export function saveJson(json: string, filename: string): void {
-  const blob = new Blob([json], { type: 'application/json' });
+  saveBlob(new Blob([json], { type: 'application/json' }), filename);
+}
+
+export function saveBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
