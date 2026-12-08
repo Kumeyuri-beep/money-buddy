@@ -4,6 +4,10 @@ import { readDrawerCollapsed, storeDrawerCollapsed } from '../app/drawerPref';
 import { isDesktopScreen, toggleThemeChoice } from '../app/theme';
 import { BRAND_COLORS, DEFAULT_BRAND, resolveBrand, type BrandColor, type BrandSettings, type MenuNames } from '../domain/bills/brandSettings';
 import { useThemeChoice } from './useThemeChoice';
+import type { UserImage } from '../storage/userImages';
+import { ImageFileButton } from './userImages/ImageFileButton';
+import { UserImageCanvas } from './userImages/UserImageCanvas';
+import { useUserImages } from './userImages/UserImagesContext';
 
 export interface DrawerItem<Id extends string> {
   id: Id;
@@ -145,15 +149,38 @@ function BrandEditor({ brand, onSave, onDone }: { brand: Required<BrandSettings>
   const [logoColor, setLogoColor] = useState<BrandColor>(brand.logoColor);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
+  const store = useUserImages();
+  /** รูปโลโก้ที่เลือกไว้แต่ยังไม่บันทึก · 'remove' = จะลบรูปตอนกดบันทึก */
+  const [pending, setPending] = useState<UserImage | 'remove' | null>(null);
+  const shownLogo = pending === 'remove' ? undefined : (pending ?? store?.images.logo);
+  const [preparing, setPreparing] = useState(false);
+  const pickRef = useRef<HTMLButtonElement>(null);
   const appRef = useRef<HTMLInputElement>(null);
   const logoRef = useRef<HTMLInputElement>(null);
   /** ข้อความปัญหาขึ้นต้นด้วยชื่อช่อง (brandPatch) ใช้ผูกกับช่องที่ผิด */
   const badLogo = problem.startsWith('ตัวอักษรโลโก้');
   const badApp = problem.startsWith('ชื่อแอป');
+  /** บันทึกชื่อ/สีก่อนเสมอ (ค่าผิดหรือบันทึกไม่ได้จะไม่แตะรูป) แล้วค่อยรูป */
+  const apply = async (input: BrandInput | null): Promise<string | null> => {
+    let namesSaved = false;
+    try {
+      const problem = await onSave(input);
+      if (problem) return problem;
+      namesSaved = true;
+      if (input === null) {
+        if (store?.images.logo) await store.remove('logo'); // "ค่าเดิม" ลบรูปด้วย
+      } else if (pending === 'remove') await store?.remove('logo');
+      else if (pending) await store?.save(pending);
+      return null;
+    } catch (e) {
+      const why = e instanceof Error && e.message ? e.message : 'บันทึกไม่สำเร็จ ลองอีกครั้ง';
+      return namesSaved ? `บันทึกชื่อและสีแล้ว แต่รูปโลโก้ไม่สำเร็จ: ${why}` : `รูปโลโก้: ${why}`;
+    }
+  };
   const run = async (input: BrandInput | null) => {
-    if (busy) return;
+    if (busy || preparing) return;
     setBusy(true);
-    const p = await onSave(input);
+    const p = await apply(input);
     setBusy(false);
     if (p) {
       setProblem(p);
@@ -199,6 +226,29 @@ function BrandEditor({ brand, onSave, onDone }: { brand: Required<BrandSettings>
           </label>
         ))}
       </fieldset>
+      {store ? (
+        <div className="drawer-field" role="group" aria-label="รูปโลโก้">
+          <span>รูปโลโก้ (ใช้แทนตัวอักษร)</span>
+          <div className="drawer-logo-pick">
+            <span className="drawer-logo" data-color={logoColor} aria-hidden="true">
+              <UserImageCanvas image={shownLogo} fallback={logoText} />
+            </span>
+            <ImageFileButton buttonRef={pickRef} onWorking={setPreparing} label={shownLogo ? 'เลือกรูปใหม่' : 'เลือกรูป'} ariaLabel={shownLogo ? 'เลือกรูปใหม่ สำหรับโลโก้' : 'เลือกรูปโลโก้'} busy={busy} onProblem={setProblem} onPicked={(image) => setPending({ slot: 'logo', ...image })} />
+            {shownLogo ? (
+              <button type="button" className="btn" aria-label="ลบรูปโลโก้" aria-disabled={busy || undefined} onClick={() => {
+                if (busy) return;
+                setPending(store.images.logo ? 'remove' : null);
+                requestAnimationFrame(() => pickRef.current?.focus()); // ปุ่มนี้กำลังจะหาย
+              }}>
+                ลบรูป
+              </button>
+            ) : null}
+          </div>
+          <span className="drawer-edit-hint" role="status">
+            {pending === 'remove' ? 'จะลบรูปเมื่อกดบันทึก' : pending ? 'ตัวอย่าง ยังไม่บันทึก กดบันทึกด้านล่าง' : 'PNG, JPG, WebP · ตัดเป็นสี่เหลี่ยมจากกลางรูป'}
+          </span>
+        </div>
+      ) : null}
       <p className="drawer-edit-hint">ชื่อแท็บเบราว์เซอร์ยังเป็น "Money Buddy" เสมอ</p>
       {problem ? (
         <p id="drawer-brand-problem" role="alert" className="drawer-edit-problem">
@@ -206,18 +256,18 @@ function BrandEditor({ brand, onSave, onDone }: { brand: Required<BrandSettings>
         </p>
       ) : null}
       <div className="drawer-form-actions">
-        <button type="submit" className="btn btn-primary" aria-disabled={busy || undefined}>
+        <button type="submit" className="btn btn-primary" aria-disabled={busy || preparing || undefined}>
           บันทึก
         </button>
-        <button type="button" className="btn" aria-disabled={busy || undefined} aria-describedby="drawer-brand-default" onClick={() => void run(null)}>
+        <button type="button" className="btn" aria-disabled={busy || preparing || undefined} aria-describedby="drawer-brand-default" onClick={() => void run(null)}>
           ค่าเดิม
         </button>
         <button type="button" className="btn" aria-disabled={busy || undefined} onClick={() => { if (!busy) onDone(); }}>
           ยกเลิก
         </button>
       </div>
-      <span id="drawer-brand-default" className="sr-only">
-        กลับเป็น {DEFAULT_BRAND.appName} ตัวอักษร {DEFAULT_BRAND.logoText} สีม่วง และบันทึกทันที
+      <span id="drawer-brand-default" className="drawer-edit-hint">
+        ค่าเดิม = {DEFAULT_BRAND.appName} ตัวอักษร {DEFAULT_BRAND.logoText} สีม่วง{store ? ' ลบรูปโลโก้' : ''} และบันทึกทันที
       </span>
     </form>
   );
@@ -229,6 +279,7 @@ export function Drawer<Id extends string>({ groups, current, onSelect, accountNa
   const [editingBrand, setEditingBrand] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const shownBrand = resolveBrand(brand);
+  const userImages = useUserImages()?.images;
   const nameOf = (id: Id, fallback: string) => (menuNames as Partial<Record<string, string>> | undefined)?.[id] ?? fallback;
   /** ปิดช่องแก้แล้วคืนโฟกัสให้ปุ่มดินสอเดิม */
   const focusLater = (selector: string) => requestAnimationFrame(() => navRef.current?.querySelector<HTMLElement>(selector)?.focus());
@@ -257,7 +308,7 @@ export function Drawer<Id extends string>({ groups, current, onSelect, accountNa
       <div className="drawer-head">
         <div className="drawer-brand">
           <span className="drawer-logo" data-color={shownBrand.logoColor} aria-hidden="true">
-            {shownBrand.logoText}
+            <UserImageCanvas image={userImages?.logo} fallback={shownBrand.logoText} />
           </span>
           <span className={collapsed ? 'sr-only' : 'drawer-label'} title={collapsed ? undefined : shownBrand.appName}>
             {shownBrand.appName}
@@ -358,7 +409,7 @@ export function Drawer<Id extends string>({ groups, current, onSelect, accountNa
         </div>
         <button type="button" className={profileActive ? 'drawer-item drawer-item-active drawer-profile' : 'drawer-item drawer-profile'} aria-current={profileActive ? 'page' : undefined} title={collapsed ? 'โปรไฟล์และการตั้งค่า' : undefined} onClick={onProfile}>
           <span className="drawer-avatar" aria-hidden="true">
-            {name.trim().charAt(0).toUpperCase() || '?'}
+            <UserImageCanvas image={userImages?.avatar} fallback={name.trim().charAt(0).toUpperCase() || '?'} />
           </span>
           <span className={collapsed ? 'sr-only' : 'drawer-profile-text'}>
             <span className="drawer-profile-name">{name}</span>

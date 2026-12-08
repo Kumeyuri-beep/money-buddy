@@ -587,7 +587,7 @@ export function App() {
           onCashFlowView={saveCashFlowView}
         />
       ) : view === 'account' ? (
-        <AccountView onReset={() => void reset()} onWalletsChanged={() => void refresh()} onBackedUp={() => void refresh()} />
+        <AccountView onReset={() => void reset()} brand={state.settings.brand} onWalletsChanged={() => void refresh()} onBackedUp={() => void refresh()} />
       ) : view === 'averaging' ? (
         <AveragingView />
       ) : view === 'retirement' ? (

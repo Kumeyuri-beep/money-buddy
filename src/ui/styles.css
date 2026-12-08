@@ -1493,6 +1493,31 @@ select { font: inherit; }
   .add-fab:active { transform: scale(0.96); }
   .add-fab:focus-visible { outline: 2px solid var(--hv-focus); outline-offset: 2px; }
 }
+/* รูปที่ผู้ใช้อัปโหลด (canvas) · อัปโหลดได้บนคอมเท่านั้น */
+.user-image { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.user-image[hidden] { display: none; }
+.user-image-card { display: none; }
+@media (min-width: 1024px) {
+  .user-image-card { display: block; }
+  .user-image-row { display: flex; align-items: flex-start; gap: 16px; margin-top: 16px; }
+  .user-image-row p { margin: 0 0 8px; }
+  .user-image-row .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .user-image-card [role="status"]:not(:empty), .user-image-card [role="alert"] { margin-top: 8px; }
+  .user-image-preview { flex: none; width: 96px; height: 96px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid var(--ov-14); border-radius: 20px; background: var(--avatar-bg); font-size: 32px; font-weight: 700; }
+  .user-image-round { border-radius: 50%; }
+  .user-image-brand { background: var(--hv-logo); color: var(--hv-on-accent); }
+  .user-image-brand[data-color='blue'] { background: var(--brand-blue); }
+  .user-image-brand[data-color='teal'] { background: var(--brand-teal); }
+  .user-image-brand[data-color='orange'] { background: var(--brand-orange); }
+  .user-image-brand[data-color='pink'] { background: var(--brand-pink); }
+  .user-image-brand[data-color]:has(.user-image:not([hidden])) { background: transparent; }
+  /* เมนูย่อ: แสดงโลโก้เหนือปุ่มขยายเมื่อเป็นรูปที่อัปโหลด (ตัวอักษรเดิมยังซ่อนตามเดิม) */
+  .drawer-narrow .drawer-head:has(.user-image:not([hidden])) { flex-direction: column; }
+  .drawer-narrow .drawer-brand:has(.user-image:not([hidden])) { display: flex; flex: none; }
+  .drawer-narrow .drawer-brand .drawer-logo + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .drawer-logo-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .drawer-logo-pick .btn { min-height: 36px; padding: 0 10px; font-size: 14px; }
+}
 /* โหมดสีบังคับของ Windows ลบพื้นทิ้ง: หน้าปัจจุบันต้องยังเห็นด้วยเส้นกรอบ */
 @media (min-width: 1024px) and (forced-colors: active) {
   .drawer-swatch-dot, .drawer-logo { forced-color-adjust: none; }

@@ -5,6 +5,8 @@ import { getLocalOwner, hasLocalData } from '../storage/localOwner';
 import { StorageError } from '../storage/repository';
 import { supabase } from '../storage/supabase';
 import { createSupabaseRepository } from '../storage/supabaseRepository';
+import { createUserImageStore } from '../storage/userImages';
+import { UserImagesProvider } from './userImages/UserImagesContext';
 import { useAccount } from './AuthContext';
 import { RESET_CANCELLED_MESSAGE } from '../app/migrate';
 import { MigrationWizard } from './MigrationWizard';
@@ -40,6 +42,8 @@ export function DataSourceGate({ userId, children }: { userId: string; children:
         : null,
     [userId, requestPassword],
   );
+
+  const images = useMemo(() => (supabase ? createUserImageStore(supabase, userId) : null), [userId]);
 
   useEffect(() => {
     if (!online) {
@@ -88,7 +92,11 @@ export function DataSourceGate({ userId, children }: { userId: string; children:
         </main>
       );
     case 'online':
-      return online ? <RepositoryProvider repository={online}>{children}</RepositoryProvider> : null;
+      return online && images ? (
+        <RepositoryProvider repository={online}>
+          <UserImagesProvider store={images}>{children}</UserImagesProvider>
+        </RepositoryProvider>
+      ) : null;
     case 'migrate':
     case 'verify':
       return online ? <MigrationWizard key={state} userId={userId} online={online} mode={state} onDone={recheck} /> : null;
