@@ -34,7 +34,7 @@ export function DataSourceGate({ userId, children }: { userId: string; children:
       supabase
         ? createSupabaseRepository(supabase, userId, {
             getPasswordForReset: async () => {
-              const password = await requestPassword('ล้างข้อมูลออนไลน์ทั้งหมดของบัญชีนี้ ต้องยืนยันด้วยรหัสผ่านของคุณ การกระทำนี้ย้อนกลับไม่ได้ (ข้อมูลเดิมที่เก็บในเบราว์เซอร์ไม่ถูกลบ)', 'ล้างข้อมูลออนไลน์');
+              const password = await requestPassword('ล้างข้อมูลออนไลน์ทั้งหมดของบัญชีนี้ ต้องยืนยันด้วยรหัสผ่านของคุณ การกระทำนี้ย้อนกลับไม่ได้ (ข้อมูลเดิมที่เก็บในเบราว์เซอร์ไม่ถูกลบ) · รูปโลโก้และรูปโปรไฟล์ไม่ถูกลบ ลบได้ที่หน้าโปรไฟล์', 'ล้างข้อมูลออนไลน์');
               if (password === null) throw new StorageError(RESET_CANCELLED_MESSAGE);
               return password;
             },

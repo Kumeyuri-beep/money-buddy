@@ -12,7 +12,7 @@ const download = (image: UserImage, name: string) =>
 
 const errorText = (e: unknown) => (e instanceof Error && e.message ? e.message : 'ทำไม่สำเร็จ ลองอีกครั้ง');
 
-/** การ์ดรูปในหน้าโปรไฟล์ (บนคอมเท่านั้น) · โลโก้เปลี่ยนจากหัวเมนูซ้าย ที่นี่ดาวน์โหลดได้ */
+/** การ์ดรูปในหน้าโปรไฟล์ (บนคอมเท่านั้น) · โลโก้เปลี่ยนจากหัวเมนูซ้าย ที่นี่ดาวน์โหลดและลบได้ */
 export function UserImagesCard({ username, brand }: { username: string; brand?: BrandSettings }) {
   const store = useUserImages();
   const [pending, setPending] = useState<UserImage | null>(null);
@@ -20,6 +20,9 @@ export function UserImagesCard({ username, brand }: { username: string; brand?: 
   const [problem, setProblem] = useState('');
   const [note, setNote] = useState('');
   const pickRef = useRef<HTMLButtonElement>(null);
+  const [logoNote, setLogoNote] = useState('');
+  const [logoProblem, setLogoProblem] = useState('');
+  const logoStatusRef = useRef<HTMLDivElement>(null);
   if (!store) return null;
   const { avatar, logo } = store.images;
   const shown = pending ?? avatar;
@@ -40,6 +43,21 @@ export function UserImagesCard({ username, brand }: { username: string; brand?: 
       backToPick();
     } catch (e) {
       setProblem(errorText(e));
+    }
+    setBusy(false);
+  };
+
+  const removeLogo = async () => {
+    if (busy) return;
+    setBusy(true);
+    setLogoProblem('');
+    setLogoNote('');
+    try {
+      await store.remove('logo');
+      setLogoNote('ลบรูปโลโก้แล้ว');
+      requestAnimationFrame(() => logoStatusRef.current?.focus()); // ปุ่มที่กดหายไป
+    } catch (e) {
+      setLogoProblem(errorText(e));
     }
     setBusy(false);
   };
@@ -101,14 +119,25 @@ export function UserImagesCard({ username, brand }: { username: string; brand?: 
           <p>
             <strong>โลโก้แอป</strong> <span className="muted small">{logo ? '' : none('(ยังไม่มีรูป ใช้ตัวอักษร)')}</span>
           </p>
-          <p className="muted small">เปลี่ยนหรือลบโลโก้ได้จากปุ่มดินสอที่หัวเมนูซ้าย · ไอคอนแอปบนเครื่องและแท็บเบราว์เซอร์ไม่เปลี่ยน</p>
+          <p className="muted small">เปลี่ยนโลโก้ได้จากปุ่มดินสอที่หัวเมนูซ้าย · ไอคอนแอปบนเครื่องและแท็บเบราว์เซอร์ไม่เปลี่ยน</p>
           {logo ? (
             <div className="actions">
               <button type="button" className="btn btn-ghost" onClick={() => download(logo, 'logo')}>
                 ดาวน์โหลดโลโก้
               </button>
+              <button type="button" className="btn btn-ghost" aria-disabled={busy || undefined} onClick={() => void removeLogo()}>
+                ลบโลโก้
+              </button>
             </div>
           ) : null}
+          {logoProblem ? (
+            <p role="alert" className="auth-error">
+              {logoProblem}
+            </p>
+          ) : null}
+          <div role="status" className="auth-ok" tabIndex={-1} ref={logoStatusRef}>
+            {logo ? '' : logoNote}
+          </div>
         </div>
       </div>
     </section>

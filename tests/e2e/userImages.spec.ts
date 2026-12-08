@@ -120,6 +120,21 @@ test.describe('อัปโหลดรูป (คอม)', () => {
     expect(await stored(page)).toEqual([]);
   });
 
+  test('ลบโลโก้จากหน้าโปรไฟล์ได้ โฟกัสไม่หลุด', async ({ page }) => {
+    await openProfile(page);
+    const nav = page.getByRole('navigation', { name: 'เมนูหลัก' });
+    await nav.locator('.drawer-brand').hover();
+    await nav.getByRole('button', { name: 'แก้ชื่อแอปและโลโก้' }).click();
+    await expect(nav.getByRole('button', { name: 'เลือกรูปโลโก้' })).toBeVisible();
+    await putFile(nav, 'logo.png', { kind: 'png', width: 300, height: 300 });
+    await expect(nav.getByText('ตัวอย่าง ยังไม่บันทึก กดบันทึกด้านล่าง')).toBeVisible();
+    await nav.getByRole('button', { name: 'บันทึก', exact: true }).click();
+    await card(page).getByRole('button', { name: 'ลบโลโก้' }).click();
+    await expect(card(page).getByRole('status').filter({ hasText: 'ลบรูปโลโก้แล้ว' })).toBeFocused();
+    await expect(nav.locator('.drawer-head .drawer-logo canvas')).toHaveCount(0);
+    expect(await stored(page)).toEqual([]);
+  });
+
   for (const mode of ['fail', 'bomb']) {
     test(`โหลดรูปไม่ได้/รูปในฐานข้อมูลผิดปกติ (${mode}) = ใช้ตัวอักษรเดิม แอปใช้ได้`, async ({ page }) => {
       await openProfile(page, mode);

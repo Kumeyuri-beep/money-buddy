@@ -1503,6 +1503,7 @@ select { font: inherit; }
   .user-image-row p { margin: 0 0 8px; }
   .user-image-row .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
   .user-image-card [role="status"]:not(:empty), .user-image-card [role="alert"] { margin-top: 8px; }
+  .user-image-card [role="status"]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   .user-image-preview { flex: none; width: 96px; height: 96px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid var(--ov-14); border-radius: 20px; background: var(--avatar-bg); font-size: 32px; font-weight: 700; }
   .user-image-round { border-radius: 50%; }
   .user-image-brand { background: var(--hv-logo); color: var(--hv-on-accent); }
