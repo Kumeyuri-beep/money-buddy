@@ -2548,3 +2548,10 @@ secrets: [ใส่แล้ว / ยังไม่ใส่] (ถ้าใส�
 ## 165. อัปโหลดโลโก้และรูปโปรไฟล์: ข้อเสนอ (8 ธ.ค. 2569) · รอเจ้าของอนุมัติ
 - `docs/proposals/upload-logo-avatar.md` · ยังไม่มีโค้ด ยังไม่มี migration · security-auditor ผ่านรอบสอง
 - รอเจ้าของตัดสิน 4 ข้อท้ายข้อเสนอ (ที่เก็บรูป · การครอป · รูปในไฟล์สำรอง · ขึ้นเวอร์ชันนโยบาย)
+
+## 166. อัปโหลดรูป PR 1 (ตารางและชั้นเก็บรูป) · หยุดที่ dry-run (8 ธ.ค. 2569)
+- เจ้าของอนุมัติข้อเสนอทั้ง 4 ข้อและ migration 2 ตัว · branch `auto/user-images-db` (ยังไม่เปิด PR)
+- เตรียมแล้ว: migration `20261210000400_user_images.sql` · `supabase/tests/user_images_test.sql` · `src/storage/userImages.ts` · `tests/live/userImages.live.ts` · typecheck และ npm test ผ่าน
+- **ล้ม:** dry-run ด้วย `admin:sql-tests` เชื่อมต่อฐานข้อมูลไม่ได้ (ECONNRESET) 2 ครั้ง ก่อนรันไฟล์ใด · **ยังไม่ได้ใส่ migration ใดๆ ฐานข้อมูลไม่ถูกแตะ**
+- วิธี dry-run: ต่อเนื้อ migration ไว้หน้า `user_images_test.sql` ชั่วคราว (ไม่ commit) แล้วรันชุดเต็ม
+- ต่อจากนี้: dry-run → ใส่ → เทสต์ SQL ครบ → security-auditor → live-contract บน branch → PR → merge → live-contract บน main · แล้ว PR 2 (หน้าจอ + นโยบาย + migration ตัวที่ 2 หลังเจ้าของอ่านข้อความ)

@@ -44,4 +44,4 @@ export function confirmationMatches(typed, expected) {
 }
 
 /** ตารางข้อมูลที่ผูกกับผู้ใช้ (นับแถวก่อน/หลังลบ) */
-export const COUNT_TABLES = ['profiles', 'accounts', 'entries', 'lines', 'bills', 'settings', 'assets', 'trades', 'asset_prices'];
+export const COUNT_TABLES = ['profiles', 'accounts', 'entries', 'lines', 'bills', 'settings', 'assets', 'trades', 'asset_prices', 'fx_rates', 'fx_exchanges', 'asset_categories', 'user_images'];

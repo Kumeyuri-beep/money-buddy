@@ -78,8 +78,13 @@ describe('confirmationPhrase (ใช้ --force กับบัญชีเส�
 });
 
 describe('scripts/delete-user.mjs (โครงสร้าง)', () => {
-  it('นับแถวทุกตารางข้อมูลที่ผูกผู้ใช้ ไม่ตกตาราง (รวม profiles)', () => {
-    expect([...COUNT_TABLES].sort()).toEqual(['accounts', 'asset_prices', 'assets', 'bills', 'entries', 'lines', 'profiles', 'settings', 'trades']);
+  it('นับแถวทุกตารางข้อมูลที่ผูกผู้ใช้ ไม่ตกตาราง (รวม profiles) · เทียบกับทุกตารางใน migration ที่มี user_id', () => {
+    const migrations = import.meta.glob('/supabase/migrations/*.sql', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const tables = Object.values(migrations).flatMap((sql) =>
+      [...sql.replace(/\r/g, '').matchAll(/^create table public\.(\w+) \(\n([\s\S]*?)^\);/gm)].filter((m) => /^\s*user_id uuid/m.test(m[2]!)).map((m) => m[1]!),
+    );
+    expect(tables).toContain('user_images');
+    expect([...COUNT_TABLES].sort()).toEqual(tables.sort());
   });
   it('นับผู้ใช้ซ้ำหลังรอยืนยัน และยืนยันผลหลังลบเฉพาะ 404/user_not_found', () => {
     expect(src).toContain('rescanned');
