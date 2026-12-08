@@ -60,8 +60,10 @@ describe('user_images: บันทึกและแยกข้อมูลต
   it('B ไม่เห็น แก้ ลบ หรือเขียนแทนของ A ไม่ได้ (REST ตรง)', async () => {
     expect(await store(b).load()).toEqual([]);
     expect((await b.client.from('user_images').select('slot').eq('user_id', a.id)).data).toEqual([]);
-    await b.client.from('user_images').update({ data: webp(9) }).eq('user_id', a.id);
-    await b.client.from('user_images').delete().eq('user_id', a.id);
+    const update = await b.client.from('user_images').update({ data: webp(9) }, { count: 'exact' }).eq('user_id', a.id);
+    expect([update.error, update.count]).toEqual([null, 0]);
+    const removed = await b.client.from('user_images').delete({ count: 'exact' }).eq('user_id', a.id);
+    expect([removed.error, removed.count]).toEqual([null, 0]);
     const insert = await b.client.from('user_images').insert({ user_id: a.id, slot: 'avatar', mime: 'image/webp', data: webp(9) });
     expect(insert.error?.code).toBe('42501');
     expect(await rowsOf(a.id)).toEqual([{ slot: 'logo', data: webp(2) }]);

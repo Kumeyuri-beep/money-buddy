@@ -106,18 +106,24 @@ begin
   perform set_config('request.headers', '', true);
   perform pg_temp.logout();
 
-  -- T6 ยังไม่เปลี่ยนรหัสผ่าน = อ่านและเขียนไม่ได้
+  -- T6 ยังไม่เปลี่ยนรหัสผ่าน = อ่านและเขียนไม่ได้ (มีแถวของตัวเองอยู่ก็ไม่เห็น)
+  insert into public.user_images (user_id, slot, mime, data) values (uc, 'avatar', 'image/webp', pg_temp.webp(40));
   perform pg_temp.login(uc);
+  select count(*) into n from public.user_images;
+  if n <> 0 then raise exception 'FAIL: T6 ยังไม่เปลี่ยนรหัสแต่อ่านได้ %', n; end if;
   st := pg_temp.state_of(format('insert into public.user_images (slot, mime, data) values (%L, %L, %L)', 'logo', 'image/webp', pg_temp.webp(40)));
   if st is distinct from '42501' then raise exception 'FAIL: T6 ต้อง 42501 ได้ %', coalesce(st, 'สำเร็จ'); end if;
   perform pg_temp.logout();
 
   -- T7 ลบผู้ใช้ = แถวรูปหายตาม cascade (ของคนอื่นยังอยู่)
+  insert into public.user_images (user_id, slot, mime, data) values (ub, 'logo', 'image/webp', pg_temp.webp(40));
   select count(*) into n from public.user_images where user_id = ua;
   if n <> 2 then raise exception 'FAIL: T7 แถวของ A ก่อนลบต้องมี 2 ได้ %', n; end if;
   delete from auth.users where id = ua;
   select count(*) into n from public.user_images where user_id = ua;
   if n <> 0 then raise exception 'FAIL: T7 แถวยังค้าง %', n; end if;
+  select count(*) into n from public.user_images where user_id = ub;
+  if n <> 1 then raise exception 'FAIL: T7 แถวของคนอื่นต้องยังอยู่ ได้ %', n; end if;
 
   raise exception 'TESTS_PASSED';
 end
