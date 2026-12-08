@@ -18,6 +18,11 @@ export const supabase: SupabaseClient | null =
       })
     : null;
 
+/** ตัวต่อชั่วคราวสำหรับตรวจรหัสผ่านอย่างเดียว: ไม่เก็บและไม่ต่ออายุเซสชัน ไม่ใช้ที่เก็บร่วมกับตัวต่อหลัก */
+export function createVerifyClient(): SupabaseClient | null {
+  return url && anonKey ? createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'mb-verify' } }) : null;
+}
+
 /** ส่วน auth ที่ use case ใช้ · ออกจากระบบแบบ local (ไม่เตะเครื่องอื่นของผู้ใช้ออก) */
 export const authApi: AuthApi | null = supabase
   ? {

@@ -999,6 +999,12 @@ select { font: inherit; }
 .migrate-list { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .migrate-check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .migrate-check input { width: 20px; height: 20px; }
+.legacy-table { width: 100%; border-collapse: collapse; }
+.legacy-table th, .legacy-table td { padding: 6px 8px; border-bottom: 1px solid var(--ov-16); text-align: right; font-variant-numeric: tabular-nums; }
+.legacy-table th:first-child { text-align: left; }
+.legacy-card p { max-width: 70ch; }
+.legacy-card .auth-ok:empty { min-height: 0; margin-top: -12px; }
+.entry-form:has(.legacy-table) .auth-ok:empty { min-height: 0; margin-top: -16px; }
 .migrate-table-wrap { overflow-x: auto; }
 .migrate-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .migrate-table th, .migrate-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--ov-10); }

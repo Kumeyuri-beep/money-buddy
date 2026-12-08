@@ -6,7 +6,7 @@ import { getLocalOwner } from '../storage/localOwner';
 import { supabase } from '../storage/supabase';
 import { activeLedgerRepository, localLedgerRepository } from './RepositoryContext';
 
-function saveJson(json: string, filename: string): void {
+export function saveJson(json: string, filename: string): void {
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

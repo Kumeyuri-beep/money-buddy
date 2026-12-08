@@ -11,6 +11,7 @@ import { PolicyText } from './PolicyText';
 import { CategoryNames } from './CategoryNames';
 import { AccountKinds } from './AccountKinds';
 import { WalletNames } from './WalletNames';
+import { LegacyDataCard } from './LegacyDataCard';
 import { ThemeSelector } from './ThemeSelector';
 import { useRepository } from './RepositoryContext';
 
@@ -97,7 +98,7 @@ export function AccountView({ onReset, onWalletsChanged, onBackedUp }: { onReset
           ชื่อผู้ใช้: <strong>{username}</strong>
         </p>
         <p className="muted small">
-          ข้อมูลการเงินของคุณเก็บในบัญชีออนไลน์ของคุณ แยกจากผู้ใช้คนอื่น (ผู้ดูแลระบบอ่านได้ทางเทคนิค ดูนโยบายด้านล่าง) ข้อมูลเดิมที่เคยเก็บในเบราว์เซอร์นี้ (ถ้ามี) ยังอยู่และไม่ถูกลบ ควรสำรองข้อมูลเป็นประจำ
+          ข้อมูลการเงินของคุณเก็บในบัญชีออนไลน์ของคุณ แยกจากผู้ใช้คนอื่น (ผู้ดูแลระบบอ่านได้ทางเทคนิค ดูนโยบายด้านล่าง) ข้อมูลเดิมที่เคยเก็บในเบราว์เซอร์นี้ (ถ้ามี) ยังอยู่และไม่ถูกลบเอง ควรสำรองข้อมูลเป็นประจำ
         </p>
         <button className="btn btn-ghost" onClick={() => void signOut()}>
           ออกจากระบบ
@@ -134,6 +135,7 @@ export function AccountView({ onReset, onWalletsChanged, onBackedUp }: { onReset
           <PolicyText />
         </details>
       </section>
+      <LegacyDataCard />
       <section className="solid card account-danger" aria-labelledby="reset-title">
         <h2 id="reset-title">⚠ ล้างข้อมูลและเริ่มใหม่</h2>
         <p>

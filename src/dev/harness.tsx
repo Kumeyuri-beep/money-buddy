@@ -1,13 +1,15 @@
 /**
  * ชุดทดสอบหน้าจอบนเครื่องผู้พัฒนาเท่านั้น (เปิดผ่าน `npm run dev` ที่ /harness.html) ไม่ถูกรวมใน build จริง (vite build ใช้ index.html ตัวเดียว)
  * ติดตั้งแอปบนข้อมูลในเครื่อง (Dexie ของเบราว์เซอร์นั้น) ข้ามการล็อกอิน เพื่อถ่ายภาพหน้าจอ 360px ด้วยเบราว์เซอร์แบบไม่มีหน้าต่าง
- * พารามิเตอร์: ?seed=1 ใส่ข้อมูลสมมติ · ?investDemo=1 ใส่ข้อมูลลงทุนสมมติ (src/dev/investDemo.ts) · ?view=<ชื่อเมนู> เปิดหน้านั้น · ?menu=1 เปิดเมนูมือถือ · ?saveFault=lost|down จำลองเน็ตหลุดตอนบันทึก (?saveDelay=ms หน่วงก่อนล้ม)
+ * พารามิเตอร์: ?seed=1 ใส่ข้อมูลสมมติ · ?investDemo=1 ใส่ข้อมูลลงทุนสมมติ (src/dev/investDemo.ts) · ?view=<ชื่อเมนู> เปิดหน้านั้น · ?menu=1 เปิดเมนูมือถือ · ?legacy=same|missing|offline|other|light การ์ดลบข้อมูลเก่า (ฐานจำลอง mb-legacy-*) · ?saveFault=lost|down จำลองเน็ตหลุดตอนบันทึก (?saveDelay=ms หน่วงก่อนล้ม)
  * ห้ามใส่ข้อมูลการเงินจริง ข้อมูลทั้งหมดเป็นตัวเลขสมมติ
  */
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { buildInitialLedger } from '../app/setup';
 import { db } from '../storage/instance';
+import { MoneyDB } from '../storage/db';
+import { LegacyDepsContext } from '../ui/RepositoryContext';
 import { AccountChangedError, createDexieRepository, ImportUnconfirmedError, InvestmentImportError } from '../storage/ledgerRepository';
 import { emptyInvestments, type InvestmentData } from '../domain/invest/types';
 import { App } from '../ui/App';
@@ -52,6 +54,29 @@ async function seed(): Promise<void> {
 let wizardRepo: ReturnType<typeof wizardDemoRepository> | null = null;
 const wizardOnline = () => (wizardRepo ??= wizardDemoRepository(params.get('wizard') as WizardDemoKind));
 
+/** ?legacy=: ฐาน "ในเครื่อง" กับ "บนเว็บ" แยกกันและเป็นของจำลองทั้งคู่ ไม่แตะฐาน 'money-buddy' */
+const legacySimDb = new MoneyDB('mb-legacy-local');
+const legacyWebDb = new MoneyDB('mb-legacy-web');
+async function seedLegacy(kind: string): Promise<void> {
+  const web = createDexieRepository(legacyWebDb);
+  const old = createDexieRepository(legacySimDb);
+  if (!(await web.isEmpty())) return; // เปิดซ้ำหลังลบ: ไม่ใส่ข้อมูลเก่ากลับ
+  const initial = buildInitialLedger([{ name: 'เงินสด', opening: '1000' }], '2026-11-01');
+  await web.saveInitialLedger(initial);
+  await old.saveInitialLedger(initial);
+  const wallet = initial.accounts.find((a) => a.type === 'asset')!;
+  const food = initial.accounts.find((a) => a.type === 'expense')!;
+  const entry = { id: 'old-1', date: '2026-11-05', memo: 'ข้าว (สมมติ)', lines: [{ accountId: food.id, amount: 6500 }, { accountId: wallet.id, amount: -6500 }] };
+  await old.appendEntry(entry);
+  if (kind !== 'missing') await web.appendEntry(entry);
+  if (kind === 'other') await legacySimDb.meta.put({ key: 'ownerUserId', value: 'someone-else' });
+}
+/** offline: อ่านครั้งแรกๆ ของแอปผ่าน แต่หลังเปิดหน้าต่างลบแล้วอ่านบิลไม่ได้ */
+function legacyWebRepository(offline: boolean) {
+  const repo = createDexieRepository(legacyWebDb);
+  return offline ? { ...repo, loadBills: () => (document.querySelector('dialog[open]') ? Promise.reject(new TypeError('Failed to fetch')) : repo.loadBills()) } : repo;
+}
+
 /**
  * ?saveFault=lost|down: การเพิ่มหรือแก้รายการครั้งแรกล้มแบบเน็ตหลุด · lost = บันทึกเข้าแล้วแต่คำตอบหาย · down = ยังไม่ได้บันทึก
  */
@@ -85,7 +110,7 @@ let seedOnce: Promise<void> | null = null;
 function Harness() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    seedOnce ??= seed();
+    seedOnce ??= params.get('legacy') !== null ? seedLegacy(params.get('legacy')!) : seed();
     void seedOnce.then(() => setReady(true));
   }, []);
   useEffect(() => {
@@ -127,6 +152,12 @@ function Harness() {
           <RepositoryProvider repository={importDemoRepository(Number(params.get('importCategories')))}>
             <App />
           </RepositoryProvider>
+        ) : params.get('legacy') !== null ? (
+          <LegacyDepsContext.Provider value={{ db: legacySimDb, checkPassword: async (_name, password) => (password === 'correct-password-123' ? { ok: true } : { ok: false, message: 'รหัสผ่านไม่ถูกต้อง' }) }}>
+            <RepositoryProvider repository={legacyWebRepository(params.get('legacy') === 'offline')}>
+              <App />
+            </RepositoryProvider>
+          </LegacyDepsContext.Provider>
         ) : params.get('saveFault') !== null ? (
           <RepositoryProvider repository={saveFaultRepository(params.get('saveFault') === 'lost')}>
             <App />
