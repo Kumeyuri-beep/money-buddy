@@ -29,6 +29,31 @@ interface Props {
   onSaved: (entry: Entry, before?: Entry) => void;
   /** ข้อมูลบนจอเก่ากว่าเซิร์ฟเวอร์ (ครั้งก่อนบันทึกเข้าแล้ว): ให้โหลดใหม่โดยไม่ปิดฟอร์ม */
   onStale?: () => void;
+  /** ธีมอวกาศ (หน้ารายรับ-รายจ่าย บนคอม โหมดมืด): หน้าตาใหม่ · ตรรกะบันทึกเดิมทั้งหมด */
+  space?: boolean;
+  /** ธีมอวกาศ: แนบสลิปจากในหน้าต่าง (ปิดหน้าต่างนี้แล้วเปิดหน้าต่างตรวจสลิป) */
+  onAttachSlip?: (file: File) => void;
+  /** ธีมอวกาศ: ลิงก์ "จัดการหมวด" ไปหน้าหมวดเดิม */
+  onManageCategories?: () => void;
+}
+
+/** โทนสีของแท็กหมวด 8 สี: คงที่ตามรหัสบัญชี (ไม่สุ่ม) · ตัวอักษรบนพื้นเข้มผ่านเกณฑ์ใน CSS */
+/** ตัวอักษรในจุดสีของแท็ก: พยัญชนะตัวแรก (ข้ามสระนำ เ แ โ ใ ไ) ไม่มีพยัญชนะ = ตัวแรกของชื่อ */
+function catInitial(name: string): string {
+  const chars = [...name];
+  return chars.find((c) => c >= 'ก' && c <= 'ฮ') ?? chars[0] ?? '';
+}
+
+/** จุดอยู่นอกกรอบของ dialog = ฉากหลัง (ไม่ใช่แถบเลื่อนหรือขอบใน) */
+function isBackdropPoint(dialog: HTMLElement, x: number, y: number): boolean {
+  const r = dialog.getBoundingClientRect();
+  return x < r.left || x > r.right || y < r.top || y > r.bottom;
+}
+
+function catTone(id: string): number {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 8;
+  return h;
 }
 
 const KINDS: { value: FormKind; label: string }[] = [
@@ -38,7 +63,7 @@ const KINDS: { value: FormKind; label: string }[] = [
 ];
 
 /** ฟอร์มบันทึกรายการ แสดงเป็น dialog ของเบราว์เซอร์ (กด Esc ปิดได้ และโฟกัสอยู่ในฟอร์ม) */
-export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose, onSaved, onStale }: Props) {
+export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose, onSaved, onStale, space = false, onAttachSlip, onManageCategories }: Props) {
   const repo = useRepository();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const wallets = walletOptions(accounts);
@@ -95,17 +120,22 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
   const result = previewAmount(amount);
   const amountRef = useRef<HTMLInputElement>(null);
   const counterRef = useRef<HTMLSelectElement>(null);
+  const slipFileRef = useRef<HTMLInputElement>(null);
+  // กดเมาส์เริ่มที่ฉากหลังหรือไม่ (ลากเลือกข้อความจากช่องแล้วปล่อยนอกฟอร์มต้องไม่ปิด)
+  const downOnBackdrop = useRef(false);
   const dateRef = useRef<HTMLInputElement>(null);
+
+  // ปุ่มที่เปิดฟอร์ม: จับตอน render แรก (ก่อนมีอะไรย้ายโฟกัส) · ใน StrictMode ของโหมดพัฒนา effect รันสองรอบ รอบสองจะเห็นโฟกัสที่ช่องจำนวนเงินแทนปุ่มเปิด
+  const [opener] = useState<HTMLElement | null>(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (dialog && !dialog.open) dialog.showModal();
     // showModal ย้ายโฟกัสไปที่ช่องแรกเอง จึงต้องสั่งโฟกัสช่องจำนวนเงินหลังเปิด (ช่องแรกที่ต้องตรวจ แล้ว Tab ไปหมวด/วันที่)
     amountRef.current?.focus();
     // คืนโฟกัสให้ปุ่มที่เปิด dialog เมื่อปิด (component ถูกถอดโดยไม่เรียก dialog.close())
     return () => restoreFocus(opener);
-  }, []);
+  }, [opener]);
 
   // ข้อผิดพลาดที่มาจากช่องจำนวนเงิน: ผูกข้อความกับช่องและย้ายโฟกัสกลับ
   const [amountError, setAmountError] = useState(false);
@@ -159,14 +189,24 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
   return (
     <dialog
       ref={dialogRef}
-      className="entry-dialog"
+      className={space ? 'entry-dialog ls-dialog' : 'entry-dialog'}
       aria-labelledby="entry-dialog-title"
       aria-describedby={scan ? 'slip-notice' : undefined}
       onClose={onClose}
       onCancel={onClose}
+      // คลิกฉากหลัง (::backdrop นับเป็นคลิกที่ตัว dialog เอง · ฟอร์มมี padding ของตัวเองจึงไม่ชน) = ปิด · เฉพาะธีมอวกาศ
+      onPointerDown={space ? (e) => { downOnBackdrop.current = isBackdropPoint(e.currentTarget, e.clientX, e.clientY); } : undefined}
+      onClick={space ? (e) => { if (!saving && downOnBackdrop.current && isBackdropPoint(e.currentTarget, e.clientX, e.clientY)) onClose(); } : undefined}
     >
-      <form onSubmit={submit} className="entry-form">
-        <h2 id="entry-dialog-title">{editing ? 'แก้ไขรายการ' : scan ? 'ตรวจรายการจากสลิป' : 'บันทึกรายการ'}</h2>
+      <form onSubmit={submit} className="entry-form" data-kind={kind}>
+        <div className="ls-dialog-head">
+          <h2 id="entry-dialog-title">{editing ? 'แก้ไขรายการ' : scan ? 'ตรวจรายการจากสลิป' : 'บันทึกรายการ'}</h2>
+          {space && (
+            <button type="button" className="ls-dialog-close" aria-label="ปิดหน้าต่าง" onClick={onClose}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          )}
+        </div>
 
         {scan && (
           <div className="slip-notice" id="slip-notice" role="group" aria-label="ข้อควรตรวจจากสลิป">
@@ -294,7 +334,57 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
               ))}
             </select>
           </div>
-          <div className="field">
+          <div className={space && kind !== 'transfer' ? 'field ls-cat-field' : 'field'}>
+            {space && kind !== 'transfer' ? (
+              <>
+                <span className="ls-cat-label">
+                  <span id="entry-counter-label">{counterLabel}</span>
+                  {onManageCategories && (
+                    <button
+                      type="button"
+                      className="ls-cat-manage"
+                      onClick={() => {
+                        // ไปหน้าหมวดแล้วฟอร์มนี้ถูกปิด: ถ้ากรอกอะไรไว้ ถามก่อน ไม่ให้หายเงียบๆ
+                        if ((amount.trim() !== '' || memo.trim() !== '') && !window.confirm('ข้อมูลที่กรอกไว้จะหาย ไปจัดการหมวดต่อไหม?')) return;
+                        onManageCategories();
+                      }}
+                    >
+                      จัดการหมวด
+                    </button>
+                  )}
+                </span>
+                <div
+                  role="radiogroup"
+                  aria-labelledby="entry-counter-label"
+                  aria-describedby={scan && counterId === '' ? 'entry-counter-hint' : undefined}
+                  aria-invalid={(!!scan && counterId === '') || undefined}
+                  className="ls-cats"
+                >
+                  {counters.map((a) => (
+                    <label key={a.id} className={counterId === a.id ? 'ls-cat is-on' : 'ls-cat'} data-tone={catTone(a.id)}>
+                      <input
+                        type="radio"
+                        name="entry-category"
+                        value={a.id}
+                        checked={counterId === a.id}
+                        onChange={() => {
+                          setChosenCounter(a.id);
+                          clearError();
+                        }}
+                      />
+                      <span className="ls-cat-dot" aria-hidden="true">
+                        {catInitial(a.name)}
+                      </span>
+                      <span className="ls-cat-name">
+                        {a.name}
+                        {a.archived ? ' (ซ่อนอยู่)' : ''}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
             <label htmlFor="entry-counter">{counterLabel}</label>
             <select
               id="entry-counter"
@@ -315,6 +405,8 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
                 </option>
               ))}
             </select>
+              </>
+            )}
             {autoCounter && autoCounter.kind === kind && autoCounter.id === counterId && (
               <p id="entry-counter-auto" className="field-hint">
                 ตั้งหมวดให้ตามที่เคยใช้ · เปลี่ยนได้
@@ -390,6 +482,28 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
           <p id="entry-error" role="alert" className="form-error">
             {error}
           </p>
+        )}
+
+        {space && onAttachSlip && !editing && !scan && (
+          <div className="ls-slip">
+            <input
+              ref={slipFileRef}
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) onAttachSlip(file);
+              }}
+            />
+            <button type="button" className="btn btn-small" onClick={() => slipFileRef.current?.click()}>
+              แนบสลิป
+            </button>
+            <span className="muted">อ่านจากรูปในเครื่อง แล้วให้ตรวจก่อนบันทึก · รูปไม่ถูกเก็บ</span>
+          </div>
         )}
 
         <div className="dialog-actions">
