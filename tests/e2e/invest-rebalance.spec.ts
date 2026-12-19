@@ -19,6 +19,8 @@ const WIDTHS = [
 const HEADING = { name: 'Portfolio rebalancing', level: 2, exact: true } as const;
 
 async function open(page: Page, demo = 'rebal'): Promise<void> {
+  // ตรึงวันที่ (ราคาสมมติลงวันที่ 2026-11-12) ไม่งั้นเกิน 30 วันแล้วมีคำเตือน "ราคาเก่า" โผล่ (R29/R26) ทำให้เทสต์ล้มตามวันที่จริง
+  await page.clock.setFixedTime(new Date('2026-11-20T03:00:00Z'));
   await page.route((url) => !/^(localhost|127\.0\.0\.1)$/.test(url.hostname), (route) => route.abort());
   await page.goto(`/harness.html?seed=1&investDemo=${demo}#/invest/tools/rebalancing`);
   await expect(page.getByRole('heading', HEADING)).toBeVisible({ timeout: 20_000 });
