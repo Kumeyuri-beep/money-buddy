@@ -49,6 +49,10 @@ async function seed(): Promise<void> {
   const income = accounts.find((a) => a.type === 'income');
   await repo.appendEntry({ id: 'demo-e1', date: '2026-11-05', memo: 'ข้าวมันไก่', lines: [{ accountId: food.id, amount: 6500 }, { accountId: wallet.id, amount: -6500 }] });
   if (income) await repo.appendEntry({ id: 'demo-e2', date: '2026-11-03', memo: 'เงินเดือน (สมมติ)', lines: [{ accountId: wallet.id, amount: 3_000_000 }, { accountId: income.id, amount: -3_000_000 }] });
+  // ?budget=<สตางค์>&goal=<สตางค์> ตั้งเป้างบ/เป้าออมให้เทสต์หน้ารายรับ-รายจ่ายธีมอวกาศ (R33.1, R33.2)
+  const budget = Number(params.get('budget'));
+  const goal = Number(params.get('goal'));
+  if (budget > 0 || goal > 0) await repo.patchSettings({ ...(budget > 0 ? { monthlyBudget: budget } : {}), ...(goal > 0 ? { monthlySavingsGoal: goal } : {}) });
   await repo.addBill({ id: 'bill-demo', name: 'ค่าเน็ต (สมมติ)', amount: 59900, dueDay: 5 } as never, '2026-11-13');
 }
 

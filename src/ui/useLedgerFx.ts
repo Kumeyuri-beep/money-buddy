@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { Entry } from '../domain/ledger/types';
+import { periodTotals } from '../domain/ledger/balance';
+import { crossedGoal, isSavingsReached } from '../domain/ledger/spaceFigures';
+import type { Account, Entry } from '../domain/ledger/types';
 
 /**
  * เอฟเฟกต์ของหน้ารายรับ-รายจ่ายธีมอวกาศ (PR 3 · docs/design/ledger-space/README.md หัวข้อ "ลูกเล่น")
@@ -15,6 +17,39 @@ interface Options {
   month: string;
   /** ประเภทของรายการ (รายรับ/รายจ่าย/โอน) เพื่อเลือกการ์ดที่ดาวตกไปลง · ใช้ classifyEntry ของโดเมน */
   kindOf: (entry: Entry) => 'income' | 'expense' | 'transfer';
+  accounts: readonly Account[];
+  /** เป้าออมต่อเดือน (สตางค์) · ไม่ตั้ง/0 = ไม่มีเป้า ไม่ฉลอง (R33.1) */
+  goal: number | undefined;
+  /** วันนี้ตามเวลาไทย 'YYYY-MM-DD' */
+  today: string;
+}
+
+const CELEBRATED_KEY = 'mb-ledger-celebrated-day';
+
+/** net ของเดือนที่ระบุ (ตัวเดียวกับการ์ด "คงเหลือ" · R33.1) · ยอดเกินช่วงปลอดภัย = null */
+function monthNet(accounts: readonly Account[], entries: readonly Entry[], month: string): number | null {
+  try {
+    return periodTotals(accounts, entries, { from: `${month}-01`, to: `${month}-31` }).net;
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+}
+
+function celebratedToday(today: string): boolean {
+  try {
+    return localStorage.getItem(CELEBRATED_KEY) === today;
+  } catch {
+    return false;
+  }
+}
+
+function markCelebrated(today: string): void {
+  try {
+    localStorage.setItem(CELEBRATED_KEY, today); // เก็บแค่วันที่ ไม่มีจำนวนเงิน ไม่ขึ้นเซิร์ฟเวอร์ (R33.1)
+  } catch {
+    /* เบราว์เซอร์ปิด storage: ฉลองซ้ำได้ ไม่เสียหาย */
+  }
 }
 
 interface Burn {
@@ -24,13 +59,18 @@ interface Burn {
   at: number;
 }
 
-export function useLedgerFx({ enabled, page, entries, month, kindOf }: Options) {
+export function useLedgerFx({ enabled, page, entries, month, kindOf, accounts, goal, today }: Options) {
   const [newIds, setNewIds] = useState<ReadonlySet<string>>(new Set());
   const [warp, setWarp] = useState(0);
   const prevIds = useRef<Set<string> | null>(null);
   const prevMonth = useRef(month);
   const pendingBurn = useRef<Burn | null>(null);
   const clearTimer = useRef(0);
+  const [shower, setShower] = useState(0);
+  const prevEntries = useRef<readonly Entry[] | null>(null);
+  const latest = useRef({ accounts, goal, today, entries });
+  latest.current = { accounts, goal, today, entries };
+  const curMonth = today.slice(0, 7);
 
   // เดือนเปลี่ยน = warp (ไม่ใช่ครั้งแรกที่เปิดหน้า)
   useEffect(() => {
@@ -60,6 +100,33 @@ export function useLedgerFx({ enabled, page, entries, month, kindOf }: Options) 
   }, [entries, enabled, page, kindOf]);
 
   useEffect(() => () => window.clearTimeout(clearTimer.current), []);
+
+  // ฉลองถึงเป้าออม (R33.1 ข): เปิดหน้าครั้งแรกของวัน ขณะที่เดือนปัจจุบันถึงเป้าอยู่แล้ว
+  useEffect(() => {
+    if (!enabled) return;
+    const { accounts: a, goal: g, today: t, entries: es } = latest.current;
+    const net = monthNet(a, es, t.slice(0, 7));
+    if (net !== null && isSavingsReached(net, g) && !celebratedToday(t)) {
+      markCelebrated(t);
+      setShower((n) => n + 1);
+    }
+  }, [enabled]);
+
+  // ฉลองถึงเป้าออม (R33.1 ก): หลังบันทึกหรือแก้รายการ net ของเดือนปัจจุบันข้ามจาก < เป้า เป็น ≥ เป้า · ไม่ฉลองตอนลบ ตอนนำเข้าหลายรายการ หรือเมื่อดูเดือนอื่น
+  useEffect(() => {
+    const before = prevEntries.current;
+    prevEntries.current = entries;
+    if (!enabled || !before || before.length === 0 || before === entries) return; // ข้อมูลเพิ่งโหลดเข้ามา ไม่นับเป็นการบันทึก
+    const beforeIds = new Set(before.map((e) => e.id));
+    const afterIds = new Set(entries.map((e) => e.id));
+    if ([...beforeIds].some((id) => !afterIds.has(id))) return; // มีรายการหายไป = ลบ
+    if (entries.filter((e) => !beforeIds.has(e.id)).length > 3) return; // นำเข้าหลายรายการ
+    const netBefore = monthNet(accounts, before, curMonth);
+    const netAfter = monthNet(accounts, entries, curMonth);
+    if (netBefore === null || netAfter === null || !crossedGoal(netBefore, netAfter, goal)) return;
+    markCelebrated(today);
+    setShower((n) => n + 1);
+  }, [entries, enabled, accounts, goal, curMonth, today]);
 
   // parallax: ขยับเมาส์ (เฉพาะเมาส์จริง ไม่ใช่จอสัมผัส) · รวมเฟรมด้วย rAF
   useEffect(() => {
@@ -93,7 +160,7 @@ export function useLedgerFx({ enabled, page, entries, month, kindOf }: Options) 
     pendingBurn.current = { id, rect: row.getBoundingClientRect(), text: row.querySelector('.tx-main')?.textContent ?? '', at: performance.now() };
   };
 
-  return { newIds, warp, rememberBurn };
+  return { newIds, warp, rememberBurn, shower, celebrate: () => setShower((n) => n + 1) };
 }
 
 function shootingStar(root: HTMLElement, kind: 'income' | 'expense' | 'transfer'): void {

@@ -365,3 +365,75 @@
   .ls-page .ls-sky::before { transform: none !important; }
   .ls-page .ls-stars { background-position: 0 0 !important; }
 }
+
+/* ===== แถบข้าง: เป้าออม · หลุมดำงบประมาณ · กลุ่มดาวรายจ่าย + ฝนดาวตกฉลอง (PR 4) · เฉพาะคอม โหมดมืด ===== */
+.ls-side, .ls-shower { display: none; }
+@media (min-width: 1024px) {
+  /* เนื้อหาสองคอลัมน์: หัว/ตัวกรอง/การ์ดสรุปเต็มแถว · รายการซ้าย · แถบข้างขวา (ติดตามเลื่อน) */
+  .ls-page[data-space='on'] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 20px; row-gap: 20px; align-items: start; }
+  .ls-page[data-space='on'] > * { grid-column: 1 / -1; }
+  .ls-page[data-space='on'] > .ledger-list { grid-column: 1; }
+  .ls-page[data-space='on'] > .ls-side { grid-column: 2; grid-row: span 1; }
+  .ls-page[data-space='on'] .ls-side { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 16px; }
+  .ls-page[data-space='on'] .ls-card { background: var(--ls-solid); border: 1px solid var(--ls-line); border-radius: 18px; padding: 16px 18px; color: var(--ls-ink); }
+  .ls-page[data-space='on'] .ls-card h3 { margin: 0 0 10px; font-size: 15px; }
+  .ls-page[data-space='on'] .ls-card .muted { color: var(--ls-muted); }
+  .ls-page[data-space='on'] .ls-goal-line { margin: 0 0 10px; font-size: 14px; line-height: 1.6; }
+  .ls-page[data-space='on'] .ls-meter { height: 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+  .ls-page[data-space='on'] .ls-meter span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #a78bfa, #ffd479); }
+  .ls-page[data-space='on'] .ls-goal-state { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+  .ls-page[data-space='on'] .ls-goal-state.is-reached { color: #ffd479; }
+  .ls-page[data-space='on'] .ls-celebrate { margin-top: 10px; min-height: 44px; }
+  /* หลุมดำ */
+  .ls-page[data-space='on'] .ls-hole { --hole-core: #000; --hole-rim: #3b2a7a; --hole-glow: #c9bbff; --hole-line: #a78bfa; --hole-star: #e9e4ff; }
+  .ls-page[data-space='on'] .ls-hole.is-hot { --hole-rim: #7f1d1d; --hole-glow: #ffb27a; --hole-line: #ff9f5a; --hole-star: #ffb27a; }
+  .ls-page[data-space='on'] .ls-hole-art { display: block; width: 180px; height: 180px; margin: 0 auto 8px; overflow: visible; }
+  .ls-page[data-space='on'] .ls-orbit { stroke: var(--hole-line); transform-box: fill-box; transform-origin: center; stroke-dasharray: 60 40; animation: ls-spin 14s steps(350) infinite; }
+  .ls-page[data-space='on'] .ls-orbit-0 { animation-duration: 6s; animation-timing-function: steps(150); }
+  .ls-page[data-space='on'] .ls-orbit-1 { animation-duration: 9s; animation-direction: reverse; }
+  .ls-page[data-space='on'] .ls-orbit-3 { animation-duration: 22s; }
+  .ls-page[data-space='on'] .ls-asteroid { fill: var(--hole-star); }
+  .ls-page[data-space='on'] .ls-asteroid-orbit { transform-box: fill-box; transform-origin: center; animation: ls-spin 10s steps(250) infinite; }
+  .ls-page[data-space='on'] .ls-milky { animation: ls-drift 18s steps(450) infinite alternate; }
+  .ls-page[data-space='on'] .ls-hole-main { margin: 0; text-align: center; font-size: 22px; }
+  .ls-page[data-space='on'] .ls-hole-sub { margin: 4px 0 0; text-align: center; font-size: 13px; }
+  .ls-page[data-space='on'] .ls-hole-over { margin: 6px 0 0; text-align: center; font-size: 14px; font-weight: 600; color: #ffb27a; }
+  .ls-page[data-space='on'] .ls-hole-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  .ls-page[data-space='on'] .ls-hole-empty .btn { min-height: 44px; }
+  /* กลุ่มดาว */
+  .ls-page[data-space='on'] .ls-sky-stars { position: relative; height: 260px; border-radius: 14px; overflow: hidden; background: radial-gradient(60% 50% at 50% 50%, rgba(124, 58, 237, 0.18), transparent 70%); }
+  .ls-page[data-space='on'] .ls-star-list { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; animation: ls-sway 16s steps(400) infinite alternate; }
+  .ls-page[data-space='on'] .ls-star-list li { position: absolute; transform: translate(-50%, -50%); animation: ls-float 6s steps(150) infinite alternate; animation-delay: var(--d, 0s); }
+  .ls-page[data-space='on'] .ls-star { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--ls-ink); cursor: pointer; font: inherit; border-radius: 12px; }
+  .ls-page[data-space='on'] .ls-star:focus-visible { outline: 2px solid #ffd479; outline-offset: 2px; }
+  .ls-page[data-space='on'] .ls-star-core { position: relative; width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle, #fff 0 18%, #ffe9b0 28%, rgba(255, 212, 121, 0.35) 55%, transparent 72%); box-shadow: 0 0 18px 4px rgba(255, 212, 121, 0.35); animation: ls-twinkle 3.2s steps(80) infinite; animation-delay: var(--d, 0s); }
+  .ls-page[data-space='on'] .ls-star-core::before, .ls-page[data-space='on'] .ls-star-core::after { content: ''; position: absolute; left: 50%; top: 50%; background: linear-gradient(90deg, transparent, #fff, transparent); transform: translate(-50%, -50%); }
+  .ls-page[data-space='on'] .ls-star-core::before { width: 190%; height: 1.5px; }
+  .ls-page[data-space='on'] .ls-star-core::after { width: 1.5px; height: 190%; background: linear-gradient(180deg, transparent, #fff, transparent); }
+  .ls-page[data-space='on'] .ls-star.is-on .ls-star-core { box-shadow: 0 0 0 2px #ffd479, 0 0 26px 8px rgba(255, 212, 121, 0.6); }
+  .ls-page[data-space='on'] .ls-star-name { font-size: 12px; font-weight: 600; white-space: nowrap; padding: 1px 6px; border-radius: 8px; background: rgba(6, 6, 11, 0.7); }
+  .ls-page[data-space='on'] .ls-sky-stars.is-paused *, .ls-page[data-space='on'] .ls-sky-stars.is-paused { animation-play-state: paused !important; }
+  /* ฝนดาวตกสีทอง */
+  .ls-page[data-space='on'] .ls-shower { display: block; position: fixed; inset: 0; z-index: 50; pointer-events: none; overflow: hidden; }
+  .ls-page[data-space='on'] .ls-shower span { position: absolute; top: -40px; left: calc(var(--i) * 6.2% + 2%); width: 3px; height: 90px; border-radius: 3px; background: linear-gradient(180deg, transparent, #ffd479 70%, #fff); box-shadow: 0 0 10px 2px rgba(255, 212, 121, 0.6); transform: rotate(18deg); opacity: 0; animation: ls-shower 1.4s ease-in forwards; animation-delay: calc(var(--i) * 0.07s); }
+}
+@keyframes ls-spin { to { transform: rotate(360deg); } }
+@keyframes ls-drift { from { transform: translateX(-40px); } to { transform: translateX(40px); } }
+@keyframes ls-sway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes ls-float { from { margin-top: -2.6px; } to { margin-top: 2.6px; } }
+@keyframes ls-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+@keyframes ls-shower { 0% { opacity: 0; transform: translate(-60px, -40px) rotate(18deg); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(380px, 105vh) rotate(18deg); } }
+@media (min-width: 1024px) and (prefers-reduced-transparency: reduce) {
+  .ls-page[data-space='on'] .ls-card { background: #1d1a28; }
+}
+@media (min-width: 1024px) and (forced-colors: active) {
+  .ls-page[data-space='on'] .ls-card { border-color: CanvasText; }
+  .ls-page[data-space='on'] .ls-star-name { background: Canvas; }
+  .ls-page[data-space='on'] .ls-orbit { stroke: CanvasText; }
+  .ls-page[data-space='on'] .ls-asteroid { fill: CanvasText; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-page .ls-shower { display: none !important; }
+  .ls-page .ls-side * { animation: none !important; }
+  .ls-page .ls-celebrate { display: none; }
+}
