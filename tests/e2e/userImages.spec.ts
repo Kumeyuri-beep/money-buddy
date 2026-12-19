@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './helpers/test';
 
 // รูปในเทสต์สร้างในหน้าเว็บจากสีล้วน (สังเคราะห์) · ที่เก็บรูปเป็นของจำลองในหน่วยความจำ (?images=)
 

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './helpers/test';
 
 /**
  * หน้าล็อกอิน (โคมไฟ · 14 พ.ย. 2569): กด/แตะ/Enter ที่โคมเพื่อเปิดปิดไฟ · ฟอร์มมองเห็นและใช้ได้เสมอ · ล็อกอินด้วยคีย์บอร์ดอย่างเดียวได้ · เคารพลดการเคลื่อนไหว

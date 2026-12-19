@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './helpers/test';
 
 /**
  * หน้าย้ายข้อมูลจากเบราว์เซอร์ขึ้นบัญชีออนไลน์ (MigrationWizard) บน harness ?wizard=… · ข้อมูลสมมติทั้งหมด ปลายทางจำลอง

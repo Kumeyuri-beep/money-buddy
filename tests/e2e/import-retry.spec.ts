@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './helpers/test';
 
 /**
  * ปุ่มลองนำเข้าข้อมูลลงทุนอีกครั้ง หลังสมุดบัญชีเข้าแล้วแต่ขั้นลงทุนล้ม (ข้อมูลสมมติทั้งหมด)

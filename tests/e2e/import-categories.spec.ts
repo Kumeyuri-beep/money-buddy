@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './helpers/test';
 
 /** นำเข้าไฟล์สำรองเมื่อมีหมวดเดิมค้าง: ต้องถามก่อนลบ · ค่าเริ่มต้นคือยกเลิก (ข้อมูลสมมติทั้งหมด) */
 async function chooseFile(page: Page, categories: number, countDelay = 0) {

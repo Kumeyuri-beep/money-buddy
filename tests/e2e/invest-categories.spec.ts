@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './helpers/test';
 import { obscured, overflowing, watch } from './helpers/layoutChecks';
 import { goInvest } from './helpers/investNav';
 

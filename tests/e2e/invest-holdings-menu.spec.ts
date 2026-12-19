@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/test';
 
 /**
  * เมนู ⋯ ของ Holdings ต้องอยู่ติดปุ่ม อยู่ในจอ และไม่ถูกแถบอื่นบัง ทุกขนาดจอ (บั๊กการ์ดกระจกทำให้ position: fixed อิงกรอบการ์ด)
