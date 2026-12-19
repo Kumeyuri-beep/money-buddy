@@ -99,8 +99,14 @@ for (const theme of ['dark', 'light'] as const) {
         // แก้รายการเก่า: ช่องหมวดยังเป็น "อาหาร (ซ่อนอยู่)" ไม่ถูกเปลี่ยนเป็นหมวดแรก และบันทึกได้
         await page.getByRole('button', { name: /แก้ไข ข้าวมันไก่/ }).click();
         await expect(page.locator('dialog[open]')).toBeVisible();
-        const selected = await page.locator('#entry-counter').evaluate((el) => (el as HTMLSelectElement).selectedOptions[0]?.textContent?.trim());
-        expect(selected).toBe('อาหาร (ซ่อนอยู่)');
+        // คอม+มืด: หน้าต่างธีมอวกาศใช้แท็กหมวด (radio) · อื่นๆ: select เดิม
+        const spaceCats = page.locator('dialog[open] .ls-cats');
+        if (await spaceCats.count()) {
+          await expect(spaceCats.locator('input:checked + .ls-cat-dot + .ls-cat-name')).toHaveText('อาหาร (ซ่อนอยู่)');
+        } else {
+          const selected = await page.locator('#entry-counter').evaluate((el) => (el as HTMLSelectElement).selectedOptions[0]?.textContent?.trim());
+          expect(selected).toBe('อาหาร (ซ่อนอยู่)');
+        }
         await page.locator('#entry-amount').fill('70');
         await page.getByRole('button', { name: /^บันทึก/ }).last().click();
         await expect(page.locator('dialog[open]')).toBeHidden();
