@@ -1,15 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { thaiIsoDate, thaiDayLabel, thaiMonthKeyLabel } from '../app/dates';
 import { walletOptions } from '../app/entryForm';
 import { hiddenCategories, visibleCategories } from '../domain/ledger/accountName';
 import { amountClass } from '../app/describe';
 import { groupByDate, monthsWithEntries, queryLedger, type LedgerFilter } from '../app/ledgerQuery';
-import { periodTotals } from '../domain/ledger/balance';
+import { classifyEntry, periodTotals } from '../domain/ledger/balance';
 import { dailyNets } from '../domain/ledger/dailyNet';
 import type { Entry } from '../domain/ledger/types';
 import { formatBaht, satang } from '../domain/money/satang';
 import type { Ledger } from '../storage/repository';
 import './ledgerSpace.css';
+import { useDesktop } from './useDesktop';
+import { useLedgerFx } from './useLedgerFx';
 import { useThemeChoice } from './useThemeChoice';
 
 interface LedgerViewProps {
@@ -36,6 +38,10 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
   const set = (patch: Partial<LedgerFilter>) => setFilter((f) => ({ ...f, ...patch }));
   // ธีมอวกาศใช้เฉพาะโหมดมืด (บนคอมเท่านั้นด้วย CSS) · โหมดสว่างคงธีมเดิม
   const { resolved } = useThemeChoice();
+  const desktop = useDesktop();
+  const pageRef = useRef<HTMLDivElement>(null);
+  const kindOf = useCallback((e: Entry) => classifyEntry(accounts, e), [accounts]);
+  const fx = useLedgerFx({ enabled: desktop && resolved === 'dark', page: pageRef, entries, month: filter.month, kindOf });
 
   const rows = useMemo(() => queryLedger(accounts, entries, filter), [accounts, entries, filter]);
   const groups = useMemo(() => groupByDate(rows), [rows]);
@@ -74,7 +80,8 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
   const filtered = filter.kind !== 'all' || filter.accountId !== 'all' || filter.text.trim() !== '';
 
   return (
-    <div className="ls-page" data-space={resolved === 'dark' ? 'on' : 'off'}>
+    <div className="ls-page" ref={pageRef} data-space={resolved === 'dark' ? 'on' : 'off'}>
+      {fx.warp > 0 && <div className="ls-warp" key={fx.warp} aria-hidden="true" />}
       <div className="ls-sky" aria-hidden="true">
         <i className="ls-stars ls-stars-a" />
         <i className="ls-stars ls-stars-b" />
@@ -207,7 +214,7 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
         )}
       </section>
 
-      <section className="solid card ledger-list">
+      <section className={fx.warp > 0 ? 'solid card ledger-list ls-fx-fade' : 'solid card ledger-list'} key={fx.warp}>
         {groups.length === 0 ? (
           <div className="empty">
             <p className="muted">{filtered ? 'ไม่พบรายการที่ตรงกับตัวกรอง' : 'ยังไม่มีรายการในช่วงนี้'}</p>
@@ -229,7 +236,7 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
                 {dayNets?.has(group.date) ? <DayNet net={dayNets.get(group.date) ?? 0} /> : null}
               </div>
               {group.rows.map(({ entry, kind, amountText, detail, editable, cancelable }) => (
-                <div className="tx ledger-tx" key={entry.id}>
+                <div className={fx.newIds.has(entry.id) ? 'tx ledger-tx ls-fx-new' : 'tx ledger-tx'} key={entry.id}>
                   <div className="tx-main">
                     <div>{entry.memo}</div>
                     <div className="muted small">{detail}</div>
@@ -250,7 +257,10 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
                         <button className="btn btn-ghost btn-small" aria-label={`แก้ไข ${entry.memo}`} onClick={() => onEdit(entry)}>
                           แก้ไข
                         </button>
-                        <button className="btn btn-ghost btn-small" aria-label={`ลบ ${entry.memo}`} onClick={() => onDelete(entry)}>
+                        <button className="btn btn-ghost btn-small" aria-label={`ลบ ${entry.memo}`} onClick={(e) => {
+                            fx.rememberBurn(entry.id, e.currentTarget.closest('.ledger-tx'));
+                            onDelete(entry);
+                          }}>
                           ลบ
                         </button>
                       </>

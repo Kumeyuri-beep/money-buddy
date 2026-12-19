@@ -159,6 +159,51 @@ for (const width of [1280, 1440]) {
       await expect(page.locator('#entry-counter')).toBeVisible();
     });
 
+    test('เอฟเฟกต์: บันทึก = ดาวตก + แถวใหม่เรืองแสง · ลบ = อุกกาบาตเผาไหม้ · เปลี่ยนเดือน = warp · เมาส์ = parallax', async ({ page }) => {
+      await openLedgerDesktop(page);
+      const ls = page.locator('.ls-page');
+      // parallax
+      await page.mouse.move(100, 100);
+      await page.mouse.move(900, 600);
+      await expect.poll(() => ls.locator('.ls-sky').evaluate((e) => (e as HTMLElement).style.getPropertyValue('--px'))).not.toBe('');
+      // บันทึก
+      await ls.getByRole('button', { name: 'เพิ่มรายการ' }).click();
+      const dlg = page.locator('dialog.ls-dialog[open]');
+      await dlg.locator('#entry-amount').fill('45');
+      await dlg.locator('#entry-memo').fill('ทดสอบดาวตก');
+      await dlg.getByRole('button', { name: 'บันทึก', exact: true }).click();
+      await expect(page.locator('.ls-fx-star')).toHaveCount(1);
+      await expect(ls.locator('.ls-fx-new').filter({ hasText: 'ทดสอบดาวตก' })).toBeVisible();
+      await expect(page.locator('.ls-fx-star')).toHaveCount(0, { timeout: 4000 });
+      // ลบ
+      await ls.getByRole('button', { name: /^ลบ ทดสอบดาวตก/ }).click({ force: true });
+      const confirm = page.getByRole('button', { name: /^(ลบ|ยืนยัน)/ }).last();
+      if (await page.locator('dialog[open]').count()) await confirm.click();
+      await expect(page.locator('.ls-fx-burn')).toHaveCount(1);
+      await expect(page.locator('.ls-fx-burn')).toHaveCount(0, { timeout: 3000 });
+      // warp เมื่อเปลี่ยนเดือน
+      await ls.locator('#f-month').selectOption('all');
+      await expect(ls.locator('.ls-warp')).toHaveCount(1);
+    });
+
+    test('เอฟเฟกต์ปิดเมื่อ prefers-reduced-motion: ไม่มีดาวตก/warp/parallax', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openLedgerDesktop(page);
+      const ls = page.locator('.ls-page');
+      await page.mouse.move(100, 100);
+      await page.mouse.move(900, 600);
+      await ls.locator('#f-month').selectOption('all');
+      await ls.getByRole('button', { name: 'เพิ่มรายการ' }).click();
+      const dlg = page.locator('dialog.ls-dialog[open]');
+      await dlg.locator('#entry-amount').fill('45');
+      await dlg.locator('#entry-memo').fill('ไม่มีดาวตก');
+      await dlg.getByRole('button', { name: 'บันทึก', exact: true }).click();
+      await expect(page.locator('dialog[open]')).toBeHidden();
+      await page.waitForTimeout(500);
+      await expect(page.locator('.ls-fx-star, .ls-fx-burn, .ls-warp')).toHaveCount(0);
+      expect(await ls.locator('.ls-sky').evaluate((e) => (e as HTMLElement).style.getPropertyValue('--px'))).toBe('');
+    });
+
     test('ยอดสุทธิรายวันที่หัววัน (R33.3): มีเครื่องหมาย · ผลรวมทุกวัน = การ์ดคงเหลือ', async ({ page }) => {
       await openLedgerDesktop(page);
       const ls = page.locator('.ls-page');
