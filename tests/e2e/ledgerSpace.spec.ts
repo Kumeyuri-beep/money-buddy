@@ -92,6 +92,73 @@ for (const width of [1280, 1440]) {
       await expect(actions).toHaveCSS('opacity', '1');
     });
 
+    test('หน้าต่างเพิ่มรายการธีมอวกาศ: แท็บประเภท · หมวดแท็ก 3 คอลัมน์ · ✕/Esc/ฉากหลังปิด · คืนโฟกัสปุ่ม +', async ({ page }) => {
+      await openLedgerDesktop(page);
+      const plus = page.locator('.ls-page').getByRole('button', { name: 'เพิ่มรายการ' });
+      await plus.click();
+      const dlg = page.locator('dialog.ls-dialog[open]');
+      await expect(dlg).toBeVisible();
+      await expect(dlg.getByRole('radio', { name: 'รายจ่าย' })).toBeChecked();
+      await expect(dlg.locator('#entry-amount')).toBeFocused();
+      const cats = dlg.getByRole('radiogroup', { name: /หมวด/ });
+      await expect(cats).toBeVisible();
+      expect(await cats.locator('.ls-cat').count()).toBeGreaterThan(2);
+      const cols = await cats.evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
+      expect(cols).toBe(3);
+      await expect(dlg.locator('#entry-counter')).toHaveCount(0);
+      // โอน = กลับเป็นเลือกกระเป๋าปลายทาง
+      await dlg.getByRole('radio', { name: 'ย้ายเงิน' }).check();
+      await expect(dlg.locator('#entry-counter')).toBeVisible();
+      await expect(dlg.getByRole('radiogroup')).toHaveCount(0);
+      // ปิดด้วย ✕ แล้วโฟกัสกลับที่ปุ่ม +
+      await dlg.getByRole('button', { name: 'ปิดหน้าต่าง' }).click();
+      await expect(page.locator('dialog[open]')).toBeHidden();
+      await expect(plus).toBeFocused();
+      // ปิดด้วยคลิกฉากหลัง
+      await plus.click();
+      await page.mouse.click(5, 5);
+      await expect(page.locator('dialog[open]')).toBeHidden();
+      // ลากเมาส์จากช่องจำนวนเงินไปปล่อยนอกฟอร์ม (เลือกข้อความ) ต้องไม่ปิดและข้อมูลไม่หาย
+      await plus.click();
+      const amt = page.locator('dialog.ls-dialog #entry-amount');
+      await amt.fill('123');
+      const box = (await amt.boundingBox())!;
+      await page.mouse.move(box.x + 20, box.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(4, 4);
+      await page.mouse.up();
+      await expect(page.locator('dialog.ls-dialog[open]')).toBeVisible();
+      await expect(amt).toHaveValue('123');
+    });
+
+    test('หน้าต่างเพิ่มรายการธีมอวกาศ: เลือกหมวดแท็ก คิดเลข R32 ยังทำงาน บันทึกแล้วรายการเข้า', async ({ page }) => {
+      await openLedgerDesktop(page);
+      await page.locator('.ls-page').getByRole('button', { name: 'เพิ่มรายการ' }).click();
+      const dlg = page.locator('dialog.ls-dialog[open]');
+      await dlg.locator('#entry-amount').fill('100+20.5');
+      await expect(dlg.locator('output.amount-result')).toContainText('120.50');
+      await dlg.locator('.ls-cat', { hasText: 'อาหาร' }).first().click();
+      await expect(dlg.getByRole('radio', { name: /อาหาร/ })).toBeChecked();
+      await dlg.locator('#entry-memo, input[name="memo"]').first().fill('ทดสอบธีมอวกาศ');
+      await dlg.getByRole('button', { name: 'บันทึก', exact: true }).click();
+      await expect(page.locator('dialog[open]')).toBeHidden();
+      await expect(page.locator('.ls-page').getByText('ทดสอบธีมอวกาศ').first()).toBeVisible();
+    });
+
+    test('หน้าต่างเพิ่มรายการธีมอวกาศ: ตัวหนังสือผ่าน WCAG AA และขอบเขตเฉพาะหน้ารายรับ-รายจ่าย', async ({ page }) => {
+      await openLedgerDesktop(page);
+      await page.locator('.ls-page').getByRole('button', { name: 'เพิ่มรายการ' }).click();
+      await expect(page.locator('dialog.ls-dialog[open]')).toBeVisible();
+      expect((await pageContrastFailures(page)).failures).toEqual([]);
+      await page.keyboard.press('Escape');
+      // หน้าอื่น (หน้าแรก): ฟอร์มเดิม ไม่มี ls-dialog
+      await openDesktopView(page, 'ภาพรวม');
+      await page.getByRole('button', { name: /เพิ่มรายการ/ }).first().click();
+      await expect(page.locator('dialog[open]')).toBeVisible();
+      await expect(page.locator('dialog.ls-dialog')).toHaveCount(0);
+      await expect(page.locator('#entry-counter')).toBeVisible();
+    });
+
     test('ยอดสุทธิรายวันที่หัววัน (R33.3): มีเครื่องหมาย · ผลรวมทุกวัน = การ์ดคงเหลือ', async ({ page }) => {
       await openLedgerDesktop(page);
       const ls = page.locator('.ls-page');

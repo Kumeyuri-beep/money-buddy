@@ -3,7 +3,8 @@ import { thaiIsoDate, thaiMonthKeyLabel } from '../app/dates';
 import { markBackupDone, snoozeBackupReminder } from '../app/backupReminder';
 import { cashFlowViewPatch, type CashFlowView } from '../app/cashFlowView';
 import { DESKTOP_THEME_QUERY, applyTheme, parseThemeChoice, readStoredTheme, storeTheme, type ThemeChoice } from '../app/theme';
-import { notifyThemeChanged } from './useThemeChoice';
+import { notifyThemeChanged, useThemeChoice } from './useThemeChoice';
+import { useDesktop } from './useDesktop';
 import { downloadBackup } from './backup';
 import { restoreFocus } from './focus';
 import { describeEntry } from '../app/describe';
@@ -98,6 +99,10 @@ export function App() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const { username, signOut } = useAccount();
   const [view, setView] = useState<ViewId>(initialView);
+  const desktop = useDesktop();
+  const { resolved: themeResolved } = useThemeChoice();
+  // ธีมอวกาศของหน้าต่างเพิ่มรายการ: เฉพาะเปิดจากหน้ารายรับ-รายจ่าย บนคอม โหมดมืด (ที่อื่นและมือถือคงเดิม)
+  const spaceDialog = view === 'ledger' && desktop && themeResolved === 'dark';
   useViewHistory(view, setView);
   // "วันนี้" ตามเวลาไทย อัปเดตเองเมื่อข้ามเที่ยงคืนหรือกลับมาเปิดแท็บ (ต้องเรียก hook ก่อน return ใดๆ)
   const today = useThaiToday();
@@ -663,6 +668,15 @@ export function App() {
           onClose={() => setDialog(null)}
           onSaved={saved}
           onStale={() => void refresh()}
+          space={spaceDialog}
+          onAttachSlip={(file) => {
+            setDialog(null);
+            void scanSlip(file);
+          }}
+          onManageCategories={() => {
+            setDialog(null);
+            setView('account');
+          }}
         />
       )}
 

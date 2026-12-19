@@ -273,3 +273,63 @@
   .ls-page .ls-day-net.neg { color: var(--expense); }
   .ls-page .ls-day-net.zero { color: var(--muted); }
 }
+
+/* ===== หน้าต่างเพิ่มรายการธีมอวกาศ (PR 2) · ใส่คลาส .ls-dialog เฉพาะหน้ารายรับ-รายจ่าย บนคอม โหมดมืด ===== */
+.ls-dialog-head { display: contents; }
+.ls-dialog-close, .ls-cat-manage, .ls-slip { display: none; }
+@media (min-width: 1024px) {
+  .entry-dialog.ls-dialog {
+    width: min(600px, calc(100vw - 48px));
+    background: #14121d; /* ทึบ: dialog ไม่ใช้กระจก */
+    border: 1px solid rgba(160, 140, 255, 0.28);
+    border-radius: 24px;
+    box-shadow: 0 30px 80px rgba(2, 1, 12, 0.7), 0 0 0 1px rgba(124, 92, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .entry-dialog.ls-dialog::backdrop { background: rgba(4, 3, 14, 0.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .ls-dialog .ls-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .ls-dialog .ls-dialog-close { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06); color: #f4f2ff; cursor: pointer; }
+  .ls-dialog .ls-dialog-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .ls-dialog .ls-dialog-close:hover { background: rgba(255, 255, 255, 0.14); }
+  .ls-dialog .ls-dialog-close:focus-visible, .ls-dialog .ls-cat:has(input:focus-visible), .ls-dialog .ls-cat-manage:focus-visible { outline: 2px solid #ffd479; outline-offset: 2px; }
+  /* แท็บประเภท */
+  .ls-dialog .seg { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.12); border-radius: 16px; }
+  .ls-dialog .seg-item { min-height: 44px; }
+  .ls-dialog .seg-item:has(input:checked) { background: rgba(124, 92, 255, 0.28); }
+  /* ช่องจำนวนเงินตัวใหญ่ สีตามประเภท */
+  .ls-dialog .amount-input { font-size: 40px; min-height: 72px !important; text-align: right; }
+  .ls-dialog .entry-form[data-kind='expense'] .amount-input { color: var(--expense); }
+  .ls-dialog .entry-form[data-kind='income'] .amount-input { color: var(--income); }
+  .ls-dialog .entry-form[data-kind='transfer'] .amount-input { color: var(--transfer); }
+  /* หมวดแบบแท็ก 3 คอลัมน์ */
+  .ls-dialog .ls-cat-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; margin-bottom: 8px; }
+  .ls-dialog .ls-cat-manage { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; background: none; border: 0; color: #c9bbff; text-decoration: underline; cursor: pointer; font: inherit; font-weight: 500; font-size: 14px; }
+  .ls-dialog .ls-cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-height: 196px; overflow-y: auto; padding: 4px; }
+  .ls-dialog .ls-cat { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); cursor: pointer; color: #f4f2ff; min-width: 0; }
+  .ls-dialog .ls-cat input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .ls-dialog .ls-cat.is-on { background: rgba(124, 92, 255, 0.3); border-color: #b9a6ff; font-weight: 600; }
+  .ls-dialog .ls-cat.is-on::after { content: '✓'; margin-left: auto; font-weight: 700; color: #ffd479; }
+  .ls-dialog .ls-cat-dot { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; font-size: 13px; font-weight: 700; color: #0b0a14; background: var(--tone, #b9a6ff); }
+  .ls-dialog .ls-cat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+  .ls-dialog .ls-cat[data-tone='0'] { --tone: #ff9f5a; }
+  .ls-dialog .ls-cat[data-tone='1'] { --tone: #6cb6ff; }
+  .ls-dialog .ls-cat[data-tone='2'] { --tone: #ffd479; }
+  .ls-dialog .ls-cat[data-tone='3'] { --tone: #8fe0b0; }
+  .ls-dialog .ls-cat[data-tone='4'] { --tone: #f49ac2; }
+  .ls-dialog .ls-cat[data-tone='5'] { --tone: #b9a6ff; }
+  .ls-dialog .ls-cat[data-tone='6'] { --tone: #7fd8e0; }
+  .ls-dialog .ls-cat[data-tone='7'] { --tone: #e0b48f; }
+  .ls-dialog .ls-slip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+  .ls-dialog .ls-slip .btn { min-height: 44px; }
+  .ls-dialog .btn-primary { background: #6d4ad8; color: #fff; }
+}
+@media (min-width: 1024px) and (prefers-reduced-transparency: reduce) {
+  .entry-dialog.ls-dialog::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; background: #05040c; }
+  .ls-dialog .btn-primary, .ls-dialog .ls-cat.is-on, .ls-dialog .seg-item:has(input:checked) { background: #6d4ad8; }
+}
+@media (min-width: 1024px) and (forced-colors: active) {
+  .ls-dialog .ls-cat, .ls-dialog .ls-dialog-close { border-color: ButtonText; }
+  .ls-dialog .ls-cat.is-on { outline: 2px solid Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-dialog * { transition: none !important; animation: none !important; }
+}
