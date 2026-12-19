@@ -263,3 +263,13 @@
   .ls-page[data-space='on'] .ls-month button,
   .ls-page[data-space='on'] .ls-seg button { border: 1px solid ButtonText; }
 }
+
+/* ยอดสุทธิรายวันที่หัววัน (R33.3) · แสดงเฉพาะคอม (ทุกโหมดสี) · มือถือซ่อน = หน้าตาเดิม */
+.ls-day-net { display: none; }
+@media (min-width: 1024px) {
+  .ls-page .day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .ls-page .ls-day-net { display: inline; margin-top: 16px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .ls-page .ls-day-net.pos { color: var(--income); }
+  .ls-page .ls-day-net.neg { color: var(--expense); }
+  .ls-page .ls-day-net.zero { color: var(--muted); }
+}
