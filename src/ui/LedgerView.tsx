@@ -5,6 +5,7 @@ import { hiddenCategories, visibleCategories } from '../domain/ledger/accountNam
 import { amountClass } from '../app/describe';
 import { groupByDate, monthsWithEntries, queryLedger, type LedgerFilter } from '../app/ledgerQuery';
 import { periodTotals } from '../domain/ledger/balance';
+import { dailyNets } from '../domain/ledger/dailyNet';
 import type { Entry } from '../domain/ledger/types';
 import { formatBaht, satang } from '../domain/money/satang';
 import type { Ledger } from '../storage/repository';
@@ -45,6 +46,16 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
     const shown = rows.map((r) => r.entry);
     try {
       return periodTotals(accounts, shown, { from: '0000-01-01', to: '9999-12-31' });
+    } catch (e) {
+      if (e instanceof RangeError) return null;
+      throw e;
+    }
+  }, [accounts, rows]);
+
+  // ยอดสุทธิรายวัน (R33.3) จากรายการที่แสดงตามตัวกรอง · ยอดเกินช่วงปลอดภัย = ไม่แสดง (ไม่ทำให้ทั้งหน้าล้ม)
+  const dayNets = useMemo(() => {
+    try {
+      return dailyNets(accounts, rows.map((r) => r.entry));
     } catch (e) {
       if (e instanceof RangeError) return null;
       throw e;
@@ -213,7 +224,10 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
         ) : (
           groups.map((group) => (
             <div className="day" key={group.date}>
-              <h2 className="day-label">{thaiDayLabel(group.date)}</h2>
+              <div className="day-head">
+                <h2 className="day-label">{thaiDayLabel(group.date)}</h2>
+                {dayNets?.has(group.date) ? <DayNet net={dayNets.get(group.date) ?? 0} /> : null}
+              </div>
               {group.rows.map(({ entry, kind, amountText, detail, editable, cancelable }) => (
                 <div className="tx ledger-tx" key={entry.id}>
                   <div className="tx-main">
@@ -249,5 +263,17 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
         )}
       </section>
     </div>
+  );
+}
+
+/** ยอดสุทธิของวันที่หัววัน (R33.3) · มีเครื่องหมายกำกับ ไม่พึ่งสีอย่างเดียว · แสดงเฉพาะคอม (CSS) */
+function DayNet({ net }: { net: number }) {
+  const tone = net > 0 ? 'pos' : net < 0 ? 'neg' : 'zero';
+  const text = net > 0 ? `+${formatBaht(satang(net))}` : net < 0 ? `−${formatBaht(satang(-net))}` : formatBaht(satang(0));
+  return (
+    <span className={`ls-day-net num ${tone}`}>
+      <span className="muted">สุทธิ </span>
+      {text}
+    </span>
   );
 }

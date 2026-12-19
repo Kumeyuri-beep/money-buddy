@@ -92,6 +92,22 @@ for (const width of [1280, 1440]) {
       await expect(actions).toHaveCSS('opacity', '1');
     });
 
+    test('ยอดสุทธิรายวันที่หัววัน (R33.3): มีเครื่องหมาย · ผลรวมทุกวัน = การ์ดคงเหลือ', async ({ page }) => {
+      await openLedgerDesktop(page);
+      const ls = page.locator('.ls-page');
+      const nets = ls.locator('.ls-day-net');
+      await expect(nets.first()).toBeVisible();
+      const texts = (await nets.allInnerTexts()).map((t) => t.replace('สุทธิ', '').trim());
+      const parse = (t: string): number => {
+        const sign = t.startsWith('−') ? -1 : 1;
+        return sign * Math.round(Number(t.replace(/[^0-9.]/g, '')) * 100);
+      };
+      const sum = texts.map(parse).reduce((a, b) => a + b, 0);
+      const cardText = await ls.locator('.ls-stat').nth(2).locator('.ls-stat-value').innerText();
+      expect(sum).toBe(parse(cardText));
+      expect(texts.some((t) => t.startsWith('+') || t.startsWith('−'))).toBe(true);
+    });
+
     test('ตัวหนังสือบนพื้นอวกาศผ่าน WCAG AA (วัดจากภาพจริง)', async ({ page }) => {
       await openLedgerDesktop(page);
       await page.waitForTimeout(400);
@@ -160,6 +176,7 @@ for (const width of [360, 390]) {
       for (const sel of ['.ls-sky', '.ls-stats', '.ls-month', '.ls-plus', '.ls-kicker', '.ls-seg']) {
         await expect(ls.locator(sel)).toBeHidden();
       }
+      for (const n of await ls.locator('.ls-day-net').all()) await expect(n).toBeHidden(); // ยอดสุทธิรายวันซ่อนบนมือถือ
       await expect(ls.locator('.ledger-summary')).toBeVisible();
       await expect(ls.locator('#f-kind')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
