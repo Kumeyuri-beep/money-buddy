@@ -9,6 +9,8 @@ import { dailyNets } from '../domain/ledger/dailyNet';
 import type { Entry } from '../domain/ledger/types';
 import { formatBaht, satang } from '../domain/money/satang';
 import type { Ledger } from '../storage/repository';
+import type { FinanceSettings } from '../domain/bills/settings';
+import { LedgerSpaceSide } from './LedgerSpaceSide';
 import './ledgerSpace.css';
 import { useDesktop } from './useDesktop';
 import { useLedgerFx } from './useLedgerFx';
@@ -20,11 +22,14 @@ interface LedgerViewProps {
   onEdit: (entry: Entry) => void;
   onDelete: (entry: Entry) => void;
   onCancelPayment: (entry: Entry) => void;
+  /** เป้าออม/เป้างบ (ใช้กับแถบข้างธีมอวกาศ · R33.1, R33.2) */
+  settings?: FinanceSettings;
+  onOpenBills?: () => void;
 }
 
 const KIND_LABEL = { all: 'ทุกประเภท', expense: 'รายจ่าย', income: 'รายรับ', transfer: 'ย้ายเงิน' } as const;
 
-export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }: LedgerViewProps) {
+export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment, settings, onOpenBills }: LedgerViewProps) {
   const { accounts, entries } = ledger;
   const months = useMemo(() => monthsWithEntries(entries), [entries]);
   const thisMonth = thaiIsoDate().slice(0, 7);
@@ -35,13 +40,13 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
     accountId: 'all',
     text: '',
   }));
-  const set = (patch: Partial<LedgerFilter>) => setFilter((f) => ({ ...f, ...patch }));
+  const set = (patch: Partial<LedgerFilter>) => setFilter((f) => ({ ...f, ...(patch.accountId !== undefined && patch.accountIds === undefined ? { accountIds: undefined } : {}), ...patch }));
   // ธีมอวกาศใช้เฉพาะโหมดมืด (บนคอมเท่านั้นด้วย CSS) · โหมดสว่างคงธีมเดิม
   const { resolved } = useThemeChoice();
   const desktop = useDesktop();
   const pageRef = useRef<HTMLDivElement>(null);
   const kindOf = useCallback((e: Entry) => classifyEntry(accounts, e), [accounts]);
-  const fx = useLedgerFx({ enabled: desktop && resolved === 'dark', page: pageRef, entries, month: filter.month, kindOf });
+  const fx = useLedgerFx({ enabled: desktop && resolved === 'dark', page: pageRef, entries, month: filter.month, kindOf, accounts, goal: settings?.monthlySavingsGoal, today: thaiIsoDate() });
 
   const rows = useMemo(() => queryLedger(accounts, entries, filter), [accounts, entries, filter]);
   const groups = useMemo(() => groupByDate(rows), [rows]);
@@ -272,6 +277,42 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
           ))
         )}
       </section>
+
+      {settings && (
+        <LedgerSpaceSide
+          accounts={accounts}
+          entries={entries}
+          month={filter.month}
+          today={thaiIsoDate()}
+          budget={settings.monthlyBudget}
+          goal={settings.monthlySavingsGoal}
+          pickedIds={filter.accountIds}
+          canCelebrate={desktop && resolved === 'dark'}
+          onCelebrateAgain={fx.celebrate}
+          onSetBudget={() => onOpenBills?.()}
+          onPick={(star) => {
+            const same = filter.accountIds !== undefined && star.accountIds.length === filter.accountIds.length && star.accountIds.every((id) => filter.accountIds?.includes(id));
+            setFilter((f) => ({ ...f, accountId: 'all', accountIds: same ? undefined : star.accountIds }));
+          }}
+        />
+      )}
+
+      {/* live region อยู่ใน DOM ตลอด แล้วค่อยใส่ข้อความตอนฉลอง (โปรแกรมอ่านจอจะอ่านออกเสียง) · เปิด reduced-motion ก็ยังได้ยิน */}
+      <p className="sr-only" role="status">
+        {fx.shower > 0 ? 'ถึงเป้าออมของเดือนนี้แล้ว' : ''}
+      </p>
+      {fx.shower > 0 && <MeteorShower key={fx.shower} />}
+    </div>
+  );
+}
+
+/** ฝนดาวตกสีทอง 16 ดวง 2.6 วินาที (ฉลองถึงเป้าออม · R33.1) · ภาพล้วน ซ่อนเมื่อ reduced-motion · แจ้งโปรแกรมอ่านจอด้วยข้อความสั้นๆ */
+function MeteorShower() {
+  return (
+    <div className="ls-shower" aria-hidden="true">
+      {Array.from({ length: 16 }, (_, i) => (
+        <span key={i} style={{ ['--i' as string]: i }} />
+      ))}
     </div>
   );
 }

@@ -630,6 +630,8 @@ export function App() {
           onEdit={(entry) => setDialog({ mode: 'edit', entry })}
           onDelete={remove}
           onCancelPayment={cancelPaymentOfEntry}
+          settings={state.settings}
+          onOpenBills={() => setView('bills')}
         />
       )}
       </Suspense>

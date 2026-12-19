@@ -64,6 +64,14 @@ describe('queryLedger: เรียงและกรอง', () => {
     expect(ids({ month: '2026-12' })).toEqual([]);
   });
 
+  it('กรองหลายบัญชีพร้อมกัน (ดาว "อื่นๆ" ในกลุ่มดาว): มีรายการใดรายการหนึ่งก็ผ่าน · รายการว่าง = ไม่ผ่านสักรายการ · ใช้ร่วมกับ accountId ได้', () => {
+    expect(ids({ accountIds: ['expense-food', 'expense-housing'] })).toEqual(['lunch', 'coffee', 'rent']);
+    expect(ids({ accountIds: ['expense-housing'] })).toEqual(['rent']);
+    expect(ids({ accountIds: [] })).toEqual([]);
+    expect(ids({ accountIds: ['expense-food', 'expense-housing'], accountId: 'expense-housing' })).toEqual(['rent']);
+    expect(ids({ accountIds: undefined })).toEqual(ids({}));
+  });
+
   it('กรองตามประเภท', () => {
     expect(ids({ kind: 'expense' })).toEqual(['lunch', 'coffee', 'rent']);
     expect(ids({ kind: 'income' })).toEqual(['salary']);

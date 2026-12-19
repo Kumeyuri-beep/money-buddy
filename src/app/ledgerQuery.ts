@@ -10,6 +10,8 @@ export interface LedgerFilter {
   accountId: string;
   /** คำค้นในบันทึกช่วยจำและชื่อบัญชี */
   text: string;
+  /** กรองหลายบัญชีพร้อมกัน (กดดาว "อื่นๆ" ในกลุ่มดาว = ทุกหมวดที่ถูกรวม) · มีรายการใดรายการหนึ่ง = ผ่าน · ใช้ร่วมกับ accountId ได้ (ต้องผ่านทั้งคู่) */
+  accountIds?: readonly string[];
 }
 
 export interface LedgerRow {
@@ -59,6 +61,7 @@ export function queryLedger(
   entries.forEach((entry) => {
     if (filter.month !== 'all' && !entry.date.startsWith(`${filter.month}-`)) return;
     if (filter.accountId !== 'all' && !entry.lines.some((l) => l.accountId === filter.accountId)) return;
+    if (filter.accountIds && !entry.lines.some((l) => filter.accountIds?.includes(l.accountId))) return;
     const { kind, amountText } = describeEntry(accounts, entry);
     // ยอดยกมาไม่ใช่รายรับ รายจ่าย หรือการโอน จึงแสดงเฉพาะเมื่อไม่ได้กรองประเภท
     if (filter.kind !== 'all' && (kind !== filter.kind || entry.source === 'system')) return;
