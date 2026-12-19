@@ -14,7 +14,7 @@
   --control-border: rgba(255, 255, 255, 0.5);
   --income: #6fd9a8;
   --expense: #ff8f82;
-  --transfer: #8fb8ff;
+  --transfer: #b8b3cc;
   --warn: #ffb86b;
   --glass-border: rgba(255, 255, 255, 0.16);
   --glass-highlight: rgba(255, 255, 255, 0.4);
@@ -195,7 +195,7 @@
   --control-border: rgba(18, 21, 31, 0.55);
   --income: #0b7a4f;
   --expense: #b3261e;
-  --transfer: #1d4fb8;
+  --transfer: #5a5570;
   --warn: #9a5200;
   --glass-border: rgba(18, 21, 31, 0.14);
   --glass-highlight: rgba(255, 255, 255, 0.9);
@@ -362,7 +362,7 @@
     --control-border: rgba(18, 21, 31, 0.55);
     --income: #0b7a4f;
     --expense: #b3261e;
-    --transfer: #1d4fb8;
+    --transfer: #5a5570;
     --warn: #9a5200;
     --glass-border: rgba(18, 21, 31, 0.14);
     --glass-highlight: rgba(255, 255, 255, 0.9);

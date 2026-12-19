@@ -8,6 +8,8 @@ import { periodTotals } from '../domain/ledger/balance';
 import type { Entry } from '../domain/ledger/types';
 import { formatBaht, satang } from '../domain/money/satang';
 import type { Ledger } from '../storage/repository';
+import './ledgerSpace.css';
+import { useThemeChoice } from './useThemeChoice';
 
 interface LedgerViewProps {
   ledger: Ledger;
@@ -31,6 +33,8 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
     text: '',
   }));
   const set = (patch: Partial<LedgerFilter>) => setFilter((f) => ({ ...f, ...patch }));
+  // ธีมอวกาศใช้เฉพาะโหมดมืด (บนคอมเท่านั้นด้วย CSS) · โหมดสว่างคงธีมเดิม
+  const { resolved } = useThemeChoice();
 
   const rows = useMemo(() => queryLedger(accounts, entries, filter), [accounts, entries, filter]);
   const groups = useMemo(() => groupByDate(rows), [rows]);
@@ -52,14 +56,39 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
   const wallets = walletOptions(accounts);
   // ตัวกรองต้องมีหมวดที่ซ่อนด้วย (รายการเก่าในหมวดนั้นยังต้องกรองดูได้) ติดป้าย "ซ่อนอยู่"
   const categories = [...visibleCategories(accounts, 'expense'), ...visibleCategories(accounts, 'income'), ...hiddenCategories(accounts)];
+  // ปุ่มเดือนก่อน/ถัดไป เลื่อนในเดือนที่มีรายการ (monthOptions เรียงใหม่ → เก่า) · ทุกเดือน = ปิดปุ่ม
+  const monthAt = filter.month === 'all' ? -1 : monthOptions.indexOf(filter.month);
+  const olderMonth = monthAt >= 0 ? monthOptions[monthAt + 1] : undefined;
+  const newerMonth = monthAt > 0 ? monthOptions[monthAt - 1] : undefined;
   const filtered = filter.kind !== 'all' || filter.accountId !== 'all' || filter.text.trim() !== '';
 
   return (
-    <>
-      {/* ปุ่มเพิ่มรายการอยู่ที่หัวหน้าส่วนกลางแล้ว หัวข้อหน้านี้จึงเป็น h2 (h1 คือคำทักทายในหัวหน้า) */}
-      <div className="page-header">
-        <h2 className="page-title">รายรับ-รายจ่าย</h2>
-        <p className="muted">{filter.month === 'all' ? 'ทุกเดือน' : thaiMonthKeyLabel(filter.month)}</p>
+    <div className="ls-page" data-space={resolved === 'dark' ? 'on' : 'off'}>
+      <div className="ls-sky" aria-hidden="true">
+        <i className="ls-stars ls-stars-a" />
+        <i className="ls-stars ls-stars-b" />
+      </div>
+      {/* ปุ่มเพิ่มรายการอยู่ที่หัวหน้าส่วนกลางแล้ว หัวข้อหน้านี้จึงเป็น h2 (h1 คือคำทักทายในหัวหน้า) · ส่วน .ls-* แสดงเฉพาะคอมโหมดมืด */}
+      <div className="page-header ls-head">
+        <div className="ls-head-text">
+          <p className="ls-kicker" aria-hidden="true">MONEY BUDDY · LEDGER</p>
+          <h2 className="page-title">รายรับ-รายจ่าย</h2>
+          <p className="muted">{filter.month === 'all' ? 'ทุกเดือน' : thaiMonthKeyLabel(filter.month)}</p>
+        </div>
+        <div className="ls-head-actions">
+          <div className="ls-month" role="group" aria-label="เลื่อนเดือน">
+            <button type="button" aria-label="เดือนก่อนหน้า" aria-disabled={olderMonth === undefined} onClick={() => olderMonth && set({ month: olderMonth })}>
+              ‹
+            </button>
+            <span className="ls-month-label" role="status" aria-live="polite">{filter.month === 'all' ? 'ทุกเดือน' : thaiMonthKeyLabel(filter.month)}</span>
+            <button type="button" aria-label="เดือนถัดไป" aria-disabled={newerMonth === undefined} onClick={() => newerMonth && set({ month: newerMonth })}>
+              ›
+            </button>
+          </div>
+          <button type="button" className="ls-plus" aria-label="เพิ่มรายการ" onClick={onAdd}>
+            +
+          </button>
+        </div>
       </div>
 
       <section className="glass-lite card filters" aria-label="ตัวกรอง">
@@ -84,7 +113,14 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
             <option value="all">ทุกเดือน</option>
           </select>
         </div>
-        <div className="field">
+        <div className="ls-seg" role="group" aria-label="ประเภทรายการ">
+          {(Object.keys(KIND_LABEL) as (keyof typeof KIND_LABEL)[]).map((k) => (
+            <button key={k} type="button" aria-pressed={filter.kind === k} onClick={() => set({ kind: k })}>
+              {k === 'all' ? 'ทั้งหมด' : KIND_LABEL[k]}
+            </button>
+          ))}
+        </div>
+        <div className="field ls-kind-field">
           <label htmlFor="f-kind">ประเภท</label>
           <select id="f-kind" value={filter.kind} onChange={(e) => set({ kind: e.target.value as LedgerFilter['kind'] })}>
             {(Object.keys(KIND_LABEL) as (keyof typeof KIND_LABEL)[]).map((k) => (
@@ -116,6 +152,27 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
           </select>
         </div>
       </section>
+
+      {/* การ์ดสรุป 4 ใบ (คอมโหมดมืด) · ยอดชุดเดียวกับแถบสรุปด้านล่าง (periodTotals ของรายการที่แสดง) · แถบเป้าออม/ยอดสุทธิรายวันรอกฎ R33 */}
+      <div className="ls-stats" role="group" aria-label="สรุปรายการที่แสดง">
+        <div className="glass ls-stat" role="group" aria-label="รายรับที่แสดง">
+          <p className="ls-stat-label">รายรับ</p>
+          <p className="ls-stat-value income">{totals === null ? '—' : `+${formatBaht(satang(totals.income))}`}</p>
+        </div>
+        <div className="glass ls-stat" role="group" aria-label="รายจ่ายที่แสดง">
+          <p className="ls-stat-label">รายจ่าย</p>
+          <p className="ls-stat-value expense">{totals === null ? '—' : `−${formatBaht(satang(totals.expense))}`}</p>
+        </div>
+        <div className="glass ls-stat" role="group" aria-label="คงเหลือที่แสดง">
+          <p className="ls-stat-label">คงเหลือ</p>
+          <p className="ls-stat-value">{totals === null ? '—' : formatBaht(satang(totals.net))}</p>
+          {totals === null ? <p className="ls-stat-warn">รวมยอดไม่ได้ เพราะมียอดใหญ่ผิดปกติ</p> : null}
+        </div>
+        <div className="glass ls-stat" role="group" aria-label="จำนวนรายการที่แสดง">
+          <p className="ls-stat-label">รายการ</p>
+          <p className="ls-stat-value">{rows.length}</p>
+        </div>
+      </div>
 
       <section className="solid card ledger-summary" aria-label="สรุปรายการที่แสดง">
         <span>
@@ -191,6 +248,6 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment }:
           ))
         )}
       </section>
-    </>
+    </div>
   );
 }
