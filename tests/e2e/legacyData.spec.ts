@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './helpers/test';
 
 // ฐานจำลองเท่านั้น (mb-legacy-local / mb-legacy-web ในเบราว์เซอร์ใหม่ของ Playwright) · ข้อมูลสมมติ
 async function open(page: Page, kind: string) {

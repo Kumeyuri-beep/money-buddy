@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { openDesktopView } from './helpers/nav';
 import { openHarness } from './helpers/layoutChecks';
 

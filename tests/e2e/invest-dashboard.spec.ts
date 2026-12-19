@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './helpers/test';
 import { pageContrastFailures } from './helpers/contrast';
 import { obscured, openHarness, overflowing, watch } from './helpers/layoutChecks';
 import { openDesktopView } from './helpers/nav';

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './helpers/test';
 import { openDesktopView } from './helpers/nav';
 
 /** แท็บ "ย้ายเงิน" (เจ้าของสั่ง 14 พ.ย. 2569): ฟอร์มบันทึกรายการ ฟอร์มเร็ว ตัวกรองรายการ · ทั้งมืดและสว่าง · 360/1280 */

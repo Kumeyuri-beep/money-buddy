@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './helpers/test';
 import { openDesktopView } from './helpers/nav';
 
 /** เน็ตหลุดตอนบันทึก แล้วลองอีกครั้ง ต้องได้รายการเดียว (ทาง ก. · docs/proposals/offline-entry.md) · ข้อมูลสมมติ */

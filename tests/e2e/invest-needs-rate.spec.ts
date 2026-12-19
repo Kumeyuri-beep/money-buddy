@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { obscured, overflowing, watch } from './helpers/layoutChecks';
 
 /** ข้อมูลสมมติที่ปันผลหนึ่งรายการไม่มีเรต (?investDemo=norate): ต้องเห็นกล่อง Needs rate และป้าย Incomplete ที่ยอดที่ได้รับผล (R26) */
