@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>รายรับ-รายจ่าย ธีมอวกาศ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.glass{position:relative;box-sizing:border-box;border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.025) 55%,rgba(255,255,255,.05));-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 1px 0 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(255,255,255,.05),0 12px 40px rgba(0,0,0,.35)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 60% at 15% -10%,rgba(255,255,255,.16),transparent 55%),radial-gradient(80% 40% at 100% 110%,rgba(167,139,250,.10),transparent 60%)}
+.glass>*{position:relative}
+.neb{position:absolute;inset:-10%;pointer-events:none;filter:blur(40px);opacity:.9}
+.n1{background:radial-gradient(38% 30% at 72% 18%,rgba(124,58,237,.55),transparent 70%),radial-gradient(30% 26% at 20% 70%,rgba(37,99,235,.40),transparent 70%),radial-gradient(26% 22% at 85% 75%,rgba(20,184,166,.30),transparent 70%);animation:nebd 40s ease-in-out infinite alternate}
+@keyframes nebd{to{transform:translate(-3%,2%) scale(1.06)}}
+.p3{position:absolute;inset:0;transition:transform .5s ease-out;transform:translate(calc(var(--px,0) * -8px),calc(var(--py,0) * -8px))}
+@media(prefers-reduced-transparency:reduce){.glass{background:#17151F;-webkit-backdrop-filter:none;backdrop-filter:none}.glass::before{display:none}}
+.sky{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sky i{position:absolute;inset:-50%;background-repeat:repeat}
+.s1{background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 140px 80px,#cfd8ff,transparent),radial-gradient(1.5px 1.5px at 90px 160px,#fff,transparent),radial-gradient(1px 1px at 200px 220px,#bcd,transparent);background-size:240px 240px;opacity:.55;animation:drift 160s linear infinite}
+.s2{background-image:radial-gradient(1px 1px at 60px 120px,#fff,transparent),radial-gradient(2px 2px at 300px 40px,#e6e9ff,transparent),radial-gradient(1px 1px at 180px 300px,#fff,transparent);background-size:380px 380px;opacity:.35;animation:drift 260s linear infinite reverse}
+@keyframes drift{to{transform:translate(240px,120px)}}
+.modal{position:absolute;inset:0;z-index:40;display:flex;align-items:flex-start;justify-content:center;padding:90px 24px;background:rgba(3,3,10,.5);animation:mfade .25s ease-out}
+.dlg{width:100%;max-width:500px;display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:28px;background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 50%,rgba(255,255,255,.08));-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 30px 80px rgba(0,0,0,.55);animation:pop .3s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{0%{opacity:0;transform:translateY(16px) scale(.96)}100%{opacity:1;transform:none}}
+.chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#F4F4F5;font:inherit;font-size:13px;cursor:pointer;transition:background .15s,border-color .15s}
+.chip:hover{background:rgba(255,255,255,.09)}
+.chip[aria-pressed="true"]{border-color:rgba(196,181,253,.85);background:rgba(139,92,246,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.p1,.p2{position:absolute;inset:0;transition:transform .4s ease-out}
+.p1{transform:translate(calc(var(--px,0) * -14px),calc(var(--py,0) * -14px))}.p2{transform:translate(calc(var(--px,0) * -34px),calc(var(--py,0) * -34px))}
+.warp{position:absolute;inset:0;z-index:20;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(220,215,255,.0) 0deg 2.6deg,rgba(220,215,255,.55) 2.8deg 3deg,rgba(220,215,255,0) 3.2deg 7deg);-webkit-mask:radial-gradient(circle at 50% 45%,transparent 8%,#000 40%);mask:radial-gradient(circle at 50% 45%,transparent 8%,#000 40%)}
+.wA{animation:wA .75s ease-in-out forwards}.wB{animation:wB .75s ease-in-out forwards}
+@keyframes wA{0%{opacity:0;transform:scale(.4)}35%{opacity:1}100%{opacity:0;transform:scale(2.4)}}
+@keyframes wB{0%{opacity:0;transform:scale(.4)}35%{opacity:1}100%{opacity:0;transform:scale(2.4)}}
+.mfade{animation:mfade .75s ease-out}
+@keyframes mfade{0%,30%{opacity:0;filter:blur(6px);transform:scale(.985)}100%{opacity:1}}
+.mfade2{animation:mfade2 .75s ease-out}
+@keyframes mfade2{0%,30%{opacity:0;filter:blur(6px);transform:scale(.985)}100%{opacity:1}}
+.shower{position:absolute;inset:0;z-index:15;pointer-events:none;overflow:hidden}
+.mt{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px rgba(253,230,138,.9);opacity:0;animation:mt 1.3s ease-in forwards}
+.mt::after{content:"";position:absolute;right:1px;top:0;width:110px;height:1.5px;transform-origin:right center;transform:rotate(-35deg);background:linear-gradient(270deg,rgba(253,230,138,.95),transparent)}
+@keyframes mt{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}100%{opacity:0;transform:translate(-260px,182px)}}
+.bh{position:relative;flex:0 0 auto;width:160px;height:160px;perspective:420px}
+.bh>div{position:absolute;border-radius:50%;pointer-events:none}
+.mw{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.mw>div{position:absolute;inset:0}
+.mw-band{background:linear-gradient(170deg,transparent 30%,rgba(196,181,253,.16) 42%,rgba(253,186,116,.14) 50%,rgba(147,197,253,.16) 58%,transparent 70%);filter:blur(6px)}
+.mw-f1{background-image:radial-gradient(1px 1px at 12px 18px,#fff,transparent),radial-gradient(1px 1px at 70px 64px,#dbeafe,transparent),radial-gradient(1.4px 1.4px at 140px 30px,#fff,transparent),radial-gradient(1px 1px at 200px 100px,#fde68a,transparent),radial-gradient(1px 1px at 40px 120px,#fff,transparent),radial-gradient(1.2px 1.2px at 170px 150px,#e9d5ff,transparent);background-size:240px 170px;opacity:.75;animation:mwscroll 46s linear infinite}
+.mw-f2{background-image:radial-gradient(.8px .8px at 20px 40px,#fff,transparent),radial-gradient(.8px .8px at 90px 10px,#fff,transparent),radial-gradient(.8px .8px at 60px 90px,#c7d2fe,transparent),radial-gradient(.8px .8px at 130px 70px,#fff,transparent);background-size:150px 110px;opacity:.5;animation:mwscroll2 80s linear infinite}
+.mw-dust{background-image:radial-gradient(.7px .7px at 8px 6px,#fff,transparent),radial-gradient(.7px .7px at 22px 15px,#fde68a,transparent),radial-gradient(.7px .7px at 31px 4px,#fff,transparent),radial-gradient(.7px .7px at 14px 24px,#c4b5fd,transparent);background-size:36px 28px;opacity:.55;-webkit-mask:linear-gradient(170deg,transparent 36%,#000 46%,#000 54%,transparent 64%);mask:linear-gradient(170deg,transparent 36%,#000 46%,#000 54%,transparent 64%);animation:mwscroll3 30s linear infinite}
+.mw-shade{background:radial-gradient(circle at 96px 50%,rgba(0,0,0,.65) 0,rgba(0,0,0,.25) 46px,transparent 80px),linear-gradient(90deg,transparent 45%,rgba(6,6,11,.55) 75%)}
+@keyframes mwscroll{to{background-position:-240px 0}}
+@keyframes mwscroll2{to{background-position:-150px 0}}
+@keyframes mwscroll3{to{background-position:-36px 0}}
+.bh{animation:bhwander 14s ease-in-out infinite}
+@keyframes bhwander{50%{transform:translate(6px,-3px)}}
+.bh-stars{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bh-band{transform-box:view-box;transform-origin:80px 80px;animation:bhspin linear infinite}
+.bh.hot .bh-stars{filter:hue-rotate(-35deg) saturate(1.6)}
+.bh-lens{inset:34px;background:conic-gradient(from 0deg,rgba(255,236,210,.0),rgba(255,236,210,.85),rgba(255,140,90,.4),rgba(167,139,250,.6),rgba(255,236,210,.0) 60%,rgba(255,200,150,.7),rgba(255,236,210,0));-webkit-mask:radial-gradient(circle,transparent 52%,#000 56%,#000 66%,transparent 74%);mask:radial-gradient(circle,transparent 52%,#000 56%,#000 66%,transparent 74%);filter:blur(1.2px);animation:bhspin 5s linear infinite reverse}
+.bh-tilt{inset:22px;transform:rotateX(76deg);transform-style:preserve-3d}
+.bh-disk{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#FFE8C7,#FF9F5A 18%,rgba(124,58,237,.7) 38%,rgba(255,232,199,.95) 55%,#FF7A59 72%,rgba(124,58,237,.6) 88%,#FFE8C7);-webkit-mask:radial-gradient(circle,transparent 30%,#000 34%,#000 58%,transparent 70%);mask:radial-gradient(circle,transparent 30%,#000 34%,#000 58%,transparent 70%);filter:blur(.8px) drop-shadow(0 0 6px rgba(255,170,110,.8));animation:bhdisk 3.2s linear infinite}
+.bh-front{-webkit-mask:linear-gradient(#0000 49%,#000 51%);mask:linear-gradient(#0000 49%,#000 51%);z-index:3}
+.bh-ring{inset:56px;box-shadow:0 0 0 1.5px rgba(255,236,210,.95),0 0 12px 3px rgba(255,170,110,.75),0 0 28px 6px rgba(167,139,250,.45);animation:bhpulse 3s ease-in-out infinite}
+.bh-core{inset:54px;background:radial-gradient(circle,#000 70%,#0a0612 100%);box-shadow:0 0 22px 8px rgba(0,0,0,.85);z-index:2;animation:bhpulse 4s ease-in-out infinite}
+.bh-spin{transform-box:view-box;transform-origin:80px 80px;animation:bhspin 7s linear infinite}
+.bh.hot .bh-disk,.bh.hot .bh-lens{filter:hue-rotate(-25deg) saturate(1.6) blur(.8px)}
+.bh.hot .bh-x{box-shadow:0 0 0 1.5px #FFD2A8,0 0 14px 4px rgba(255,120,60,.9),0 0 30px 8px rgba(255,90,60,.5)}
+@keyframes bhspin{to{transform:rotate(360deg)}}
+@keyframes bhdisk{to{transform:rotate(360deg)}}
+@keyframes bhpulse{50%{transform:scale(1.04)}}
+.orb{transform-box:view-box;transform-origin:70px 70px;animation:orb 9s linear infinite}
+@keyframes orb{to{transform:rotate(360deg)}}
+.sat{transition:transform .9s cubic-bezier(.4,0,.2,1)}
+.seg{display:inline-flex;padding:4px;gap:4px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.seg button{min-height:34px;padding:0 14px;border:0;border-radius:99px;background:none;color:#A1A1AA;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed="true"]{background:linear-gradient(180deg,rgba(167,139,250,.65),rgba(124,58,237,.55));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 14px rgba(124,58,237,.35)}
+.fld{min-height:42px;box-sizing:border-box;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);box-shadow:inset 0 1px 2px rgba(0,0,0,.25);color:#F4F4F5;font:inherit;font-size:14px;outline:none}
+.fld:focus{border-color:rgba(196,181,253,.8);background:rgba(255,255,255,.09)}
+.fld option{background:#1B1830}
+.row{position:relative;display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:12px;transition:background .15s}
+.row:hover,.row:focus-within{background:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.acts{display:flex;gap:4px;opacity:0;transition:opacity .15s}.row:hover .acts,.row:focus-within .acts{opacity:1}
+.ib{width:34px;height:34px;border:0;border-radius:10px;background:none;color:#A1A1AA;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}.ib:hover{background:rgba(255,255,255,.07);color:#fff}
+.arrive{animation:arrive 1.6s ease-out}
+@keyframes arrive{0%{opacity:0;transform:translateY(-10px);box-shadow:0 0 0 1px rgba(167,139,250,.9),0 0 28px rgba(139,92,246,.6)}25%{opacity:1;transform:none}100%{box-shadow:0 0 0 1px rgba(167,139,250,0),0 0 0 rgba(139,92,246,0)}}
+.burn{animation:burn .55s ease-in forwards}
+@keyframes burn{0%{opacity:1}40%{background:rgba(255,159,90,.18);box-shadow:0 0 18px rgba(255,159,90,.5)}100%{opacity:0;transform:translateX(-40px) scale(.96);filter:blur(3px)}}
+.shoot{position:absolute;left:20px;top:22px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px rgba(196,181,253,.9);pointer-events:none;z-index:5}
+.shoot::after{content:"";position:absolute;left:3px;top:2px;width:140px;height:2px;transform-origin:left center;transform:rotate(-12deg);background:linear-gradient(90deg,rgba(196,181,253,.9),transparent)}
+.shA{animation:shootA 1s cubic-bezier(.4,0,.2,1) forwards}.shB{animation:shootB 1s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes shootA{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(-620px,124px)}}
+@keyframes shootB{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(-620px,124px)}}
+.flA{animation:flA 1.4s ease-out .8s}.flB{animation:flB 1.4s ease-out .8s}
+@keyframes flA{0%{box-shadow:0 0 0 1px rgba(167,139,250,.9),0 0 30px rgba(139,92,246,.55)}100%{box-shadow:0 0 0 1px rgba(167,139,250,0)}}
+@keyframes flB{0%{box-shadow:0 0 0 1px rgba(167,139,250,.9),0 0 30px rgba(139,92,246,.55)}100%{box-shadow:0 0 0 1px rgba(167,139,250,0)}}
+.tw{animation:tw 3.2s ease-in-out infinite}
+@keyframes tw{50%{opacity:.55}}
+.ring{transform-box:fill-box;transform-origin:center;animation:ring 1.6s ease-out .9s both}
+@keyframes ring{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.2);opacity:0}}
+.catl{position:absolute;transform:translate(-50%,0);white-space:nowrap;font-size:12px;color:#D4D4D8;pointer-events:none;text-align:center;line-height:1.3}
+.starbtn{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);border:0;border-radius:50%;background:transparent;cursor:pointer}
+.starbtn:focus-visible{outline:2px solid #A78BFA}
+@media(prefers-reduced-motion:reduce){.mw-f1,.mw-f2,.mw-dust,.bh{animation:none!important}.bh-band,.bh-core,.bh-spin{animation:none!important}.modal,.dlg{animation:none}.warp,.shower,.orb{display:none!important}.mfade,.mfade2{animation:none}.p1,.p2{transform:none}.s1,.s2,.tw,.ring,.shA,.shB,.flA,.flB,.arrive{animation:none!important}.burn{animation:none;opacity:0}.shoot{display:none}}
+</style>
+</helmet>
+<div onMouseMove="{{ par }}" style="position: relative; display: flex; min-height: 1320px; background: #06060B; color: #F4F4F5; font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Thai', system-ui, sans-serif; overflow: hidden">
+<div class="sky" aria-hidden="true"><div class="p3"><div class="neb n1"></div></div><div class="p1"><i class="s1"></i></div><div class="p2"><i class="s2"></i></div></div>
+<sc-if value="{{ warpOn }}" hint-placeholder-val="{{ false }}"><div class="{{ warpClass }}" aria-hidden="true"></div></sc-if>
+<sc-if value="{{ showerOn }}" hint-placeholder-val="{{ false }}"><div class="shower" aria-hidden="true"><sc-for list="{{ meteors }}" as="m" hint-placeholder-count="16"><span class="mt" style="{{ m }}"></span></sc-for></div></sc-if>
+
+<nav aria-label="เมนูหลัก" style="position: relative; flex: 0 0 248px; box-sizing: border-box; background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); border-right: 1px solid rgba(255,255,255,.12); box-shadow: inset -1px 0 0 rgba(255,255,255,.06); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; color: #A1A1AA">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 4px 12px; color: #fff">
+<span style="width: 34px; height: 34px; border-radius: 10px; background: #8B5CF6; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">฿</span>
+<span style="font-weight: 700; font-size: 17px">Money Buddy</span>
+</div>
+<div style="font-size: 12px; font-weight: 600; letter-spacing: .06em; padding: 12px 12px 4px; color: #71717A">เงินประจำวัน</div>
+<div style="padding: 11px 12px">ภาพรวม</div>
+<div aria-current="page" style="padding: 11px 12px; border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05)); border: 1px solid rgba(255,255,255,.18); color: #fff; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.35)">รายรับ-รายจ่าย</div>
+<div style="padding: 11px 12px">บิลและเป้า</div>
+<div style="font-size: 12px; font-weight: 600; letter-spacing: .06em; padding: 12px 12px 4px; color: #71717A">เครื่องมือ</div>
+<div style="padding: 11px 12px">วางแผนเกษียณ</div>
+<div style="padding: 11px 12px">คำนวณภาษี</div>
+</nav>
+
+<main style="position: relative; flex: 1 1 0; min-width: 0; padding: 32px 28px">
+<div style="max-width: 1140px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span class="mono" style="font-size: 12px; letter-spacing: .12em; color: #A78BFA">MONEY BUDDY · LEDGER</span>
+<h1 style="margin: 0; font-size: 30px; font-weight: 700">รายรับ-รายจ่าย</h1>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<span class="mono" style="font-size: 12px; color: #34D399; display: inline-flex; align-items: center; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #34D399"></span>SYNCED</span>
+<button class="ib" onClick="{{ prevMonth }}" aria-label="เดือนก่อน" style="border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); width: 44px; height: 44px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<span style="min-width: 130px; text-align: center; font-weight: 600">{{ monthLabel }}</span>
+<button class="ib" onClick="{{ nextMonth }}" aria-label="เดือนถัดไป" disabled="{{ atLatest }}" style="{{ nextStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+<span style="position: relative; margin-left: 8px">
+<button onClick="{{ openAdd }}" aria-label="เพิ่มรายการ" title="เพิ่มรายการ" aria-haspopup="dialog" style="width: 48px; height: 48px; border: 1px solid rgba(255,255,255,.35); border-radius: 14px; background: linear-gradient(180deg, rgba(167,139,250,.85), rgba(124,58,237,.75)); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 8px 24px rgba(124,58,237,.5)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+<sc-if value="{{ shotOn }}" hint-placeholder-val="{{ false }}"><span class="{{ shotClass }}" aria-hidden="true"></span></sc-if>
+</span>
+</div>
+</div>
+
+<div class="{{ fadeClass }}" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+<div class="glass" style="padding: 14px 18px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #A1A1AA">รายรับ</span><span class="mono" style="font-size: 22px; font-weight: 700; color: #6CB6FF">{{ sumInc }}</span></div>
+<div class="{{ flashExp }}" style="padding: 14px 18px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #A1A1AA">รายจ่าย</span><span class="mono" style="font-size: 22px; font-weight: 700; color: #FF9F5A">{{ sumExp }}</span></div>
+<div class="glass" style="padding: 14px 18px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #A1A1AA">คงเหลือ · เป้าออม <span class="mono">{{ goalText }}</span></span><span class="mono" style="font-size: 22px; font-weight: 700">{{ sumNet }}</span>
+<div style="height: 4px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden"><div style="{{ goalBar }}"></div></div>
+<span style="display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; color: #A1A1AA"><span style="{{ goalNoteStyle }}">{{ goalNote }}</span><sc-if value="{{ goalHit }}" hint-placeholder-val="{{ true }}"><button onClick="{{ celebrate }}" style="min-height: 28px; padding: 0 8px; border: 1px solid #3F3F46; border-radius: 99px; background: none; color: #FDE68A; font: inherit; font-size: 12px; cursor: pointer">ฉลองอีกครั้ง</button></sc-if></span></div>
+<div class="glass" style="padding: 14px 18px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; color: #A1A1AA">จำนวนรายการ</span><span class="mono" style="font-size: 22px; font-weight: 700">{{ count }}</span></div>
+</div>
+
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div class="glass" style="flex: 999 1 560px; min-width: 0; padding: 8px 10px 14px; border-radius: 24px">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px 4px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">บันทึกการเดินทางของเงิน</h2>
+<div class="seg" role="group" aria-label="กรองประเภท"><sc-for list="{{ kinds }}" as="k" hint-placeholder-count="4"><button aria-pressed="{{ k.on }}" onClick="{{ k.pick }}">{{ k.label }}</button></sc-for></div>
+</div>
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 14px 12px 6px; border-bottom: 1px solid rgba(63,63,70,.35)">
+<span style="font-size: 13px; font-weight: 600; color: #D4D4D8">{{ d.label }}</span>
+<span class="mono" style="{{ d.totalStyle }}">{{ d.total }}</span>
+</div>
+<sc-for list="{{ d.rows }}" as="r" hint-placeholder-count="3">
+<div class="{{ r.cls }}">
+<span style="{{ r.iconBox }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ r.icon }}"></path></svg></span>
+<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 15px; font-weight: 600">{{ r.memo }}</span>
+<span style="font-size: 13px; color: #A1A1AA">{{ r.meta }}</span>
+</div>
+<span class="mono" style="{{ r.amtStyle }}">{{ r.amt }}</span>
+<div class="acts"><button class="ib" aria-label="{{ r.delLabel }}" onClick="{{ r.del }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"></path></svg></button></div>
+</div>
+</sc-for>
+</sc-for>
+</div>
+
+<aside style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px">
+<div class="glass" style="padding: 16px; border-radius: 24px; display: flex; gap: 14px; align-items: center; overflow: hidden">
+<div class="mw" aria-hidden="true"><div class="mw-band"></div><div class="mw-f1"></div><div class="mw-f2"></div><div class="mw-dust"></div><div class="mw-shade"></div></div>
+<div class="{{ bhClass }}" role="img" aria-label="{{ orbitAria }}">
+<svg class="bh-stars" viewBox="0 0 160 160" aria-hidden="true">
+<sc-for list="{{ bhBands }}" as="b" hint-placeholder-count="5"><g class="bh-band" style="{{ b.style }}"><sc-for list="{{ b.stars }}" as="st" hint-placeholder-count="20"><path d="{{ st.d }}" stroke="{{ st.c }}" stroke-width="{{ st.w }}" opacity="{{ st.o }}" fill="none" stroke-linecap="round"></path></sc-for></g></sc-for>
+</svg>
+<div class="bh-core"></div>
+<svg viewBox="0 0 160 160" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible" aria-hidden="true">
+<g class="bh-spin"><circle cx="80" cy="{{ astY }}" r="5" fill="{{ orbitGlow }}"></circle><circle cx="80" cy="{{ astY }}" r="2.6" fill="#fff"></circle></g>
+</svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">หลุมดำงบประมาณ</h2>
+<span style="font-size: 12px; color: #A1A1AA">ยิ่งใช้งบ ดาวเคราะห์น้อยยิ่งถูกดูดเข้าใกล้</span>
+<span class="mono" style="font-size: 24px; font-weight: 700; color: {{ orbitColor }}">{{ orbitPct }}</span>
+<span style="font-size: 13px; color: #A1A1AA">ใช้ไป <span class="mono">{{ orbitUsed }}</span> จาก <span class="mono">{{ orbitBudget }}</span></span>
+<span style="font-size: 12px; color: {{ orbitNoteColor }}">{{ orbitNote }}</span>
+</div>
+</div>
+<div class="glass" aria-label="กลุ่มดาวรายจ่าย" style="padding: 16px; border-radius: 24px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">กลุ่มดาวรายจ่าย</h2>
+<span style="font-size: 12px; color: #A1A1AA">ดาวยิ่งสว่างใหญ่ ยิ่งใช้มาก · กดดาวเพื่อกรองรายการ</span>
+<div style="margin-top: 10px"><dc-import name="Constellation" items="{{ starItems }}" on-pick="{{ pickCat }}" hint-size="100%,300px"></dc-import></div>
+<sc-if value="{{ catOn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ clearCat }}" style="margin-top: 10px; min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1px solid rgba(139,92,246,.6); background: rgba(139,92,246,.15); color: #fff; font: inherit; font-size: 13px; cursor: pointer">กรองหมวด: {{ catName }} ✕</button></sc-if>
+</div>
+</aside>
+</div>
+
+</div>
+<span style="font-size: 12px; color: #71717A">ตัวเลขตัวอย่าง · กดปุ่ม + มุมขวาบนเพื่อจดรายการ ลองลบรายการ กดดาว เปลี่ยนเดือน หรือขยับเมาส์</span>
+</div>
+</main>
+<sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}">
+<div class="modal" onClick="{{ backdrop }}">
+<form class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t" onSubmit="{{ save }}" onKeyDown="{{ dlgKey }}">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 id="dlg-t" style="margin: 0; font-size: 19px; font-weight: 700">เพิ่มรายการ</h2><button type="button" class="ib" onClick="{{ closeAdd }}" aria-label="ปิด"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div class="seg" role="group" aria-label="ประเภท" style="align-self: flex-start"><sc-for list="{{ addKinds }}" as="k" hint-placeholder-count="3"><button type="button" aria-pressed="{{ k.on }}" onClick="{{ k.pick }}">{{ k.label }}</button></sc-for></div>
+<label for="amt" style="font-size: 13px; color: #A1A1AA">จำนวนเงิน (บาท)</label>
+<input id="amt" class="mono" inputMode="decimal" autoFocus="{{ true }}" value="{{ amt }}" onChange="{{ onAmt }}" placeholder="0.00" style="{{ amtStyle }}">
+<sc-if value="{{ isTr }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px"><span style="color: #A1A1AA">จาก</span><select class="fld" value="{{ from }}" onChange="{{ onFrom }}" aria-label="โอนจากกระเป๋า" style="flex: 1"><sc-for list="{{ wallets }}" as="w" hint-placeholder-count="4"><option value="{{ w }}">{{ w }}</option></sc-for></select><span style="color: #A1A1AA">ไป</span><select class="fld" value="{{ to }}" onChange="{{ onTo }}" aria-label="โอนไปกระเป๋า" style="flex: 1"><sc-for list="{{ wallets }}" as="w" hint-placeholder-count="4"><option value="{{ w }}">{{ w }}</option></sc-for></select></div>
+</sc-if>
+<sc-if value="{{ notTr }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 13px; color: #A1A1AA">หมวด</span><button type="button" style="border: 0; background: none; color: #C4B5FD; font: inherit; font-size: 13px; cursor: pointer; min-height: 32px">จัดการหมวด</button></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ chips }}" as="c" hint-placeholder-count="6"><button type="button" class="chip" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}"><span style="{{ c.box }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ c.icon }}"></path></svg></span>{{ c.label }}</button></sc-for></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px"><label for="wal" style="color: #A1A1AA; min-width: 56px">กระเป๋า</label><select id="wal" class="fld" value="{{ wallet }}" onChange="{{ onWallet }}" style="flex: 1"><sc-for list="{{ wallets }}" as="w" hint-placeholder-count="4"><option value="{{ w }}">{{ w }}</option></sc-for></select></div>
+</sc-if>
+<div style="display: flex; gap: 8px; align-items: center">
+<label for="memo" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">บันทึกช่วยจำ</label>
+<input id="memo" class="fld" value="{{ memo }}" onChange="{{ onMemo }}" placeholder="บันทึกช่วยจำ เช่น ค่าอาหารเที่ยง" style="flex: 1 1 auto; min-width: 0">
+<button type="button" class="ib" aria-label="แนบรูปสลิป" title="แนบรูปสลิป" style="border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); width: 42px; height: 42px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5"></path></svg></button>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; color: #A1A1AA"><span>วันที่</span><span>วันนี้ · อังคาร 8 ธ.ค. 2569</span></div>
+<sc-if value="{{ errOn }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 13px; color: #FCA5A5">{{ err }}</span></sc-if>
+<button type="submit" style="min-height: 50px; border: 1px solid rgba(255,255,255,.35); border-radius: 14px; background: linear-gradient(180deg, rgba(167,139,250,.85), rgba(124,58,237,.75)); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 8px 24px rgba(124,58,237,.45)">บันทึก</button>
+</form>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1320}}'>
+class Component extends DCLogic {
+  state = {
+    month: 'dec', kind: 'all', cat: null, addKind: 'exp', addCat: 'อาหาร', memo: '', amt: '', err: '',
+    addOpen: false, wallet: 'KBank', from: 'KBank', to: 'บัญชีออมทรัพย์', shot: 0, lastId: null, lastCat: null, removing: null, seq: 100, warp: 0, shower: 0, showerOn: false,
+    E: [
+      [1, 'dec', 'd8', 'ข้าวมันไก่', 'exp', 'อาหาร', 'เงินสด', 6000],
+      [2, 'dec', 'd8', 'กาแฟ', 'exp', 'อาหาร', 'KBank', 6500],
+      [3, 'dec', 'd8', 'Grab ไปทำงาน', 'exp', 'เดินทาง', 'KBank', 14500],
+      [4, 'dec', 'd7', 'ซูเปอร์มาร์เก็ต', 'exp', 'อาหาร', 'บัตรเครดิต', 128450],
+      [5, 'dec', 'd7', 'โอนเข้าออม', 'tr', 'โอน', 'KBank → บัญชีออมทรัพย์', 500000],
+      [6, 'dec', 'd7', 'Netflix', 'exp', 'บันเทิง', 'บัตรเครดิต', 41900],
+      [7, 'dec', 'd5', 'ฟรีแลนซ์ออกแบบ', 'inc', 'รายได้พิเศษ', 'KBank', 300000],
+      [8, 'dec', 'd5', 'ค่าน้ำประปา', 'exp', 'บิล', 'KBank', 18600],
+      [9, 'dec', 'd1', 'เงินเดือน', 'inc', 'เงินเดือน', 'KBank', 4200000],
+      [10, 'dec', 'd1', 'ค่าไฟฟ้า', 'exp', 'บิล', 'KBank', 124000],
+      [11, 'dec', 'd1', 'ค่าอินเทอร์เน็ต', 'exp', 'บิล', 'KBank', 59900],
+      [20, 'nov', 'n28', 'รองเท้าวิ่ง', 'exp', 'ช้อปปิ้ง', 'บัตรเครดิต', 289000],
+      [21, 'nov', 'n28', 'ข้าวเย็นกับเพื่อน', 'exp', 'อาหาร', 'KBank', 84000],
+      [22, 'nov', 'n15', 'ค่าไฟฟ้า', 'exp', 'บิล', 'KBank', 131500],
+      [23, 'nov', 'n1', 'เงินเดือน', 'inc', 'เงินเดือน', 'KBank', 4200000]
+    ]
+  };
+  M = { dec: { label: 'ธันวาคม 2569', days: ['d8', 'd7', 'd5', 'd1'], goal: 4000000, budget: 1000000 }, nov: { label: 'พฤศจิกายน 2569', days: ['n28', 'n15', 'n1'], goal: 4000000, budget: 1000000 } };
+  DL = { d8: 'วันนี้ · อังคาร 8 ธ.ค.', d7: 'จันทร์ 7 ธ.ค.', d5: 'เสาร์ 5 ธ.ค.', d1: 'อังคาร 1 ธ.ค.', n28: 'ศุกร์ 28 พ.ย.', n15: 'เสาร์ 15 พ.ย.', n1: 'เสาร์ 1 พ.ย.' };
+  net = (E, m) => E.filter((r) => r[1] === m).reduce((a, r) => a + (r[4] === 'inc' ? r[7] : r[4] === 'exp' ? -r[7] : 0), 0);
+  bhBands = () => {
+    // ดาวเล็กโคจรรอบหลุมดำ: วงในเร็วและเป็นเส้นยาว (เหมือนถูกเลนส์แรงโน้มถ่วงยืด) วงนอกช้าและเป็นจุด
+    if (this._bands) return this._bands;
+    let seed = 41; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const COL = ['#FFFFFF', '#F5F3FF', '#E9D5FF', '#C4B5FD', '#DDD6FE', '#BFDBFE'];
+    const B = [[26.5, 29, 60, 34, 5], [29, 33, 60, 22, 8], [33, 40, 44, 12, 13], [40, 50, 26, 5, 21]];
+    this._bands = B.map(([r0, r1, n, len, dur], bi) => ({
+      style: 'animation-duration: ' + dur + 's',
+      stars: Array.from({ length: n }, () => {
+        const r = r0 + Math.pow(rnd(), 0.8) * (r1 - r0), a0 = rnd() * Math.PI * 2, L = (len * (0.5 + rnd())) * Math.PI / 180;
+        const x0 = 80 + r * Math.cos(a0), y0 = 80 + r * Math.sin(a0), x1 = 80 + r * Math.cos(a0 + L), y1 = 80 + r * Math.sin(a0 + L);
+        return { d: 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A' + r.toFixed(2) + ' ' + r.toFixed(2) + ' 0 0 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2),
+          c: COL[Math.floor(rnd() * COL.length)], w: (bi < 2 ? 0.45 + rnd() * 0.5 : 0.6 + rnd() * 0.8).toFixed(2), o: (bi < 2 ? 0.45 + rnd() * 0.5 : 0.4 + rnd() * 0.5).toFixed(2) };
+      })
+    }));
+    return this._bands;
+  };
+  reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  componentDidMount() { if (this.net(this.state.E, 'dec') >= this.M.dec.goal) setTimeout(() => this.celebrate(), 600); }
+  componentWillUnmount() { clearTimeout(this._sh); }
+  celebrate = () => {
+    if (this.reduce()) return;
+    clearTimeout(this._sh);
+    this.setState({ shower: this.state.shower + 1, showerOn: true });
+    this._sh = setTimeout(() => this.setState({ showerOn: false }), 2600);
+  };
+  afterChange = (before, E) => { const g = this.M.dec.goal; if (before < g && this.net(E, 'dec') >= g) this.celebrate(); };
+  par = (e) => {
+    const el = e.currentTarget, r = el.getBoundingClientRect();
+    el.style.setProperty('--px', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+    el.style.setProperty('--py', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+  };
+  go = (m) => { if (m !== this.state.month) this.setState({ month: m, warp: this.state.warp + 1, cat: null, lastId: null, lastCat: null }); };
+  prevMonth = () => this.go('nov');
+  nextMonth = () => this.go('dec');
+  onMemo = (e) => this.setState({ memo: e.target.value, err: '' });
+  onAmt = (e) => this.setState({ amt: e.target.value, err: '' });
+  onCat = (e) => this.setState({ addCat: e.target.value });
+  onWallet = (e) => this.setState({ wallet: e.target.value });
+  onFrom = (e) => this.setState({ from: e.target.value });
+  onTo = (e) => this.setState({ to: e.target.value });
+  openAdd = () => this.setState({ addOpen: true, err: '' });
+  closeAdd = () => this.setState({ addOpen: false });
+  backdrop = (e) => { if (e.target === e.currentTarget) this.closeAdd(); };
+  dlgKey = (e) => { if (e.key === 'Escape') this.closeAdd(); };
+  clearCat = () => this.setState({ cat: null });
+  pickCat = (n) => this.setState({ cat: this.state.cat === n ? null : n, kind: 'all' });
+  save = (e) => {
+    e.preventDefault();
+    const m = /^\s*(\d{1,9})(?:\.(\d{1,2}))?\s*$/.exec(this.state.amt.replace(/,/g, ''));
+    if (!m) return this.setState({ err: 'จำนวนเงินไม่ถูกต้อง (แบบร่างนี้รับตัวเลขอย่างเดียว ของจริงคิดเลขได้ตาม R32)' });
+    const sat = Number(m[1]) * 100 + Number((m[2] || '0').padEnd(2, '0'));
+    if (sat <= 0) return this.setState({ err: 'จำนวนเงินต้องมากกว่า 0' });
+    const id = this.state.seq + 1, k = this.state.addKind, c = k === 'tr' ? 'โอน' : this.state.addCat;
+    if (k === 'tr' && this.state.from === this.state.to) return this.setState({ err: 'กระเป๋าต้นทางกับปลายทางต้องไม่ซ้ำกัน' });
+    const acc = k === 'tr' ? this.state.from + ' → ' + this.state.to : this.state.wallet;
+    const memo = this.state.memo.trim() || (k === 'tr' ? 'โอนระหว่างกระเป๋า' : c);
+    const before = this.net(this.state.E, 'dec');
+    const E = [[id, 'dec', 'd8', memo, k, c, acc, sat], ...this.state.E];
+    this.setState({ E, seq: id, memo: '', amt: '', addOpen: false, shot: this.state.shot + 1, lastId: id, lastCat: k === 'exp' ? c : null, month: 'dec' });
+    this.afterChange(before, E);
+  };
+  renderVals() {
+    const C = { inc: '108, 182, 255', exp: '255, 159, 90', tr: '184, 179, 204' };
+    const I = {
+      'อาหาร': 'M7 3v8a2 2 0 0 0 2 2v8M11 3v8M3 3v6a4 4 0 0 0 4 4M17 3c-2 2-2 6 0 8v10',
+      'เดินทาง': 'M5 16l1.5-6h11L19 16M4 16h16v3H4zM7 19v2M17 19v2',
+      'บิล': 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6',
+      'บันเทิง': 'M5 4l14 8-14 8z',
+      'ช้อปปิ้ง': 'M5 7h14l-1 13H6zM9 7a3 3 0 0 1 6 0',
+      'เงินเดือน': 'M3 8h18v12H3zM8 8V5h8v3',
+      'รายได้พิเศษ': 'M17 7L7 17M7 9v8h8',
+      'โอน': 'M7 7h13l-3-3M17 17H4l3 3'
+    };
+    const bt = (v) => '฿' + (v / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const st = this.state, MM = this.M[st.month];
+    const monthRows = st.E.filter((r) => r[1] === st.month);
+    const rows = monthRows.filter((r) => (st.kind === 'all' || st.kind === r[4]) && (!st.cat || r[5] === st.cat));
+    let inc = 0, exp = 0;
+    rows.forEach((r) => { if (r[4] === 'inc') inc += r[7]; if (r[4] === 'exp') exp += r[7]; });
+    const days = MM.days.map((d) => {
+      const rs = rows.filter((r) => r[2] === d);
+      let n = 0; rs.forEach((r) => { if (r[4] === 'inc') n += r[7]; if (r[4] === 'exp') n -= r[7]; });
+      return {
+        label: this.DL[d], total: (n > 0 ? '+' : n < 0 ? '−' : '') + bt(Math.abs(n)),
+        totalStyle: 'font-size: 13px; font-weight: 700; color: ' + (n > 0 ? 'rgb(' + C.inc + ')' : n < 0 ? 'rgb(' + C.exp + ')' : '#A1A1AA'),
+        rows: rs.map(([id, mo, dd, memo, k, c, acc, v]) => ({
+          memo, meta: k === 'tr' ? 'โอน · ' + acc : c + ' · ' + acc, icon: I[c] || I['โอน'],
+          cls: 'row' + (st.removing === id ? ' burn' : id === st.lastId ? ' arrive' : ''),
+          iconBox: 'flex: 0 0 auto; width: 38px; height: 38px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: rgba(' + C[k] + ', .14); color: rgb(' + C[k] + '); box-shadow: 0 0 14px rgba(' + C[k] + ', .25)',
+          amt: (k === 'inc' ? '+' : k === 'exp' ? '−' : '⇄ ') + bt(v),
+          amtStyle: 'font-size: 15px; font-weight: 700; white-space: nowrap; color: rgb(' + C[k] + ')',
+          delLabel: 'ลบ ' + memo,
+          del: () => {
+            this.setState({ removing: id });
+            setTimeout(() => { const before = this.net(this.state.E, 'dec'); const E = this.state.E.filter((x) => x[0] !== id); this.setState({ E, removing: null }); this.afterChange(before, E); }, 550);
+          }
+        }))
+      };
+    }).filter((x) => x.rows.length);
+    const kinds = [['all', 'ทั้งหมด'], ['exp', 'รายจ่าย'], ['inc', 'รายรับ'], ['tr', 'โอน']].map(([id, label]) => ({ label, on: st.kind === id ? 'true' : 'false', pick: () => this.setState({ kind: id }) }));
+    const addKinds = [['exp', 'รายจ่าย'], ['inc', 'รายรับ'], ['tr', 'โอน']].map(([id, label]) => ({ label, on: st.addKind === id ? 'true' : 'false', pick: () => this.setState({ addKind: id, addCat: id === 'inc' ? 'เงินเดือน' : id === 'exp' ? 'อาหาร' : st.addCat, err: '' }) }));
+    const CH = st.addKind === 'inc' ? ['เงินเดือน', 'รายได้พิเศษ', 'อื่นๆ'] : ['อาหาร', 'ช้อปปิ้ง', 'บิล', 'เดินทาง', 'บันเทิง', 'อื่นๆ'];
+    const CC = { 'อาหาร': '255, 159, 90', 'ช้อปปิ้ง': '244, 114, 182', 'บิล': '45, 212, 191', 'เดินทาง': '96, 165, 250', 'บันเทิง': '167, 139, 250', 'อื่นๆ': '161, 161, 170', 'เงินเดือน': '108, 182, 255', 'รายได้พิเศษ': '52, 211, 153' };
+    I['อื่นๆ'] = 'M5 12h.01M12 12h.01M19 12h.01';
+    const chips = CH.map((c) => ({ label: c, icon: I[c], on: st.addCat === c ? 'true' : 'false', pick: () => this.setState({ addCat: c }),
+      box: 'width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: rgba(' + CC[c] + ', .18); color: rgb(' + CC[c] + ')' }));
+    const kc = st.addKind === 'inc' ? '#6CB6FF' : st.addKind === 'exp' ? '#FF9F5A' : '#B8B3CC';
+    // กลุ่มดาว + วงโคจรงบ: ทั้งเดือน ไม่ขึ้นกับตัวกรอง
+    const by = {}; monthRows.filter((r) => r[4] === 'exp').forEach((r) => { by[r[5]] = (by[r[5]] || 0) + r[7]; });
+    const tot = Object.values(by).reduce((x, y) => x + y, 0);
+    const starItems = Object.entries(by).sort((x, y) => y[1] - x[1]).map(([name, v]) => ({ name, amt: bt(v), share: v / (tot || 1), on: st.cat === name, pulse: st.lastCat === name && st.lastId != null }));
+    const used = tot, ratio = used / MM.budget, pctBps = Math.round(used * 10000 / MM.budget);
+    const hot = ratio >= 0.9, C2 = hot ? '#FF9F5A' : '#A78BFA';
+    const circ = 2 * Math.PI * 76, prog = Math.min(ratio, 1) * circ;
+    const net = this.net(st.E, st.month), goalHit = net >= MM.goal;
+    let seed = 3 + st.shower; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const meteors = Array.from({ length: 16 }, () => 'left: ' + (25 + rnd() * 80).toFixed(1) + '%; top: ' + (rnd() * 45).toFixed(1) + '%; animation-delay: ' + (rnd() * 1.4).toFixed(2) + 's');
+    return {
+      addOpen: st.addOpen, openAdd: this.openAdd, closeAdd: this.closeAdd, backdrop: this.backdrop, dlgKey: this.dlgKey,
+      chips, isTr: st.addKind === 'tr', notTr: st.addKind !== 'tr', wallets: ['KBank', 'เงินสด', 'บัตรเครดิต', 'บัญชีออมทรัพย์'],
+      wallet: st.wallet, from: st.from, to: st.to, onWallet: this.onWallet, onFrom: this.onFrom, onTo: this.onTo,
+      amtStyle: 'width: 100%; box-sizing: border-box; min-height: 64px; padding: 0 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: ' + kc + '; font-size: 34px; font-weight: 700; text-align: right; outline: none; box-shadow: inset 0 1px 3px rgba(0,0,0,.3)',
+      days, kinds, addKinds, starItems, pickCat: this.pickCat, memo: st.memo, amt: st.amt, addCat: st.addCat,
+      catOpts: ['อาหาร', 'เดินทาง', 'บิล', 'บันเทิง', 'ช้อปปิ้ง'], onMemo: this.onMemo, onAmt: this.onAmt, onCat: this.onCat, save: this.save,
+      errOn: !!st.err, err: st.err, shotOn: st.shot > 0, shotClass: 'shoot ' + (st.shot % 2 ? 'shA' : 'shB'),
+      flashExp: 'glass' + (st.shot > 0 && st.lastCat ? (st.shot % 2 ? ' flA' : ' flB') : ''),
+      catOn: !!st.cat, catName: st.cat || '', clearCat: this.clearCat,
+      sumInc: bt(inc), sumExp: bt(exp), sumNet: (inc - exp < 0 ? '−' : '') + bt(Math.abs(inc - exp)), count: String(rows.length),
+      par: this.par, prevMonth: this.prevMonth, nextMonth: this.nextMonth, monthLabel: MM.label, atLatest: st.month === 'dec',
+      nextStyle: 'border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); width: 44px; height: 44px' + (st.month === 'dec' ? '; opacity: .35; cursor: default' : ''),
+      warpOn: st.warp > 0, warpClass: 'warp ' + (st.warp % 2 ? 'wA' : 'wB'), fadeClass: st.warp > 0 ? (st.warp % 2 ? 'mfade' : 'mfade2') : '',
+      showerOn: st.showerOn, meteors, celebrate: this.celebrate,
+      goalText: bt(MM.goal), goalHit,
+      goalBar: 'height: 100%; border-radius: 99px; width: ' + Math.max(0, Math.min(100, net / MM.goal * 100)).toFixed(1) + '%; background: ' + (goalHit ? '#FDE68A' : '#A78BFA'),
+      goalNote: goalHit ? '✓ ถึงเป้าออมเดือนนี้แล้ว' : 'ขาดอีก ' + bt(MM.goal - net), goalNoteStyle: goalHit ? 'color: #FDE68A' : 'color: #A1A1AA',
+      bhBands: this.bhBands(), bhClass: 'bh' + (hot ? ' hot' : ''), astY: (80 - (68 - Math.min(ratio, 1) * 42)).toFixed(1),
+      orbitColor: C2, orbitGlow: hot ? 'rgba(255,159,90,.35)' : 'rgba(167,139,250,.35)',
+      orbitDash: prog.toFixed(1) + ' ' + circ.toFixed(1), satRot: 'transform: rotate(' + (Math.min(ratio, 1) * 360).toFixed(1) + 'deg); transform-origin: 70px 70px',
+      orbitPct: (pctBps / 100).toFixed(2) + '%', orbitUsed: bt(used), orbitBudget: bt(MM.budget),
+      orbitNote: ratio >= 1 ? 'เกินงบแล้ว ' + bt(used - MM.budget) : hot ? 'ใกล้เต็มงบ เหลือ ' + bt(MM.budget - used) : 'เหลือ ' + bt(MM.budget - used),
+      orbitNoteColor: hot ? '#FF9F5A' : '#A1A1AA',
+      orbitAria: 'งบรายจ่าย ใช้ไป ' + bt(used) + ' จาก ' + bt(MM.budget)
+    };
+  }
+}
+</script>
+</body>
+</html>

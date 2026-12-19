@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>กลุ่มดาวรายจ่าย</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+.fs{animation:fs 3.6s ease-in-out infinite}
+@keyframes fs{50%{opacity:.25}}
+.ring{transform-box:fill-box;transform-origin:center;animation:ring 1.8s ease-out .9s both}
+@keyframes ring{0%{transform:scale(1);opacity:.9}100%{transform:scale(4);opacity:0}}
+.cl{position:absolute;white-space:nowrap;font-size:12px;line-height:1.3;color:#E4E4E7;text-align:center;pointer-events:none;text-shadow:0 1px 6px #000}
+.sb{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);border:0;border-radius:50%;background:transparent;cursor:pointer}
+.sb:focus-visible{outline:2px solid #A78BFA}
+@media(prefers-reduced-motion:reduce){.fs,.ring{animation:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; background: rgba(3,3,10,.38); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.08); font-family: 'IBM Plex Sans Thai', sans-serif">
+<svg viewBox="0 0 300 300" style="position: absolute; inset: 0; width: 100%; height: 100%" aria-hidden="true">
+<defs>
+<filter id="cn-neb" x="0" y="0" width="100%" height="100%">
+<feTurbulence type="fractalNoise" baseFrequency="0.011 0.028" numOctaves="5" seed="11" result="n"></feTurbulence>
+<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.42  0 0 0 0 0.95  0 0 0 1.6 -0.62"></feColorMatrix>
+</filter>
+<linearGradient id="cn-band" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset=".5" stop-color="#fff" stop-opacity="1"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
+<mask id="cn-mask"><rect width="300" height="300" fill="url(#cn-band)"></rect></mask>
+<radialGradient id="cn-glow"><stop offset="0" stop-color="#FFF4E6" stop-opacity=".9"></stop><stop offset=".25" stop-color="#FFB27A" stop-opacity=".35"></stop><stop offset="1" stop-color="#FF9F5A" stop-opacity="0"></stop></radialGradient>
+<radialGradient id="cn-glow-on"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"></stop><stop offset=".25" stop-color="#C4B5FD" stop-opacity=".45"></stop><stop offset="1" stop-color="#8B5CF6" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="cn-sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset=".5" stop-color="#fff" stop-opacity=".9"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
+<linearGradient id="cn-sv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset=".5" stop-color="#fff" stop-opacity=".9"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
+</defs>
+<rect width="300" height="300" filter="url(#cn-neb)" mask="url(#cn-mask)" opacity=".75"></rect>
+<sc-for list="{{ field }}" as="f" hint-placeholder-count="20"><circle class="fs" cx="{{ f.x }}" cy="{{ f.y }}" r="{{ f.r }}" fill="#fff" style="{{ f.st }}"></circle></sc-for>
+<sc-for list="{{ lines }}" as="l" hint-placeholder-count="6"><line x1="{{ l.x1 }}" y1="{{ l.y1 }}" x2="{{ l.x2 }}" y2="{{ l.y2 }}" stroke="rgba(196,181,253,.38)" stroke-width=".8"></line></sc-for>
+<sc-for list="{{ stars }}" as="s" hint-placeholder-count="8">
+<g opacity="{{ s.op }}">
+<circle cx="{{ s.x }}" cy="{{ s.y }}" r="{{ s.gr }}" fill="{{ s.glow }}"></circle>
+<rect x="{{ s.hx }}" y="{{ s.hy }}" width="{{ s.sl }}" height=".9" fill="url(#cn-sh)"></rect>
+<rect x="{{ s.vx }}" y="{{ s.vy }}" width=".9" height="{{ s.sl }}" fill="url(#cn-sv)"></rect>
+<circle cx="{{ s.x }}" cy="{{ s.y }}" r="{{ s.core }}" fill="#FFFFFF"></circle>
+</g>
+<sc-if value="{{ s.pulse }}" hint-placeholder-val="{{ false }}"><circle class="ring" cx="{{ s.x }}" cy="{{ s.y }}" r="{{ s.core }}" fill="none" stroke="#C4B5FD" stroke-width="1.2"></circle></sc-if>
+</sc-for>
+</svg>
+<sc-for list="{{ named }}" as="s" hint-placeholder-count="5">
+<button class="sb" onClick="{{ s.pick }}" aria-pressed="{{ s.on }}" aria-label="{{ s.aria }}" style="{{ s.pos }}"></button>
+<span class="cl" style="{{ s.lab }}"><b style="{{ s.nameStyle }}">{{ s.name }}</b><br><span style="font-family: 'JetBrains Mono', monospace; color: #A1A1AA">{{ s.amt }}</span></span>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"items":{"editor":null},"onPick":{"editor":null},"$preview":{"width":360,"height":360}}'>
+class Component extends DCLogic {
+  state = { t: 0 };
+  componentDidMount() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const loop = (ts) => {
+      if (!this._last || ts - this._last > 40) { this._last = ts; this.setState({ t: ts / 1000 }); }
+      this._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this._raf); }
+  renderVals() {
+    const t = this.state.t;
+    const items = this.props.items || [
+      { name: 'บิล', amt: '฿2,025.00', share: 0.506 }, { name: 'อาหาร', amt: '฿1,409.50', share: 0.353 },
+      { name: 'บันเทิง', amt: '฿419.00', share: 0.105 }, { name: 'เดินทาง', amt: '฿145.00', share: 0.036 }
+    ];
+    // ดาวเพื่อนบ้าน (ไม่ใช่หมวด) ทำให้รูปกลุ่มดาวดูเป็นธรรมชาติ
+    const BASE = { 'อาหาร': [72, 118], 'บิล': [146, 84], 'บันเทิง': [214, 102], 'เดินทาง': [246, 182], 'ช้อปปิ้ง': [180, 222] };
+    const EXTRA = [[30, 150], [110, 60], [262, 236], [118, 170]];
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const field = Array.from({ length: 90 }, () => ({ x: (rnd() * 300).toFixed(1), y: (rnd() * 300).toFixed(1), r: (rnd() * 0.7 + 0.2).toFixed(2), st: 'opacity: ' + (rnd() * 0.6 + 0.3).toFixed(2) + '; animation-delay: -' + (rnd() * 4).toFixed(1) + 's' }));
+    const ang = Math.sin(t * 0.07) * 0.1, ca = Math.cos(ang), sa = Math.sin(ang);
+    const place = ([bx, by], i) => {
+      const wx = bx + Math.sin(t * 0.45 + i * 1.7) * 2.6, wy = by + Math.cos(t * 0.37 + i * 1.1) * 2.6;
+      const dx = wx - 150, dy = wy - 150;
+      return [150 + dx * ca - dy * sa, 150 + dx * sa + dy * ca];
+    };
+    const mk = (x, y, r, i, on, pulse) => {
+      const tw = 0.78 + 0.22 * Math.sin(t * 1.9 + i * 2.3), sl = r * 7;
+      return { x: x.toFixed(1), y: y.toFixed(1), core: (r * 0.55).toFixed(2), gr: (r * 3.2).toFixed(1), sl: sl.toFixed(1),
+        hx: (x - sl / 2).toFixed(1), hy: (y - 0.45).toFixed(1), vx: (x - 0.45).toFixed(1), vy: (y - sl / 2).toFixed(1),
+        op: tw.toFixed(2), glow: on ? 'url(#cn-glow-on)' : 'url(#cn-glow)', pulse: !!pulse };
+    };
+    const named = [], stars = [], pts = [];
+    items.forEach((it, i) => {
+      const b = BASE[it.name]; if (!b) return;
+      const [x, y] = place(b, i), r = 2.2 + Math.sqrt(it.share) * 7.5;
+      stars.push(mk(x, y, r, i, it.on, it.pulse)); pts.push([x, y, it.name]);
+      named.push({ name: it.name, amt: it.amt, on: it.on ? 'true' : 'false',
+        aria: it.name + ' ' + it.amt + ' ' + (Math.round(it.share * 1000) / 10).toFixed(1) + '% ของรายจ่าย',
+        pick: () => this.props.onPick && this.props.onPick(it.name),
+        pos: 'left: ' + (x / 3).toFixed(2) + '%; top: ' + (y / 3).toFixed(2) + '%',
+        lab: 'left: ' + (x / 3).toFixed(2) + '%; top: calc(' + (y / 3).toFixed(2) + '% + ' + Math.round(r * 2.2 + 8) + 'px); transform: translateX(-50%)',
+        nameStyle: it.on ? 'color: #C4B5FD' : 'color: #F4F4F5' });
+    });
+    const ex = EXTRA.map((b, i) => place(b, i + 9));
+    ex.forEach(([x, y], i) => stars.push(mk(x, y, 1.3, i + 9, false, false)));
+    const order = ['อาหาร', 'บิล', 'บันเทิง', 'เดินทาง', 'ช้อปปิ้ง'];
+    const P = (n) => pts.find((p) => p[2] === n);
+    const seq = order.map(P).filter(Boolean);
+    const lines = [];
+    for (let i = 1; i < seq.length; i++) lines.push({ x1: seq[i - 1][0].toFixed(1), y1: seq[i - 1][1].toFixed(1), x2: seq[i][0].toFixed(1), y2: seq[i][1].toFixed(1) });
+    const link = (a, b) => a && b && lines.push({ x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1) });
+    link(ex[0], P('อาหาร')); link(ex[1], P('บิล')); link(ex[2], P('เดินทาง')); link(ex[3], P('อาหาร'));
+    return { field, stars, named, lines };
+  }
+}
+</script>
+</body>
+</html>
