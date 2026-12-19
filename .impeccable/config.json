@@ -11,6 +11,12 @@
         ],
         "createdAt": "2026-12-03T08:27:51.047Z",
         "reason": "Owner (3 Dec 2026): the 3px left bar on .iv-kpi (Next 12m / Received this year) is the intended accent from docs/design/invest-v2/00-dashboard.html (border-left 3px #A8D8FF); only side-tab in this file"
+      },
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-12-19T17:30:01.526Z",
+        "reason": "สเปกที่เจ้าของอนุมัติ 20 ธ.ค. 2569 กำหนดฟอนต์ป้ายอังกฤษ (docs/design/ledger-space/README.md) ใช้กับป้าย MONEY BUDDY · LEDGER ที่เดียว"
       }
     ]
   }
