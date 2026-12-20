@@ -34,7 +34,7 @@ for (const width of [360, 390, 1280, 1440]) test.describe('ย้ายข้อ
     await page.getByLabel('ฉันตรวจยอดแล้ว').check();
     await expect(go).toBeEnabled();
     // ของเดิม: ขั้นตรวจยอดล้นแนวนอนที่ 360px (HANDOFF "รอปรับมือถือ") ยังไม่ปรับมือถือจนกว่าเจ้าของสั่ง
-    if (width > 360) await noOverflow(page);
+    await noOverflow(page);
     expect(await options(page)).toEqual([null]);
   });
 

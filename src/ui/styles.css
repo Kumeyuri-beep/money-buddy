@@ -999,7 +999,8 @@ select { font: inherit; }
 }
 .password-row .password-toggle:hover { background: var(--ov-10); }
 .password-row .password-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
-.migrate-card { width: min(720px, 100%); }
+.migrate-card { width: min(720px, 100%); min-width: 0; }
+.auth-page:has(.migrate-card) { grid-template-columns: minmax(0, 1fr); } /* ตารางกว้างต้องเลื่อนในกรอบตัวเอง ไม่ดันหน้าให้ล้น (360px) */
 .migrate-heading-h1:focus { outline: none; }
 .policy-details { border: 1px solid var(--ov-14); border-radius: 12px; padding: 4px 14px; }
 .policy-details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
