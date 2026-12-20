@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>เครื่องมือเก็บตัวอย่างสลิป (ใช้ในเครื่องเท่านั้น)</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 16px; line-height: 1.6; background: #14151d; color: #f4f5fa; }
+      button, input { font: inherit; }
+      button { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #8a8fa8; background: #232537; color: inherit; cursor: pointer; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .box { border: 1px solid #3a3d52; border-radius: 12px; padding: 14px 16px; margin: 14px 0; }
+      #log { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <h1>เก็บตัวอย่างข้อความจากสลิป</h1>
+    <p>รูปสลิป<strong>ไม่ถูกส่งออกจากเครื่อง</strong> หน้านี้อ่านข้อความจากรูป ปิดบังชื่อและตัวเลข แล้วบันทึกเป็นไฟล์ .txt ในโฟลเดอร์ที่คุณเลือก (ตั้งชื่อ slip-001.txt ฯลฯ ไม่ใช้ชื่อไฟล์รูปเดิม)</p>
+    <div class="box">
+      <p>1) เลือกโฟลเดอร์ที่มีรูปสลิป</p>
+      <input id="pick" type="file" accept="image/*" multiple webkitdirectory />
+    </div>
+    <div class="box">
+      <p>2) เลือกโฟลเดอร์ปลายทางสำหรับไฟล์ผลลัพธ์ (<strong>ต้องอยู่นอกโฟลเดอร์โปรเจกต์</strong> เช่น <code>%USERPROFILE%\.money-buddy-slips\out</code>)</p>
+      <button id="out" type="button">เลือกโฟลเดอร์ปลายทาง</button>
+      <span id="outName"></span>
+    </div>
+    <div class="box">
+      <button id="run" type="button" disabled>3) เริ่มอ่านและบันทึก</button>
+      <p id="log" role="status"></p>
+    </div>
+    <script type="module" src="/src/dev/slipSampler.ts"></script>
+  </body>
+</html>

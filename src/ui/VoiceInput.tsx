@@ -16,7 +16,7 @@ interface Props {
 type Phase = 'closed' | 'checking' | 'choose' | 'listening' | 'review';
 type Mode = 'local' | 'server';
 
-export const SERVER_WARNING = 'เสียงจะถูกส่งไป Google หรือ Microsoft (ตามเบราว์เซอร์ของคุณ) เพื่อแปลงเป็นข้อความ · แอปนี้ไม่เก็บเสียงและไม่เก็บข้อความที่พูด';
+export const SERVER_WARNING = 'เสียงจะถูกส่งไปเซิร์ฟเวอร์ของผู้ผลิตเบราว์เซอร์ (เช่น Google, Microsoft หรือ Apple) เพื่อแปลงเป็นข้อความ · แอปนี้ไม่เก็บเสียงและไม่เก็บข้อความที่พูด';
 
 export function VoiceInput({ onApply }: Props) {
   const titleId = useId();
