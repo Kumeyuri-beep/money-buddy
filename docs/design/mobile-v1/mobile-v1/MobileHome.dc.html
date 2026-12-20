@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ภาพรวม v2 (มือถือ)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.cd{position:relative;box-sizing:border-box;background:#15131F;border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.cd:active{transform:scale(.985)}
+.scroll{position:absolute;inset:0;overflow-y:auto;box-sizing:border-box;padding:20px 16px 120px;display:flex;flex-direction:column;gap:12px}
+.scroll>*{flex-shrink:0}
+.ib{width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:#15131F;color:#F4F2FA;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.bar{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;border:0;background:none;padding:0;color:#A9A5BC;font:inherit;font-size:11px;cursor:pointer}
+.tag{font-size:10px;font-weight:600;padding:1px 6px;border-radius:99px;color:#0B0A12;white-space:nowrap}
+.twinkle{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.6;animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.1}}
+.tabbar{position:absolute;left:10px;right:10px;bottom:14px;height:68px;z-index:20;display:flex;align-items:center;justify-content:space-around;border-radius:24px;background:rgba(21,19,31,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.tab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;color:#A9A5BC;font-size:11px;text-decoration:none}
+.tab[aria-current="page"]{color:#fff}
+.tab[aria-current="page"] svg{filter:drop-shadow(0 0 6px rgba(139,92,246,.9))}
+.plus{flex:0 0 auto;width:58px;height:58px;margin-top:-30px;border-radius:20px;border:1px solid rgba(255,255,255,.3);background:linear-gradient(180deg,#A78BFA,#7C3AED);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 28px rgba(124,58,237,.55)}
+.toast{position:absolute;left:50%;bottom:100px;z-index:30;transform:translateX(-50%);padding:10px 16px;border-radius:99px;background:#15131F;border:1px solid rgba(255,255,255,.18);font-size:14px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.twinkle{animation:none}.cd:active{transform:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0B0A12; color: #F4F2FA; font-family: 'IBM Plex Sans Thai', system-ui, sans-serif">
+<div class="scroll">
+
+<div style="display: flex; justify-content: space-between; align-items: flex-end">
+<div style="display: flex; flex-direction: column"><span style="font-size: 12px; color: #A9A5BC">Money Buddy · รายรับรายจ่าย</span><h1 style="margin: 0; font-size: 24px; font-weight: 700">ภาพรวมเดือนนี้</h1></div>
+<span style="width: 40px; height: 40px; border-radius: 50%; background: #8B5CF6; display: inline-flex; align-items: center; justify-content: center; font-weight: 700" aria-label="โปรไฟล์">O</span>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<button class="ib" aria-label="เดือนก่อน"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<span style="font-size: 15px; font-weight: 600">ธันวาคม 2569</span>
+<button class="ib" aria-label="เดือนถัดไป" disabled style="opacity: .35"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+</div>
+
+<div class="cd" style="padding: 18px; box-shadow: 0 0 40px rgba(139,92,246,.18) inset">
+<span class="twinkle" style="left: 300px; top: 20px"></span><span class="twinkle" style="left: 250px; top: 46px; animation-delay: 1s"></span><span class="twinkle" style="left: 330px; top: 70px; animation-delay: 2s"></span>
+<span style="font-size: 13px; font-weight: 600; color: #A9A5BC">ยอดคงเหลือ</span>
+<span class="num" style="font-size: 34px; font-weight: 700">{{ net }}</span>
+<span style="font-size: 13px; color: #A9A5BC">รายรับ − รายจ่าย</span>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px"><span style="font-size: 13px; font-weight: 600">รายจ่าย 6 เดือน</span><span style="font-size: 12px; color: #A9A5BC">แตะแท่งเพื่อดูตัวเลข</span></div>
+<div style="display: flex; gap: 8px; height: 132px; align-items: flex-end; margin-top: 4px">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="6">
+<button class="bar" onClick="{{ b.pick }}" aria-label="{{ b.aria }}" aria-pressed="{{ b.on }}">
+<sc-if value="{{ b.hasTag }}" hint-placeholder-val="{{ false }}"><span class="tag" style="{{ b.tagStyle }}">{{ b.tag }}</span></sc-if>
+<span style="{{ b.style }}"></span>
+<span style="{{ b.labelStyle }}">{{ b.label }}</span>
+</button>
+</sc-for>
+</div>
+<div style="min-height: 40px; margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.04); font-size: 13px" aria-live="polite">
+<sc-if value="{{ hasPick }}" hint-placeholder-val="{{ true }}"><span class="num">{{ pickText }}</span></sc-if>
+<sc-if value="{{ noPick }}" hint-placeholder-val="{{ false }}"><span style="color: #A9A5BC">เดือนนี้ยังไม่จบ จึงไม่นับในค่าเฉลี่ยและป้ายมาก/น้อยสุด</span></sc-if>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div class="cd"><span style="font-size: 13px; color: #A9A5BC">รายรับเดือนนี้</span><span class="num" style="font-size: 19px; font-weight: 700; color: #6CB6FF">{{ inc }}</span></div>
+<div class="cd"><span style="font-size: 13px; color: #A9A5BC">รายจ่ายเดือนนี้</span><span class="num" style="font-size: 19px; font-weight: 700; color: #FF9F5A">{{ exp }}</span></div>
+</div>
+
+<div class="cd">
+<div style="display: flex; justify-content: space-between"><span style="font-size: 13px; color: #A9A5BC">งบประมาณ</span><span class="num" style="font-size: 13px; font-weight: 600">40%</span></div>
+<div style="height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; margin: 4px 0"><div style="height: 100%; width: 40%; border-radius: 99px; background: #8B5CF6"></div></div>
+<span class="num" style="font-size: 13px; color: #A9A5BC">ใช้ไป ฿3,998.50 จาก ฿10,000.00</span>
+</div>
+
+<div class="cd" style="gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 15px; font-weight: 600">เงินเข้า-ออกเดือนนี้</h2><button style="min-height: 36px; border: 0; background: none; color: #C4B5FD; font: inherit; font-size: 13px; cursor: pointer">ดูแผนภาพเต็ม ›</button></div>
+<span class="num" style="font-size: 12px; color: #A9A5BC">รายรับ ฿40,000.00 ไปที่ไหนบ้าง</span>
+<div style="display: flex; height: 14px; border-radius: 99px; overflow: hidden; gap: 2px" role="img" aria-label="สัดส่วนรายรับ: เหลือเก็บ 90% บิล 5.1% อาหาร 3.5% บันเทิง 1% เดินทาง 0.4%">
+<sc-for list="{{ flow }}" as="f" hint-placeholder-count="5"><span style="{{ f.seg }}"></span></sc-for>
+</div>
+<sc-for list="{{ flow }}" as="f" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 14px">
+<span style="{{ f.dot }}"></span><span style="flex: 1 1 auto">{{ f.name }}</span><span class="num" style="color: #A9A5BC; font-size: 12px">{{ f.pct }}</span><span class="num" style="min-width: 96px; text-align: right; font-weight: 600">{{ f.amt }}</span>
+</div>
+</sc-for>
+</div>
+
+<div class="cd" style="gap: 2px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 15px; font-weight: 600">รายการล่าสุด</h2><a href="MobileLedger.dc.html" style="min-height: 36px; display: inline-flex; align-items: center; color: #C4B5FD; font-size: 13px; text-decoration: none">ดูทั้งหมด ›</a></div>
+<sc-for list="{{ recent }}" as="r" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 52px">
+<span style="width: 36px; height: 36px; border-radius: 12px; background: rgba(255,159,90,.14); color: #FF9F5A; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ r.icon }}"></path></svg></span>
+<span style="flex: 1 1 auto; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 600">{{ r.memo }}</span><span style="font-size: 12px; color: #A9A5BC">{{ r.meta }}</span></span>
+<span class="num" style="font-weight: 700; color: #FF9F5A">{{ r.amt }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{ toastOn }}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">บันทึกแล้ว</div></sc-if>
+
+<nav class="tabbar" aria-label="เมนูหลัก">
+<a class="tab" aria-current="page" href="MobileHome.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>ภาพรวม</a>
+<a class="tab" href="MobileLedger.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>รายการ</a>
+<button class="plus" onClick="{{ openAdd }}" aria-label="เพิ่มรายการ" aria-haspopup="dialog"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+<a class="tab" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6"></path></svg>บิลและเป้า</a>
+<a class="tab" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>เพิ่มเติม</a>
+</nav>
+
+<sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; z-index: 40"><dc-import name="MobileAdd" on-close="{{ closeAdd }}" on-save="{{ onSave }}" hint-size="100%,100%"></dc-import></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { pick: null, addOpen: false, toast: false };
+  componentWillUnmount() { clearTimeout(this._t); }
+  renderVals() {
+    const st = this.state;
+    const bt = (v) => '฿' + (v / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const M = [['ก.ค.', 612000, 3800000], ['ส.ค.', 438000, 3800000], ['ก.ย.', 561000, 3800000], ['ต.ค.', 392000, 3700000], ['พ.ย.', 504500, 3700000], ['ธ.ค.', 399850, 4000000]];
+    const past = M.slice(0, 5).map((m) => m[1]);
+    const max = Math.max(...past), min = Math.min(...past), top = Math.max(...M.map((m) => m[1]));
+    const avg = Math.round(past.reduce((a, b) => a + b, 0) / past.length);
+    const bars = M.map((m, i) => {
+      const cur = i === 5, on = st.pick === i, h = Math.round(m[1] / top * 86);
+      const op = 0.35 + 0.65 * (m[1] - min) / ((top - min) || 1);
+      const tag = !cur && m[1] === max ? 'มากสุด' : !cur && m[1] === min ? 'น้อยสุด' : '';
+      return { label: cur ? 'ธ.ค. (นี้)' : m[0], on: on ? 'true' : 'false', hasTag: !!tag, tag,
+        tagStyle: 'background: ' + (m[1] === max ? '#FF9F5A' : '#5FD3A6'),
+        style: 'width: 100%; height: ' + h + 'px; border-radius: 8px 8px 4px 4px; background: rgba(255,159,90,' + op.toFixed(2) + ');' + (cur ? ' box-shadow: 0 0 0 2px #8B5CF6;' : '') + (on ? ' outline: 2px solid #fff; outline-offset: 2px;' : ''),
+        labelStyle: cur ? 'font-weight: 700; color: #F4F2FA' : '',
+        aria: (cur ? 'ธันวาคม เดือนนี้' : m[0]) + ' รายจ่าย ' + bt(m[1]),
+        pick: () => this.setState({ pick: st.pick === i ? null : i }) };
+    });
+    let pickText = '';
+    if (st.pick != null) {
+      const m = M[st.pick], d = m[1] - avg;
+      pickText = m[0] + ' · รายรับ ' + bt(m[2]) + ' · รายจ่าย ' + bt(m[1]) + ' · เหลือ ' + bt(m[2] - m[1]) + (st.pick === 5 ? '' : ' · ' + (d >= 0 ? 'สูงกว่า' : 'ต่ำกว่า') + 'เฉลี่ย ' + bt(Math.abs(d)));
+    }
+    const F = [['เหลือเก็บ', 3600150, '#5FD3A6'], ['บิล', 202500, '#2DD4BF'], ['อาหาร', 140950, '#FF9F5A'], ['บันเทิง', 41900, '#A78BFA'], ['เดินทาง', 14500, '#60A5FA']];
+    const flow = F.map(([name, v, c]) => ({ name, amt: bt(v), pct: (v / 40000).toFixed(1) + '%',
+      seg: 'flex: ' + v + ' 1 0; min-width: 3px; background: ' + c, dot: 'width: 10px; height: 10px; border-radius: 3px; background: ' + c }));
+    const I = { 'อาหาร': 'M7 3v8a2 2 0 0 0 2 2v8M11 3v8M3 3v6a4 4 0 0 0 4 4M17 3c-2 2-2 6 0 8v10', 'เดินทาง': 'M5 16l1.5-6h11L19 16M4 16h16v3H4zM7 19v2M17 19v2' };
+    const recent = [['ข้าวมันไก่', 'อาหาร · เงินสด', 6000, 'อาหาร'], ['กาแฟ', 'อาหาร · KBank', 6500, 'อาหาร'], ['Grab ไปทำงาน', 'เดินทาง · KBank', 14500, 'เดินทาง']]
+      .map(([memo, meta, v, c]) => ({ memo, meta, amt: '−' + bt(v), icon: I[c] }));
+    return {
+      net: bt(3600150), inc: bt(4000000), exp: bt(399850), bars, hasPick: st.pick != null, noPick: st.pick == null, pickText, flow, recent,
+      addOpen: st.addOpen, openAdd: () => this.setState({ addOpen: true }), closeAdd: () => this.setState({ addOpen: false }),
+      onSave: () => { this.setState({ addOpen: false, toast: true }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: false }), 1800); },
+      toastOn: st.toast
+    };
+  }
+}
+</script>
+</body>
+</html>

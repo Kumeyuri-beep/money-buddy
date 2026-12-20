@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './helpers/test';
-import { openDesktopView } from './helpers/nav';
+import { openDesktopView, openMobileView, openMobileAdd } from './helpers/nav';
 import { pageContrastFailures } from './helpers/contrast';
 
 /**
@@ -15,8 +15,7 @@ async function openApp(page: Page): Promise<void> {
 
 async function goTo(page: Page, mobile: boolean, desktop: string, phone: string): Promise<void> {
   if (mobile) {
-    await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: phone, exact: true }).first().click();
+    await openMobileView(page, phone);
   } else {
     await openDesktopView(page, desktop);
   }
@@ -31,8 +30,7 @@ async function openCategorySection(page: Page): Promise<void> {
 
 async function openAddDialog(page: Page, mobile: boolean): Promise<void> {
   if (mobile) {
-    await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: /เพิ่มรายการ/ }).first().click();
+    await openMobileAdd(page);
   } else {
     await page.getByRole('button', { name: /เพิ่มรายการ/ }).first().click();
   }

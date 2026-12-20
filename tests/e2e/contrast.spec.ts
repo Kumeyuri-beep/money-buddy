@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openDesktopView } from './helpers/nav';
+import { openDesktopView, openMobileView, openMobileAdd } from './helpers/nav';
 import { pageContrastFailures } from './helpers/contrast';
 
 /**
@@ -36,10 +36,7 @@ async function open(page: Page): Promise<void> {
 async function openView(page: Page, view: (typeof VIEWS)[number], mobile: boolean): Promise<void> {
   if (view.id === 'today') return;
   if (mobile) {
-    await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByRole('button', { name: view.mobile, exact: true }).first().click();
-    await expect(dialog).toBeHidden();
+    await openMobileView(page, view.mobile);
   } else {
     await openDesktopView(page, view.desktop);
   }
@@ -65,9 +62,9 @@ for (const theme of ['dark', 'light'] as const) {
       }
 
       if (w.mobile) {
-        test('เมนู pop up: ตัวหนังสือชัด', async ({ page }) => {
+        test('แผ่น "เพิ่มเติม": ตัวหนังสือชัด', async ({ page }) => {
           await open(page);
-          await page.getByRole('button', { name: 'เมนู', exact: true }).click();
+          await page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('button', { name: 'เพิ่มเติม', exact: true }).click();
           await expect(page.getByRole('dialog')).toBeVisible();
           await page.waitForTimeout(500);
           const { failures, checked } = await pageContrastFailures(page);
@@ -79,8 +76,7 @@ for (const theme of ['dark', 'light'] as const) {
       test('dialog เพิ่มรายการ และ เพิ่มบิล: ตัวหนังสือชัด', async ({ page }) => {
         await open(page);
         if (w.mobile) {
-          await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-          await page.getByRole('dialog').getByRole('button', { name: /เพิ่มรายการ/ }).first().click();
+          await openMobileAdd(page);
         } else {
           await page.getByRole('button', { name: /เพิ่มรายการ/ }).first().click();
         }

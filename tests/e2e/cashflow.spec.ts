@@ -78,7 +78,7 @@ for (const theme of ['dark', 'light'] as const) {
 
         test('สลับเป็นรายการ: แสดงกราฟแท่ง ซ่อนแผนภาพ จำค่าหลังโหลดใหม่ · สลับกลับได้', async ({ page }) => {
           await open(page);
-          await page.getByRole('button', { name: /^(✓ )?รายการ$/ }).click();
+          await page.getByRole('group', { name: 'มุมมองเงินเข้า-ออก' }).getByRole('button', { name: /^(✓ )?รายการ$/ }).click();
           await expect(card(page)).toHaveAttribute('data-view', 'list');
           await expect(page.locator('.sankey-bars')).toBeVisible();
           await expect(page.locator('.sankey-compact')).toBeHidden();
@@ -86,7 +86,7 @@ for (const theme of ['dark', 'light'] as const) {
           await page.reload();
           await expect(page.getByText('ข้าวมันไก่').first()).toBeVisible({ timeout: 20_000 });
           await expect(card(page)).toHaveAttribute('data-view', 'list');
-          await expect(page.getByRole('button', { name: /^(✓ )?รายการ$/ })).toHaveAttribute('aria-pressed', 'true');
+          await expect(page.getByRole('group', { name: 'มุมมองเงินเข้า-ออก' }).getByRole('button', { name: /^(✓ )?รายการ$/ })).toHaveAttribute('aria-pressed', 'true');
           await page.getByRole('button', { name: /^(✓ )?แผนภาพ$/ }).click();
           await expect(page.locator('.sankey-compact')).toBeVisible();
           await expect.poll(() => storedView(page)).toBeNull();

@@ -54,6 +54,9 @@ function collect(): Item[] {
         return !hit || !(hit === el || el.contains(hit) || hit.contains(el));
       });
       if (covered) continue;
+      // แถบเมนูล่างมือถือ (ปุ่ม + ยื่นขึ้นเหนือแถบ ~30px): ข้อความที่ทับกับแถบ/ปุ่ม + รอรอบเลื่อนถัดไป (เหมือนถูกบัง)
+      const mnav = document.querySelector('.mnav')?.getBoundingClientRect();
+      if (mnav && y1 > mnav.top - 32 && y0 < mnav.bottom && x1 > mnav.left && x0 < mnav.right) continue;
       rects.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
     }
     if (rects.length === 0) continue;

@@ -243,11 +243,10 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
       <form onSubmit={submit} className="entry-form" data-kind={kind}>
         <div className="ls-dialog-head">
           <h2 id="entry-dialog-title">{editing ? 'แก้ไขรายการ' : scan ? 'ตรวจรายการจากสลิป' : 'บันทึกรายการ'}</h2>
-          {space && (
-            <button type="button" className="ls-dialog-close" aria-label="ปิดหน้าต่าง" onClick={onClose}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-            </button>
-          )}
+          {/* ✕: ธีมอวกาศบนคอม และแผ่นเพิ่มรายการบนมือถือ (<1024px) · ที่อื่นซ่อนด้วย CSS */}
+          <button type="button" className="ls-dialog-close" aria-label="ปิดหน้าต่าง" onClick={onClose}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
         </div>
 
         {scan && (
@@ -543,7 +542,7 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
           </p>
         )}
 
-        {space && onAttachSlip && !editing && !scan && (
+        {onAttachSlip && !editing && !scan && (
           <div className="ls-slip">
             <input
               ref={slipFileRef}

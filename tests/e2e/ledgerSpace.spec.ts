@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pageContrastFailures } from './helpers/contrast';
-import { openDesktopView } from './helpers/nav';
+import { openDesktopView, openMobileView } from './helpers/nav';
 
 /**
  * หน้ารายรับ-รายจ่ายธีมอวกาศ (คอม · PR 1 · docs/design/ledger-space/README.md)
@@ -280,9 +280,7 @@ for (const width of [360, 390]) {
     test.use({ viewport: { width, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'dark', locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
     test('ส่วนของธีมอวกาศซ่อนทั้งหมด · แถบสรุปและตัวกรองเดิมแสดง · ไม่ล้นแนวนอน', async ({ page }) => {
       await open(page);
-      await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-      await page.getByRole('dialog').getByRole('button', { name: 'รายการ', exact: true }).first().click();
-      await expect(page.getByRole('dialog')).toBeHidden();
+      await openMobileView(page, 'รายการ');
       const ls = page.locator('.ls-page');
       await expect(ls).toBeVisible();
       for (const sel of ['.ls-sky', '.ls-stats', '.ls-month', '.ls-plus', '.ls-kicker', '.ls-seg']) {

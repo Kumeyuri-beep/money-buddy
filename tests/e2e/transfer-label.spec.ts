@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './helpers/test';
-import { openDesktopView } from './helpers/nav';
+import { openDesktopView, openMobileView, openMobileAdd } from './helpers/nav';
 
 /** แท็บ "ย้ายเงิน" (เจ้าของสั่ง 14 พ.ย. 2569): ฟอร์มบันทึกรายการ ฟอร์มเร็ว ตัวกรองรายการ · ทั้งมืดและสว่าง · 360/1280 */
 async function openApp(page: Page): Promise<void> {
@@ -19,8 +19,7 @@ for (const theme of ['dark', 'light'] as const) {
       test('ฟอร์มบันทึกรายการมีแท็บ "ย้ายเงิน" (ไม่มี "โอนเงิน") และเลือกแล้วขึ้นช่องกระเป๋าปลายทาง', async ({ page }) => {
         await openApp(page);
         if (w.mobile) {
-          await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-          await page.getByRole('dialog').getByRole('button', { name: /เพิ่มรายการ/ }).first().click();
+          await openMobileAdd(page);
         } else {
           await page.getByRole('button', { name: /เพิ่มรายการ/ }).first().click();
         }
@@ -35,8 +34,7 @@ for (const theme of ['dark', 'light'] as const) {
       test('ตัวกรองรายการมีตัวเลือก "ย้ายเงิน" และไม่มี "โอนเงิน"', async ({ page }) => {
         await openApp(page);
         if (w.mobile) {
-          await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-          await page.getByRole('dialog').getByRole('button', { name: 'รายการ', exact: true }).first().click();
+          await openMobileView(page, 'รายการ');
         } else {
           await openDesktopView(page, 'รายรับ-รายจ่าย');
         }
