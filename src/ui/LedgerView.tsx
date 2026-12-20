@@ -13,7 +13,7 @@ import type { FinanceSettings } from '../domain/bills/settings';
 import { LedgerSpaceSide } from './LedgerSpaceSide';
 import './ledgerSpace.css';
 import { useDesktop } from './useDesktop';
-import { useLedgerFx } from './useLedgerFx';
+import { useLedgerFx, type SaveSignal } from './useLedgerFx';
 import { useThemeChoice } from './useThemeChoice';
 
 interface LedgerViewProps {
@@ -25,11 +25,13 @@ interface LedgerViewProps {
   /** เป้าออม/เป้างบ (ใช้กับแถบข้างธีมอวกาศ · R33.1, R33.2) */
   settings?: FinanceSettings;
   onOpenBills?: () => void;
+  /** สัญญาณบันทึก/แก้ทีละรายการ (R33.1 ก) */
+  lastSave?: SaveSignal | null;
 }
 
 const KIND_LABEL = { all: 'ทุกประเภท', expense: 'รายจ่าย', income: 'รายรับ', transfer: 'ย้ายเงิน' } as const;
 
-export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment, settings, onOpenBills }: LedgerViewProps) {
+export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment, settings, onOpenBills, lastSave }: LedgerViewProps) {
   const { accounts, entries } = ledger;
   const months = useMemo(() => monthsWithEntries(entries), [entries]);
   const thisMonth = thaiIsoDate().slice(0, 7);
@@ -46,7 +48,7 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment, s
   const desktop = useDesktop();
   const pageRef = useRef<HTMLDivElement>(null);
   const kindOf = useCallback((e: Entry) => classifyEntry(accounts, e), [accounts]);
-  const fx = useLedgerFx({ enabled: desktop && resolved === 'dark', page: pageRef, entries, month: filter.month, kindOf, accounts, goal: settings?.monthlySavingsGoal, today: thaiIsoDate() });
+  const fx = useLedgerFx({ enabled: desktop && resolved === 'dark', page: pageRef, entries, month: filter.month, kindOf, accounts, goal: settings?.monthlySavingsGoal, today: thaiIsoDate(), lastSave });
 
   const rows = useMemo(() => queryLedger(accounts, entries, filter), [accounts, entries, filter]);
   const groups = useMemo(() => groupByDate(rows), [rows]);
@@ -86,7 +88,7 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment, s
 
   return (
     <div className="ls-page" ref={pageRef} data-space={resolved === 'dark' ? 'on' : 'off'}>
-      {fx.warp > 0 && <div className="ls-warp" key={fx.warp} aria-hidden="true" />}
+      {fx.warp > 0 && <div className="ls-warp" key={`warp-${fx.warp}`} aria-hidden="true" />}
       <div className="ls-sky" aria-hidden="true">
         <i className="ls-stars ls-stars-a" />
         <i className="ls-stars ls-stars-b" />

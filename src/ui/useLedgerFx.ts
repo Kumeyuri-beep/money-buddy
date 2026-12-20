@@ -22,6 +22,28 @@ interface Options {
   goal: number | undefined;
   /** วันนี้ตามเวลาไทย 'YYYY-MM-DD' */
   today: string;
+  /** สัญญาณ "เพิ่งบันทึก/แก้ทีละรายการจากหน้าต่าง" (R33.1 ก) · ไม่มีสัญญาณ = นำเข้า บิลประจำ หรือทางอื่น ไม่ฉลอง */
+  lastSave?: SaveSignal | null;
+}
+
+export interface SaveSignal {
+  id: string;
+  seq: number;
+  at: number;
+}
+
+/**
+ * R33.1 (ก): การเปลี่ยนของรายการครั้งนี้นับเป็น "บันทึกหรือแก้ทีละรายการจากหน้าต่าง" ไหม
+ * ต้องมีสัญญาณจากหน้าต่าง (ยังไม่ใช้ และไม่เก่าเกิน 10 วินาที) · ไม่มีรายการหาย (ลบ) · รายการใหม่มีได้แค่รายการที่บันทึก
+ * นำเข้าไฟล์ บิลประจำ ฯลฯ ไม่มีสัญญาณ จึงไม่ฉลอง แม้จะเข้ามาแค่ 1 รายการ
+ */
+export function isSingleSave(before: readonly Entry[], after: readonly Entry[], sig: SaveSignal | null, consumedSeq: number, now: number): boolean {
+  if (!sig || sig.seq === consumedSeq) return false;
+  if (now - sig.at > 10_000) return false;
+  const beforeIds = new Set(before.map((e) => e.id));
+  const afterIds = new Set(after.map((e) => e.id));
+  if ([...beforeIds].some((id) => !afterIds.has(id))) return false;
+  return !after.some((e) => !beforeIds.has(e.id) && e.id !== sig.id);
 }
 
 const CELEBRATED_KEY = 'mb-ledger-celebrated-day';
@@ -59,7 +81,7 @@ interface Burn {
   at: number;
 }
 
-export function useLedgerFx({ enabled, page, entries, month, kindOf, accounts, goal, today }: Options) {
+export function useLedgerFx({ enabled, page, entries, month, kindOf, accounts, goal, today, lastSave }: Options) {
   const [newIds, setNewIds] = useState<ReadonlySet<string>>(new Set());
   const [warp, setWarp] = useState(0);
   const prevIds = useRef<Set<string> | null>(null);
@@ -70,6 +92,9 @@ export function useLedgerFx({ enabled, page, entries, month, kindOf, accounts, g
   const prevEntries = useRef<readonly Entry[] | null>(null);
   const latest = useRef({ accounts, goal, today, entries });
   latest.current = { accounts, goal, today, entries };
+  const saveRef = useRef<SaveSignal | null>(lastSave ?? null);
+  saveRef.current = lastSave ?? null;
+  const consumedSeq = useRef(0);
   const curMonth = today.slice(0, 7);
 
   // เดือนเปลี่ยน = warp (ไม่ใช่ครั้งแรกที่เปิดหน้า)
@@ -117,10 +142,11 @@ export function useLedgerFx({ enabled, page, entries, month, kindOf, accounts, g
     const before = prevEntries.current;
     prevEntries.current = entries;
     if (!enabled || !before || before.length === 0 || before === entries) return; // ข้อมูลเพิ่งโหลดเข้ามา ไม่นับเป็นการบันทึก
-    const beforeIds = new Set(before.map((e) => e.id));
-    const afterIds = new Set(entries.map((e) => e.id));
-    if ([...beforeIds].some((id) => !afterIds.has(id))) return; // มีรายการหายไป = ลบ
-    if (entries.filter((e) => !beforeIds.has(e.id)).length > 3) return; // นำเข้าหลายรายการ
+    // ฉลองเฉพาะการบันทึก/แก้ทีละรายการจากหน้าต่าง (R33.1 ก)
+    const sig = saveRef.current;
+    const single = isSingleSave(before, entries, sig, consumedSeq.current, Date.now());
+    if (sig) consumedSeq.current = sig.seq; // ใช้ครั้งเดียว
+    if (!single) return;
     const netBefore = monthNet(accounts, before, curMonth);
     const netAfter = monthNet(accounts, entries, curMonth);
     if (netBefore === null || netAfter === null || !crossedGoal(netBefore, netAfter, goal)) return;

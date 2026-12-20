@@ -118,3 +118,16 @@ test.describe('มือถือและโหมดสว่าง: แถบ
     });
   });
 });
+
+test.describe('ตัวกรอง "ทุกเดือน": แถบข้างใช้เดือนปัจจุบัน หัวแถบเขียน "เดือนนี้" (R33)', () => {
+  test.use({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark', locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
+
+  test('เลือกทุกเดือน → หัวแถบเป้าออม/งบเป็น "เดือนนี้" · ตัวเลขยังเป็นของเดือนปัจจุบัน', async ({ page }) => {
+    await open(page, '&budget=10000&goal=2000000');
+    await expect(page.locator('#ls-goal-title')).toHaveText(/เป้าออมของ(?!เดือนนี้)/); // เลือกเดือนเจาะจงอยู่ = ชื่อเดือน
+    await page.locator('#f-month').selectOption('all');
+    await expect(page.locator('#ls-goal-title')).toHaveText('เป้าออมของเดือนนี้');
+    await expect(page.locator('#ls-hole-title')).toHaveText('งบประมาณของเดือนนี้');
+    await expect(page.locator('.ls-side .ls-hole-main')).toContainText('65.00%');
+  });
+});

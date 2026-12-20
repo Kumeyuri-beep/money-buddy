@@ -36,6 +36,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { Header } from './Header';
 import { IntegrityBanner, IntegrityStatus } from './Integrity';
 import { LedgerView } from './LedgerView';
+import type { SaveSignal } from './useLedgerFx';
 import { Setup } from './Setup';
 import { FORM_SETTINGS_KEYS, formSettingsPatch } from '../domain/bills/settingsPatch';
 import { brandPatch, menuNamePatch, type BrandInput } from '../app/brandEdit';
@@ -107,6 +108,7 @@ export function App() {
   // "วันนี้" ตามเวลาไทย อัปเดตเองเมื่อข้ามเที่ยงคืนหรือกลับมาเปิดแท็บ (ต้องเรียก hook ก่อน return ใดๆ)
   const today = useThaiToday();
   const [dialog, setDialog] = useState<DialogState>(null);
+  const [lastSave, setLastSave] = useState<SaveSignal | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [toastHeld, setToastHeld] = useState(false);
   // เลขลำดับของ toast: เปลี่ยนทุกครั้งที่ toast เปลี่ยน ให้ Toast ติดตั้งใหม่ (กัน held ค้าง และกัน role เปลี่ยนบน node เดิมจนโปรแกรมอ่านจอไม่อ่าน)
@@ -365,6 +367,7 @@ export function App() {
 
   const saved = (entry: Entry, before?: Entry) => {
     setDialog(null);
+    setLastSave((s) => ({ id: entry.id, seq: (s?.seq ?? 0) + 1, at: Date.now() })); // บอกหน้ารายรับ-รายจ่ายว่านี่คือบันทึกทีละรายการ (R33.1 ก)
     void run(async () =>
       before
         ? {
@@ -632,6 +635,7 @@ export function App() {
           onCancelPayment={cancelPaymentOfEntry}
           settings={state.settings}
           onOpenBills={() => setView('bills')}
+          lastSave={lastSave}
         />
       )}
       </Suspense>
