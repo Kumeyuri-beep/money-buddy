@@ -7,6 +7,9 @@ import { describeEntry } from '../app/describe';
 import { buildEntry, counterOptions, entryToForm, walletOptions, resolvedAmountText, EntryFormError, type FormKind } from '../app/entryForm';
 import { newId } from '../app/ids';
 import { findDuplicateEntry } from '../app/slipDuplicates';
+import { learnFromHistory } from '../app/quickText';
+import { speechSupported } from '../app/speech';
+import { voiceToDraft, VOICE_HINT_NONE, VOICE_HINT_UNCLEAR, type VoiceAmountStatus } from '../app/voiceText';
 import type { SlipDraft } from '../app/slipParser';
 import { hasAmountOperator, previewAmount } from '../domain/money/amountExpression';
 import { formatBaht } from '../domain/money/satang';
@@ -14,6 +17,7 @@ import { buildMemoIndex } from '../app/memoSuggest';
 import type { Account, Entry } from '../domain/ledger/types';
 import { AccountContext } from './AuthContext';
 import { MemoField } from './MemoField';
+import { VoiceInput } from './VoiceInput';
 import { useRepository } from './RepositoryContext';
 
 interface Props {
@@ -87,6 +91,9 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
   const [announce, setAnnounce] = useState('');
   // เตือนครั้งแรกที่กดบันทึกทั้งที่ยังไม่ยืนยัน กดซ้ำเพื่อบันทึกต่อ
   const [warnedUnverified, setWarnedUnverified] = useState(false);
+  // พูดจด (R34): เติมฟอร์มจากเสียงแล้ว · ยอดจากเสียงยังไม่ได้ยืนยันจนกว่าผู้ใช้แก้หรือแตะช่องจำนวนเงิน (ป้ายเดียวกับยอดจาก OCR)
+  const [voice, setVoice] = useState<{ status: VoiceAmountStatus; confirmed: boolean } | null>(null);
+  const ignoreAmountFocus = useRef(false);
 
   // ตัวเลือกช่องที่สองเปลี่ยนตามประเภท ถ้าค่าที่เลือกไว้ใช้ไม่ได้แล้ว ใช้ตัวแรกแทน
   // แก้รายการเก่า: หมวดเดิมต้องยังเลือกได้แม้ถูกซ่อนไปแล้ว (ติดป้าย "ซ่อนอยู่") · ไม่ใช่โหมดแก้ = ไม่แสดงหมวดที่ซ่อน
@@ -98,7 +105,7 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
   // ตั้งหมวดให้ตามคำแนะนำของบันทึกช่วยจำ: บอกผู้ใช้บนจอ (หายเมื่อเปลี่ยนหมวดเองหรือเปลี่ยนประเภท)
   const [autoCounter, setAutoCounter] = useState<{ id: string; kind: FormKind } | null>(null);
   // เติมจากสลิป: ห้ามเลือกหมวดแรกให้เงียบๆ ถ้าเดาไม่ได้ ต้องให้ผู้ใช้เลือกเอง
-  const counterId = counters.some((a) => a.id === chosenCounter) ? chosenCounter : scan ? '' : (counters[0]?.id ?? '');
+  const counterId = counters.some((a) => a.id === chosenCounter) ? chosenCounter : scan || voice ? '' : (counters[0]?.id ?? '');
 
   const duplicate = scan
     ? findDuplicateEntry(entries, { date, amount: resolvedAmountText(amount), ...(scan.recipient ? { recipient: scan.recipient } : {}) })
@@ -113,6 +120,10 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
   if (scan && counterId === '') unread.push(kind === 'transfer' ? 'กระเป๋าปลายทาง' : 'หมวด');
 
   const amountUnverified = !!scan && !!initial?.amount && !confirmed.amount;
+  const voiceAmountUnverified = voice?.status === 'ok' && !voice.confirmed && amount.trim() !== '';
+  const voiceAmountHint = voice && voice.status !== 'ok' && amount.trim() === '' ? (voice.status === 'none' ? VOICE_HINT_NONE : VOICE_HINT_UNCLEAR) : null;
+  const fromDraft = !!scan || !!voice; // เติมจากสลิปหรือเสียง: ห้ามเลือกหมวดให้เงียบๆ
+  const showVoice = !editing && !scan && speechSupported();
   // วันที่ที่อ่านไม่ได้ (ระบบใส่วันนี้ให้) เสี่ยงกว่าวันที่ที่อ่านได้ จึงขึ้นเครื่องหมายที่ช่องเหมือนกัน
   const dateReadable = !!scan && !scan.missing.includes('date');
   const dateUnverified = !!scan && !confirmed.date;
@@ -146,6 +157,31 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
     setAmountError(false);
   };
 
+  const learned = useMemo(() => learnFromHistory(accounts, entries), [accounts, entries]);
+  const confirmVoiceAmount = () => setVoice((v) => (v && !v.confirmed ? { ...v, confirmed: true } : v));
+
+  /** พูดจด: เติมฟอร์มจากข้อความที่ได้ยิน (ไม่บันทึก) · คืนข้อความผิดพลาดหรือ null */
+  const applyVoice = (text: string): string | null => {
+    const r = voiceToDraft(text, { accounts, today: thaiIsoDate(), learned });
+    if (!r.ok) return r.message;
+    const f = r.draft.form;
+    setKind(f.kind);
+    setAmount(f.amount);
+    if (f.walletId) setWalletId(f.walletId);
+    setChosenCounter(f.counterId);
+    setDate(f.date);
+    setMemo(f.memo);
+    setAutoCounter(null);
+    setVoice({ status: r.draft.amountStatus, confirmed: false });
+    setWarnedUnverified(false);
+    clearError();
+    setAnnounce('เติมฟอร์มจากเสียงแล้ว ตรวจจำนวนเงินและหมวดก่อนบันทึก');
+    ignoreAmountFocus.current = true;
+    amountRef.current?.focus();
+    ignoreAmountFocus.current = false;
+    return null;
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (saving) return;
@@ -154,6 +190,12 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
       setWarnedUnverified(true);
       setError('ยอดหรือวันที่ที่อ่านจากสลิปยังไม่ได้ยืนยัน ตรวจให้ตรงกับสลิป แล้วกดบันทึกอีกครั้ง');
       (amountUnverified ? amountRef : dateRef).current?.focus();
+      return;
+    }
+    if (voiceAmountUnverified && !editing && !warnedUnverified) {
+      setWarnedUnverified(true);
+      setError('ยอดที่ได้จากเสียงยังไม่ได้ตรวจ ตรวจจำนวนเงินให้ถูกต้อง แล้วกดบันทึกอีกครั้ง');
+      amountRef.current?.focus();
       return;
     }
     setSaving(true);
@@ -168,7 +210,7 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
         onSaved(after, failedBefore.current ? editing : before);
       } else {
         const built = buildEntry(accounts, form, entryId, { allowFormula: true });
-        const entry = await saveNewEntry(repo, scan ? { ...built, source: 'ocr' as const } : built);
+        const entry = await saveNewEntry(repo, scan ? { ...built, source: 'ocr' as const } : voice ? { ...built, source: 'quick' as const } : built);
         onSaved(entry);
       }
     } catch (e) {
@@ -250,6 +292,8 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
           </div>
         )}
 
+        {showVoice && <VoiceInput onApply={applyVoice} />}
+
         <fieldset className="seg">
           <legend className="sr-only">ประเภทรายการ</legend>
           {KINDS.map((k) => (
@@ -269,7 +313,7 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
           ))}
         </fieldset>
 
-        <div className={amountUnverified ? 'field unverified' : 'field'}>
+        <div className={amountUnverified || voiceAmountUnverified ? 'field unverified' : 'field'}>
           <label htmlFor="entry-amount">จำนวนเงิน (บาท)</label>
           <input
             id="entry-amount"
@@ -280,18 +324,33 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
             placeholder="0.00"
             ref={amountRef}
             aria-invalid={amountMissing || amountInvalid || undefined}
-            aria-describedby={amountInvalid ? 'entry-error' : amountMissing ? 'entry-amount-hint' : amountUnverified ? 'entry-amount-unverified' : undefined}
+            aria-describedby={amountInvalid ? 'entry-error' : amountMissing ? 'entry-amount-hint' : amountUnverified ? 'entry-amount-unverified' : voiceAmountUnverified ? 'entry-amount-voice' : voiceAmountHint ? 'entry-amount-voice-hint' : undefined}
             value={amount}
             onChange={(e) => {
               setAmount(e.target.value);
               setConfirmed((c) => ({ ...c, amount: true })); // แก้เองแล้ว = ผู้ใช้ตรวจแล้ว
+              confirmVoiceAmount();
               clearError();
+            }}
+            onPointerDown={confirmVoiceAmount}
+            onFocus={() => {
+              if (!ignoreAmountFocus.current) confirmVoiceAmount(); // แตะ/โฟกัสเอง = ตรวจแล้ว (โฟกัสที่โค้ดสั่งหลังเติมจากเสียงไม่นับ)
             }}
           />
           {/* R32.6 อยู่ใน DOM เสมอ เพื่อให้โปรแกรมอ่านจออ่านเมื่อผลเปลี่ยน */}
           <output className={hasAmountOperator(amount) ? 'amount-result is-formula' : 'amount-result'} htmlFor="entry-amount">
             {result === null ? '' : `= ${formatBaht(result)}`}
           </output>
+          {voiceAmountUnverified && (
+            <p className="field-hint field-hint-warn">
+              <span id="entry-amount-voice">ได้จากเสียง ตรวจก่อนบันทึก</span>
+            </p>
+          )}
+          {voiceAmountHint && (
+            <p id="entry-amount-voice-hint" className="field-hint">
+              {voiceAmountHint}
+            </p>
+          )}
           {amountMissing && (
             <p id="entry-amount-hint" className="field-hint">
               อ่านยอดจากสลิปไม่ได้ กรอกจำนวนเงินก่อนบันทึก
@@ -356,8 +415,8 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
                 <div
                   role="radiogroup"
                   aria-labelledby="entry-counter-label"
-                  aria-describedby={scan && counterId === '' ? 'entry-counter-hint' : undefined}
-                  aria-invalid={(!!scan && counterId === '') || undefined}
+                  aria-describedby={fromDraft && counterId === '' ? 'entry-counter-hint' : undefined}
+                  aria-invalid={(fromDraft && counterId === '') || undefined}
                   className="ls-cats"
                 >
                   {counters.map((a) => (
@@ -389,8 +448,8 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
             <select
               id="entry-counter"
               ref={counterRef}
-              aria-describedby={scan && counterId === '' ? 'entry-counter-hint' : undefined}
-              aria-invalid={(!!scan && counterId === '') || undefined}
+              aria-describedby={fromDraft && counterId === '' ? 'entry-counter-hint' : undefined}
+              aria-invalid={(fromDraft && counterId === '') || undefined}
               value={counterId}
               onChange={(e) => {
                 setChosenCounter(e.target.value);
@@ -412,7 +471,7 @@ export function AddEntryDialog({ accounts, entries = [], scan, editing, onClose,
                 ตั้งหมวดให้ตามที่เคยใช้ · เปลี่ยนได้
               </p>
             )}
-            {scan && counterId === '' && (
+            {fromDraft && counterId === '' && (
               <p id="entry-counter-hint" className="field-hint">
                 {kind === 'transfer' ? 'เลือกกระเป๋าปลายทางก่อนบันทึก' : 'เลือกหมวดก่อนบันทึก'}
               </p>

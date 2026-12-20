@@ -78,6 +78,10 @@ describe('ส่วนหัวความปลอดภัยใน vercel.js
     // ห้ามใส่ COEP require-corp: จะบล็อกฟอนต์ของ Google
     expect(headerOf('Cross-Origin-Embedder-Policy')).toBe('');
     expect(headerOf('Permissions-Policy')).toMatch(/camera=\(\)/);
+    // พูดจด (R34): เปิดไมค์เฉพาะหน้าของเราเอง (self) · อย่างอื่นยังปิดเหมือนเดิม
+    const policy = headerOf('Permissions-Policy');
+    expect(policy).toContain('microphone=(self)');
+    for (const off of ['geolocation=()', 'payment=()', 'usb=()']) expect(policy).toContain(off);
   });
 });
 
