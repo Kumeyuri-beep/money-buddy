@@ -82,7 +82,7 @@ export function LedgerSpaceSide({ accounts, entries, month, today, budget, goal,
     };
   }, [failed, stars.length]);
 
-  const monthLabel = thaiMonthKeyLabel(viewMonth);
+  const monthLabel = month === 'all' ? 'เดือนนี้' : thaiMonthKeyLabel(viewMonth); // R33: ทุกเดือน = เดือนปัจจุบัน หัวแถบเขียนว่า "เดือนนี้"
   const radius = usage === null ? 68 : 68 - (42 * Math.min(usage.bps, 10_000)) / 10_000; // หน้าตาเท่านั้น (R33.2)
 
   return (
