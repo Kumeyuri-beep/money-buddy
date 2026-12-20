@@ -72,9 +72,10 @@ for (const scheme of ['dark', 'light'] as const) {
         await page.keyboard.press('Enter');
         await expect(decCol).toHaveAttribute('data-pinned', '');
         await expect(decTip).toBeVisible();
-        await expect(dec).not.toHaveAttribute('aria-pressed', /.*/);
+        await expect(dec).toHaveAttribute('aria-pressed', 'true'); // บอกสถานะปักหมุดให้โปรแกรมอ่านจอ (mobile-v1 PR 2 ใช้ร่วมกับคอม)
         await page.keyboard.press('Escape');
         await expect(decCol).not.toHaveAttribute('data-pinned', /.*/);
+        await expect(dec).toHaveAttribute('aria-pressed', 'false');
         await expect(decTip).toBeHidden();
         await expect(dec).toBeFocused();
       });
