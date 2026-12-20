@@ -375,6 +375,9 @@
   .ls-page[data-space='on'] > .ledger-list { grid-column: 1; }
   .ls-page[data-space='on'] > .ls-side { grid-column: 2; grid-row: span 1; }
   .ls-page[data-space='on'] .ls-side { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 16px; }
+}
+/* การ์ดแถบข้าง: ใช้ทุกความกว้างในโหมดมืด (มือถือแสดงในแท็บ "กลุ่มดาว") */
+@media (min-width: 0px) {
   .ls-page[data-space='on'] .ls-card { background: var(--ls-solid); border: 1px solid var(--ls-line); border-radius: 18px; padding: 16px 18px; color: var(--ls-ink); }
   .ls-page[data-space='on'] .ls-card h3 { margin: 0 0 10px; font-size: 15px; }
   .ls-page[data-space='on'] .ls-card .muted { color: var(--ls-muted); }
@@ -436,4 +439,83 @@
   .ls-page .ls-shower { display: none !important; }
   .ls-page .ls-side * { animation: none !important; }
   .ls-page .ls-celebrate { display: none; }
+}
+
+/* ===== มือถือ (<1024px) หน้ารายรับ-รายจ่ายธีมอวกาศ · mobile-v1 PR 3 · เฉพาะโหมดมืด (data-space='on') · ไม่มีพารัลแลกซ์/แอนิเมชันเพิ่ม ===== */
+.ls-viewseg, .ls-thismonth { display: none; }
+@media (max-width: 1023px) {
+  .ls-page[data-space='on'] {
+    --ls-ink: #f4f2fa;
+    --ls-muted: #b9b5cc;
+    --ls-solid: #17151f;
+    --ls-solid-2: #1d1a28;
+    --ls-line: rgba(255, 255, 255, 0.12);
+    --ls-accent: #a78bfa;
+    position: relative;
+  }
+  .ls-page[data-space='on'] .ls-sky { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #06060b; }
+  .ls-page[data-space='on'] .ls-sky::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+      radial-gradient(60% 30% at 75% 12%, rgba(124, 58, 237, 0.45), transparent 70%),
+      radial-gradient(50% 26% at 15% 62%, rgba(37, 99, 235, 0.32), transparent 70%),
+      radial-gradient(46% 22% at 88% 85%, rgba(20, 184, 166, 0.22), transparent 70%);
+  }
+  .ls-page[data-space='on'] .ls-stars { position: absolute; inset: 0; background-repeat: repeat; }
+  .ls-page[data-space='on'] .ls-stars-a {
+    background-image: radial-gradient(1px 1px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 140px 80px, #cfd8ff, transparent), radial-gradient(1.5px 1.5px at 90px 160px, #fff, transparent);
+    background-size: 240px 240px; opacity: 0.5;
+  }
+  .ls-page[data-space='on'] .ls-stars-b {
+    background-image: radial-gradient(1px 1px at 60px 120px, #fff, transparent), radial-gradient(2px 2px at 300px 40px, #e6e9ff, transparent);
+    background-size: 380px 380px; opacity: 0.35;
+  }
+  body:has(.ls-page[data-space='on']) .aurora { display: none; }
+
+  /* หัว: ปุ่มเลื่อนเดือน (ปุ่ม + อยู่ที่แถบล่างแล้ว) */
+  .ls-page .ls-head-actions { display: flex; width: 100%; }
+  .ls-page .ls-month { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 4px; border-radius: 99px; border: 1px solid var(--glass-border); background: var(--ov-6); }
+  .ls-page .ls-month-label { font-weight: 600; }
+  .ls-page .ls-month button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit; font-size: 18px; cursor: pointer; }
+  .ls-page .ls-month button[aria-disabled='true'] { opacity: 0.4; cursor: default; }
+  .ls-page .ls-thismonth { display: inline-flex; align-self: flex-start; min-height: 44px; }
+  .ls-page[data-space='on'] .page-title { color: var(--ls-ink); }
+  .ls-page[data-space='on'] .ls-head .muted { color: var(--ls-muted); }
+
+  /* การ์ดสรุป: รายรับ/รายจ่ายคู่กัน · คงเหลือเต็มแถว (การ์ดนับรายการซ่อน · แถบสรุปล่างซ่อนเพราะซ้ำ) */
+  .ls-page[data-space='on'] .ls-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .ls-page[data-space='on'] .ls-stat:nth-child(3) { grid-column: 1 / -1; }
+  .ls-page[data-space='on'] .ls-stat:nth-child(4) { display: none; }
+  .ls-page[data-space='on'] .glass.ls-stat { padding: 14px 16px; }
+  .ls-page[data-space='on'] .ls-stat-label { margin: 0; font-size: 13px; color: var(--ls-muted); }
+  .ls-page[data-space='on'] .ls-stat-value { margin: 4px 0 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ls-ink); overflow-wrap: anywhere; }
+  .ls-page[data-space='on'] .ls-stat-value.income { color: var(--hv-income); }
+  .ls-page[data-space='on'] .ls-stat-value.expense { color: var(--hv-expense); }
+  .ls-page[data-space='on'] .ls-stat-warn { margin: 0; font-size: 13px; color: var(--ls-muted); }
+  .ls-page[data-space='on'] .ledger-summary { display: none; }
+
+  /* สลับ รายการ | กลุ่มดาว */
+  .ls-page[data-space='on'] .ls-viewseg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--ls-line); background: var(--ls-solid); }
+  .ls-page[data-space='on'] .ls-viewseg button { flex: 1 1 0; min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--ls-muted); font: inherit; font-weight: 600; cursor: pointer; }
+  .ls-page[data-space='on'] .ls-viewseg button[aria-pressed='true'] { background: rgba(167, 139, 250, 0.22); color: var(--ls-ink); box-shadow: inset 0 0 0 1px var(--ls-accent); }
+  .ls-page[data-space='on'][data-view='list'] .ls-side { display: none; }
+  .ls-page[data-space='on'][data-view='stars'] .ls-side { display: flex; flex-direction: column; gap: 12px; }
+  .ls-page[data-space='on'][data-view='stars'] .ledger-list { display: none; }
+  .ls-page[data-space='on'] .ls-sky-stars { height: 300px; }
+  .ls-page[data-space='on'] .ls-hole-art { width: 150px; height: 150px; }
+  /* รายการ: ทึบ · แถวสูง ≥60px · แตะทั้งแถวเพื่อแก้ */
+  .ls-page[data-space='on'] .ledger-list { background: var(--ls-solid); border: 1px solid var(--ls-line); color: var(--ls-ink); }
+  .ls-page[data-space='on'] .ledger-list .muted { color: var(--ls-muted); }
+  .ls-page .ledger-tx { position: relative; min-height: 60px; align-items: center; }
+  .ls-page .ledger-tx .tx-actions .btn[aria-label^='แก้ไข'] { position: static; }
+  .ls-page .ledger-tx .tx-actions .btn[aria-label^='แก้ไข']::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+  .ls-page .ledger-tx .tx-actions .btn:not([aria-label^='แก้ไข']) { position: relative; z-index: 1; min-height: 44px; }
+  .ls-page .ledger-tx:has(.btn[aria-label^='แก้ไข']:focus-visible) { outline: 2px solid var(--ls-accent, var(--gold)); outline-offset: -2px; border-radius: 12px; }
+  .ls-page .ledger-tx:has(.btn[aria-label^='แก้ไข']:active) { background: var(--ov-8); border-radius: 12px; }
+  .ls-page .ls-side * { animation: none !important; } /* มือถือ: ไม่มีแอนิเมชันในแท็บกลุ่มดาว */
+  .ls-page .day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .ls-page .ls-day-net { display: inline; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .ls-page .ls-day-net.pos { color: var(--income); }
+  .ls-page .ls-day-net.neg { color: var(--expense); }
+  .ls-page .ls-day-net.zero { color: var(--muted); }
 }

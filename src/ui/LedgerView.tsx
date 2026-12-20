@@ -47,6 +47,10 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment, s
   const { resolved } = useThemeChoice();
   const desktop = useDesktop();
   const pageRef = useRef<HTMLDivElement>(null);
+  // มือถือ (<1024px · โหมดมืด): สลับ รายการ | กลุ่มดาว (ตัวสลับซ่อนบนคอม) · แตะดาว = กรองหมวดแล้วกลับไปหน้ารายการ
+  const [mobileView, setMobileView] = useState<'list' | 'stars'>('list');
+  const listTabRef = useRef<HTMLButtonElement>(null);
+  const [starNote, setStarNote] = useState('');
   const kindOf = useCallback((e: Entry) => classifyEntry(accounts, e), [accounts]);
   const fx = useLedgerFx({ enabled: desktop && resolved === 'dark', page: pageRef, entries, month: filter.month, kindOf, accounts, goal: settings?.monthlySavingsGoal, today: thaiIsoDate(), lastSave });
 
@@ -87,7 +91,7 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment, s
   const filtered = filter.kind !== 'all' || filter.accountId !== 'all' || filter.text.trim() !== '';
 
   return (
-    <div className="ls-page" ref={pageRef} data-space={resolved === 'dark' ? 'on' : 'off'}>
+    <div className="ls-page" ref={pageRef} data-space={resolved === 'dark' ? 'on' : 'off'} data-view={mobileView}>
       {fx.warp > 0 && <div className="ls-warp" key={`warp-${fx.warp}`} aria-hidden="true" />}
       <div className="ls-sky" aria-hidden="true">
         <i className="ls-stars ls-stars-a" />
@@ -110,6 +114,11 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment, s
               ›
             </button>
           </div>
+          {filter.month === 'all' && months.length > 0 ? (
+            <button type="button" className="btn btn-ghost ls-thismonth" onClick={() => set({ month: months.includes(thisMonth) ? thisMonth : months[0] })}>
+              เดือนนี้
+            </button>
+          ) : null}
           <button type="button" className="ls-plus" aria-label="เพิ่มรายการ" onClick={onAdd}>
             +
           </button>
@@ -221,6 +230,18 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment, s
         )}
       </section>
 
+      {/* ตัวสลับมือถือ: ซ่อนบนคอมและโหมดสว่าง (CSS) */}
+      {settings ? (
+        <div className="ls-viewseg" role="group" aria-label="มุมมองหน้ารายการ">
+          <button type="button" ref={listTabRef} aria-pressed={mobileView === 'list'} onClick={() => setMobileView('list')}>
+            รายการ
+          </button>
+          <button type="button" aria-pressed={mobileView === 'stars'} onClick={() => setMobileView('stars')}>
+            กลุ่มดาว
+          </button>
+        </div>
+      ) : null}
+
       <section className={fx.warp > 0 ? 'solid card ledger-list ls-fx-fade' : 'solid card ledger-list'} key={fx.warp}>
         {groups.length === 0 ? (
           <div className="empty">
@@ -295,6 +316,9 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment, s
           onPick={(star) => {
             const same = filter.accountIds !== undefined && star.accountIds.length === filter.accountIds.length && star.accountIds.every((id) => filter.accountIds?.includes(id));
             setFilter((f) => ({ ...f, accountId: 'all', accountIds: same ? undefined : star.accountIds }));
+            setMobileView('list');
+            setStarNote(same ? 'ยกเลิกการกรองตามกลุ่มดาวแล้ว' : 'กรองตามกลุ่มดาวแล้ว');
+            window.setTimeout(() => listTabRef.current?.focus(), 0); // ปุ่มดาวที่กดถูกซ่อนเมื่อสลับ: คืนโฟกัสให้ตัวสลับ (มือถือเท่านั้นที่มีตัวสลับ)
           }}
         />
       )}
@@ -303,6 +327,7 @@ export function LedgerView({ ledger, onAdd, onEdit, onDelete, onCancelPayment, s
       <p className="sr-only" role="status">
         {fx.shower > 0 ? 'ถึงเป้าออมของเดือนนี้แล้ว' : ''}
       </p>
+      <p className="sr-only" role="status">{starNote}</p>
       {fx.shower > 0 && <MeteorShower key={fx.shower} />}
     </div>
   );

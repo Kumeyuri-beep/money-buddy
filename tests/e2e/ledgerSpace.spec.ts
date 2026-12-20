@@ -276,20 +276,75 @@ test.describe('โหมดสว่างบนคอม: ธีมอวกา
 });
 
 for (const width of [360, 390]) {
-  test.describe(`มือถือ ${width}px ไม่เปลี่ยน`, () => {
+  test.describe(`มือถือ ${width}px · ธีมอวกาศ (mobile-v1 PR 3)`, () => {
     test.use({ viewport: { width, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'dark', locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
-    test('ส่วนของธีมอวกาศซ่อนทั้งหมด · แถบสรุปและตัวกรองเดิมแสดง · ไม่ล้นแนวนอน', async ({ page }) => {
+
+    test('โครงหน้า: พื้นอวกาศ · เลื่อนเดือน · การ์ดสรุป 2 คอลัมน์ · ไม่ล้นแนวนอน · ปุ่ม + ซ่อน (อยู่ที่แถบล่าง)', async ({ page }) => {
       await open(page);
       await openMobileView(page, 'รายการ');
       const ls = page.locator('.ls-page');
-      await expect(ls).toBeVisible();
-      for (const sel of ['.ls-sky', '.ls-stats', '.ls-month', '.ls-plus', '.ls-kicker', '.ls-seg']) {
-        await expect(ls.locator(sel)).toBeHidden();
-      }
-      for (const n of await ls.locator('.ls-day-net').all()) await expect(n).toBeHidden(); // ยอดสุทธิรายวันซ่อนบนมือถือ
-      await expect(ls.locator('.ledger-summary')).toBeVisible();
-      await expect(ls.locator('#f-kind')).toBeVisible();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await expect(ls).toHaveAttribute('data-space', 'on');
+      await expect(ls.locator('.ls-sky')).toBeVisible();
+      await expect(page.locator('.aurora')).toBeHidden();
+      await expect(ls.locator('.ls-month-label')).toHaveText('พฤศจิกายน 2569');
+      await expect(ls.locator('.ls-plus')).toBeHidden();
+      const [inc, exp, bal] = await ls.locator('.ls-stat').evaluateAll((els) => els.slice(0, 3).map((e) => e.getBoundingClientRect().toJSON() as { x: number; y: number; width: number }));
+      expect(Math.round(inc!.y)).toBe(Math.round(exp!.y)); // รายรับ/รายจ่ายคู่กัน
+      expect(bal!.y).toBeGreaterThan(inc!.y);
+      await expect(ls.locator('.ls-stat').nth(3)).toBeHidden();
+      await expect(ls.locator('.ledger-summary')).toBeHidden();
+      await expect(ls.locator('.ls-day-net').first()).toBeVisible(); // ยอดสุทธิรายวัน R33.3
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    });
+
+    test('สลับ รายการ | กลุ่มดาว · แตะดาว = กรองหมวดแล้วกลับไปรายการ', async ({ page }) => {
+      await open(page);
+      await openMobileView(page, 'รายการ');
+      const ls = page.locator('.ls-page');
+      const seg = ls.getByRole('group', { name: 'มุมมองหน้ารายการ' });
+      await expect(seg.getByRole('button', { name: 'รายการ' })).toHaveAttribute('aria-pressed', 'true');
+      await expect(ls.locator('.ls-side')).toBeHidden();
+      await seg.getByRole('button', { name: 'กลุ่มดาว' }).click();
+      await expect(ls.locator('.ledger-list')).toBeHidden();
+      await expect(ls.locator('.ls-side')).toBeVisible();
+      const star = ls.locator('.ls-star').first();
+      await expect(star).toBeVisible();
+      await star.click();
+      await expect(seg.getByRole('button', { name: 'รายการ' })).toHaveAttribute('aria-pressed', 'true');
+      await expect(ls.locator('.ledger-list')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    });
+
+    test('คอนทราสต์ผ่าน AA ทั้งมุมมองรายการและกลุ่มดาว', async ({ page }) => {
+      await open(page);
+      await openMobileView(page, 'รายการ');
+      const first = await pageContrastFailures(page);
+      expect(first.failures).toEqual([]);
+      await page.locator('.ls-page').getByRole('button', { name: 'กลุ่มดาว' }).click();
+      await expect(page.locator('.ls-side')).toBeVisible();
+      const second = await pageContrastFailures(page);
+      expect(second.failures).toEqual([]);
+    });
+
+    test('แตะแถวรายการ = เปิดแผ่นแก้ไข · แถวสูง ≥60px', async ({ page }) => {
+      await open(page);
+      await openMobileView(page, 'รายการ');
+      const row = page.locator('.ledger-tx', { hasText: 'ข้าวมันไก่' }).first();
+      await row.scrollIntoViewIfNeeded();
+      expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(59.5);
+      const b = (await row.boundingBox())!;
+      await page.touchscreen.tap(b.x + 30, b.y + b.height / 2);
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(page.getByRole('dialog').getByText(/แก้ไข/).first()).toBeVisible();
+    });
+
+    test('ทุกเดือน → ปุ่ม "เดือนนี้" พากลับเดือนล่าสุด', async ({ page }) => {
+      await open(page);
+      await openMobileView(page, 'รายการ');
+      const ls = page.locator('.ls-page');
+      await ls.locator('#f-month').selectOption('all');
+      await ls.getByRole('button', { name: 'เดือนนี้' }).click();
+      await expect(ls.locator('.ls-month-label')).toHaveText('พฤศจิกายน 2569');
     });
   });
 }
