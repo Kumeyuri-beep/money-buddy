@@ -51,7 +51,7 @@ function parseInt_(tk) {
   const mi = tk.findIndex((x) => x.t === 'ล้าน');
   if (mi >= 0) {
     if (tk.slice(mi + 1).some((x) => x.t === 'ล้าน')) return INVALID;
-    const left = mi === 0 ? { v: 100n, low: 100n } : parseInt_(tk.slice(0, mi));
+    const left = mi === 0 ? { v: 100n, low: 100n } : withEd(tk.slice(0, mi));
     if (!('v' in left) || left.v < 100n || left.v > 99_900n) return INVALID; // 1-999 ล้าน
     const rest = tk.slice(mi + 1);
     const base = left.v * 1_000_000n;
@@ -327,7 +327,7 @@ expect('ฉ4', 'กาแฟ', 'none');
 
 console.log('--- ช. เพดาน ---');
 expect('ช1', 'สิบล้านหนึ่งแสน', 'range');
-expect('ช3', 'สิบเอ็ดล้าน', 'invalid');
+expect('ช3', 'สิบเอ็ดล้าน', 'range'); // 11 ล้าน เกินเพดาน (ผลเว้นว่าง)
 expect('ช2', 'ห้าสิบล้าน', 'range');
 
 console.log(failures === 0 ? '\nTESTS_PASSED' : `\nFAILED ${failures}`);
