@@ -42,7 +42,7 @@ describe('Today ใช้ ToolsPanel และไม่มีแผงเกษ�
   const today = Object.values(import.meta.glob('/src/ui/Today.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)[0] ?? '';
   const app = Object.values(import.meta.glob('/src/ui/App.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)[0] ?? '';
   it('Today รับ handler ครบ และ App ส่ง averaging/tax ไปหน้าที่ถูกต้อง', () => {
-    expect(today).toContain('<ToolsPanel');
+    // มือถือ mobile-v1: เครื่องมือไปอยู่ใน "เพิ่มเติม" ของแถบล่าง · Today ไม่ใช้ ToolsPanel แล้ว
     expect(today).not.toContain('RetirementPanel');
     expect(app).toContain("onOpenAveraging={() => setView('averaging')}");
     expect(app).toContain("onOpenTax={() => setView('tax')}");

@@ -112,11 +112,11 @@ describe('BackupReminder (แถบเตือน)', () => {
 describe('การต่อสาย UI', () => {
   const ui = import.meta.glob('/src/ui/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
   const of = (name: string) => Object.entries(ui).find(([p]) => p.endsWith(`/${name}`))?.[1] ?? '';
-  it('ภาพรวมแสดงแถบเตือนใต้การ์ดเริ่มต้น ก่อนการ์ดสรุป', () => {
+  it('ภาพรวมแสดงแถบเตือนใต้การ์ดเริ่มต้น ก่อนการ์ดภาพรวม', () => {
     const t = of('Today.tsx');
     expect(t.indexOf('<StartGuide')).toBeGreaterThan(-1);
     expect(t.indexOf('<BackupReminder')).toBeGreaterThan(t.indexOf('<StartGuide'));
-    expect(t.indexOf('<BackupReminder')).toBeLessThan(t.indexOf('<SummaryCards'));
+    expect(t.indexOf('<BackupReminder')).toBeLessThan(t.indexOf('<HomeBento'));
   });
   it('ดาวน์โหลดสำเร็จแล้วจึงจดวันที่ (จดหลัง downloadBackup ไม่ใช่ก่อน) ทั้งในแถบเตือนและหน้าโปรไฟล์', () => {
     for (const f of ['App.tsx', 'AccountView.tsx']) {

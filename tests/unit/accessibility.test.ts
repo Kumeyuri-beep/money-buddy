@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 const files = import.meta.glob('/src/ui/*.{tsx,ts,css}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const src = (name: string): string => files[`/src/ui/${name}`] ?? '';
 const css = src('styles.css');
+const homeBento = Object.values(import.meta.glob('/src/ui/overview/HomeBento.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)[0] ?? '';
 const indexHtml = Object.values(import.meta.glob('/index.html', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)[0] ?? '';
 
 describe('โครงหน้า: skip link, landmark, ชื่อหน้า, โฟกัสเมื่อเปลี่ยนหน้า', () => {
@@ -35,7 +36,8 @@ describe('โครงหน้า: skip link, landmark, ชื่อหน้�
     expect(app).toMatch(/target\.focus\(\{ preventScroll: true \}\);/);
     expect(css).toContain('.content:focus:not(:focus-visible), .page-title:focus:not(:focus-visible) { outline: none; }');
     expect(app).toContain('target.focus({ preventScroll: true })');
-    expect(src('Today.tsx')).toContain('<h2 className="page-title sr-only">ภาพรวม</h2>');
+    // ภาพรวม v2 ใช้ทุกความกว้าง (mobile-v1 PR 2): หัวหน้าเป็น h2.page-title ใน HomeBento
+    expect(homeBento).toContain('className="page-title hv-title"');
     expect(shell).toContain("document.getElementById('main')?.focus()");
   });
   it('index.html: lang=th และมี title', () => {

@@ -1594,7 +1594,7 @@ select { font: inherit; }
  * คอมโพเนนต์นี้แสดงเฉพาะจอ ≥1024px (useDesktop) และสไตล์ครอบด้วย @media เดียวกัน มือถือไม่เปลี่ยน
  * เอฟเฟกต์: แสงตามเมาส์ + ขอบเรือง (--mx/--my จาก src/ui/useCardGlow.ts) · เอียง ≤4° (--rx/--ry) · ดาวในการ์ดยอดคงเหลือ · กดยุบ .985
  * เคลื่อนไหวด้วย transform/opacity เท่านั้น · ลดการเคลื่อนไหว = ไม่เอียง ไม่มีดาว ไม่มี transition · จอสัมผัส = ไม่มีเอฟเฟกต์ตามเมาส์ */
-@media (min-width: 1024px) {
+@media (min-width: 0px) {
   .hv-home { display: grid; gap: 16px; margin-bottom: 16px; }
   .hv-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .hv-titles { display: grid; gap: 2px; }
@@ -1728,7 +1728,6 @@ select { font: inherit; }
   /* ดาวอยู่ครึ่งบนของการ์ดคงเหลือ ไม่ปนกับแท่งกราฟ */
   .hv-balance .hv-stars { clip-path: inset(0 0 60% 0); }
   /* ไม่มีพื้นหลังออโรราบนคอม ให้ตรงแบบร่าง v2 (เจ้าของสั่ง 4 ธ.ค. 2569 ข้อ D) · มือถือคงเดิม */
-  .aurora { display: none; }
   .hv-more-title { margin: 8px 0 0; font-size: 18px; font-weight: 600; color: var(--hv-muted); }
   /* จอคอมแคบ (1024–1199px): 2 คอลัมน์ ตัวเลขในการ์ดไม่หักกลางเลข */
   @media (max-width: 1199px) { .hv-keep { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -1831,4 +1830,46 @@ select { font: inherit; }
   .entry-dialog .ls-slip .muted { display: none; }
   .entry-dialog .dialog-actions { position: sticky; bottom: 0; background: var(--surface-dialog); padding-top: 8px; }
   .entry-dialog .dialog-actions .btn-primary { flex: 1 1 auto; min-height: 52px; }
+}
+
+/* ภาพรวม v2 บนคอมเท่านั้น: ไม่มีพื้นหลังออโรรา (มือถือคงออโรรา) */
+@media (min-width: 1024px) { .aurora { display: none; } }
+.hv-pick { display: none; }
+
+/* ภาพรวม v2 บนมือถือ (mobile-v1 PR 2 · จอ <1024px เท่านั้น): คอลัมน์เดียว · แตะแท่งกราฟ · ไม่มีเอฟเฟกต์ตามเมาส์ */
+@media (max-width: 1023px) {
+  .hv-home { gap: 12px; }
+  .hv-head { align-items: center; }
+  .hv-title { font-size: 24px; }
+  .hv-monthnav { width: 100%; justify-content: space-between; }
+  .hv-month { min-width: 0; }
+  .hv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 12px; }
+  .hv-balance { grid-column: 1 / -1; grid-row: auto; }
+  .hv-income { grid-column: 1; grid-row: auto; }
+  .hv-expense { grid-column: 2; grid-row: auto; }
+  .hv-budget { grid-column: 1 / -1; grid-row: auto; }
+  .hv-card { padding: 14px 16px; }
+  .hv-balance .hv-big { font-size: 34px; }
+  .hv-mid { font-size: 19px; }
+  .hv-corner { display: none; }
+  .hv-income .hv-label, .hv-expense .hv-label { padding-right: 0; }
+  .hv-spot, .hv-rim { display: none; }
+  .hv-card[data-tilt], .hv-card[data-tilt]:active { transform: none; }
+  .hv-chart { min-height: 0; }
+  .hv-chart-switch { display: none; }
+  .hv-bars { min-height: 132px; height: 132px; flex: none; }
+  .hv-bar-btn { min-height: 44px; }
+  .hv-bar-num { display: none; }
+  .hv-bar-tip { display: none !important; }
+  .hv-pick { display: block; margin: 6px 0 0; min-height: 40px; padding: 8px 10px; border-radius: 12px; background: var(--ov-6); font-size: 13px; color: var(--hv-text); }
+  .hv-row2 { grid-template-columns: minmax(0, 1fr); }
+  .hv-keep { grid-template-columns: minmax(0, 1fr); }
+  .hv-more { margin-top: 4px; }
+  .hv-more-title { color: var(--hv-text); } /* มือถือมีออโรราอยู่หลังหัวข้อ: ใช้สีเข้มให้ผ่าน AA */
+  /* ตาม design-critic: ยอดเงินไม่หักกลางเลข · ป้ายมาก/น้อยสุดไม่ล้นคอลัมน์แท่ง · แท่งที่เลือกมีกรอบ */
+  .hv-mid { font-size: clamp(16px, 5vw, 19px); overflow-wrap: normal; white-space: nowrap; }
+  .hv-chip-pre { display: none; }
+  .hv-chip { padding: 2px 4px 0; font-size: 10.5px; }
+  .hv-keep .summary-value { white-space: normal; overflow-wrap: anywhere; }
+  .hv-bar-col[data-pinned] .hv-bar-btn { border-color: var(--hv-text); }
 }

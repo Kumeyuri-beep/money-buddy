@@ -11,6 +11,8 @@ const WIDTHS = [
 ] as const;
 
 async function open(page: Page): Promise<void> {
+  // ภาพรวม v2 เริ่มที่เดือนปัจจุบัน: ตรึงเวลาให้ตรงเดือนของข้อมูลสมมติ (พ.ย. 2569) ไม่ให้เทสต์ขึ้นกับวันที่จริง
+  await page.clock.setFixedTime(new Date('2026-11-20T03:00:00Z'));
   await page.route((url) => !/^(localhost|127\.0\.0\.1)$/.test(url.hostname), (route) => route.abort());
   await page.goto('/harness.html?seed=1');
   await expect(page.getByText('ข้าวมันไก่').first()).toBeVisible({ timeout: 20_000 });
