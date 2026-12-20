@@ -22,7 +22,14 @@ const LATIN_WORDS = new Set([
 ]);
 
 const THAI_MARK = /[ัิ-ฺ็-๎]/;
-const TITLE_RE = /^(?:นางสาว|นาย|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.|mr\.?|mrs\.?|miss|ms\.?)$/i;
+const THAI_WORD_SET = new Set(THAI_WORDS);
+const TITLE_START = /^(?:นางสาว|นาย|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.|mr\.?|mrs\.?|miss|ms\.?)/i;
+/** ป้ายผู้รับ/ผู้โอน: ทุกคำที่ตามหลังในบรรทัดเดียวกันถือเป็นชื่อ → ปิดหมด */
+const PARTY_LABEL = /^(?:ไปยัง|ไปที่|ถึง|จาก|ผู้รับเงิน|ผู้รับ|ผู้โอน|to|from)$/i;
+const MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.', 'jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** ปีคงไว้เฉพาะเมื่อมาหลัง "ชื่อเดือนจริง" + ช่องว่าง (ไม่ใช่ตัวอักษรอะไรก็ได้ กันเลขบัญชีท้าย 4 หลักที่ขึ้นต้น 20/25 หลุด) */
+const YEAR_AFTER_MONTH = new RegExp(`((?:^|[^A-Za-zก-๙.])(?:${MONTHS.map(esc).join('|')})\\s+)((?:25|20)\\d{2})(?![\\d])`, 'gi');
 
 /** เลขปลอมตามตำแหน่ง (เลขตัวแรกของก้อนไม่เป็น 0 เพื่อคงรูปแบบ เช่น 1,234.50) */
 function fakeDigit(i: number, first: boolean): string {
@@ -32,10 +39,9 @@ function fakeDigit(i: number, first: boolean): string {
 
 function maskDigits(line: string): string {
   // เวลา hh:mm[:ss] → เวลาปลอมรูปแบบเดิม
-  let out = line.replace(/\b\d{1,2}([:.])\d{2}(?:([:.])\d{2})?\b/g, (m, s1: string, s2?: string) => `14${s1}23${s2 ? `${s2}05` : ''}`.slice(0, m.length) || m);
-  // ปีที่ตามหลังชื่อเดือน (ไทย/อังกฤษ) คงไว้
+  let out = line.replace(/\b\d{1,2}([:.])\d{2}(?:([:.])\d{2})?\b/g, (_m, s1: string, s2?: string) => `14${s1}23${s2 ? `${s2}05` : ''}`);
   const KEEP = '\u0001';
-  out = out.replace(/([ก-๙A-Za-z.]\s?)((?:25|20)\d{2})(?!\d)/g, (_m, a: string, y: string) => `${a}${KEEP}${y.split('').join(KEEP)}`);
+  out = out.replace(YEAR_AFTER_MONTH, (_m, a: string, y: string) => `${a}${[...y].map((d) => KEEP + d).join('')}`);
   let idx = 0;
   let inNumber = false;
   let res = '';
@@ -47,7 +53,7 @@ function maskDigits(line: string): string {
       i += 1;
       continue;
     }
-    if (/[0-9๐-๙]/.test(c)) {
+    if (/\p{Nd}/u.test(c)) {
       res += fakeDigit(idx, !inNumber);
       idx += 1;
       inNumber = true;
@@ -59,39 +65,65 @@ function maskDigits(line: string): string {
   return res;
 }
 
-function maskThaiRun(run: string): string {
-  const keep: boolean[] = new Array(run.length).fill(false);
-  for (const w of THAI_WORDS) {
-    let at = run.indexOf(w);
-    while (at !== -1) {
-      for (let k = at; k < at + w.length; k += 1) keep[k] = true;
-      at = run.indexOf(w, at + w.length);
+/** ก้อนไทยทั้งก้อนต้องแตกเป็นคำศัพท์สลิปได้ครบ จึงคงไว้ · ไม่เช่นนั้นปิดทั้งก้อน (กันชื่อที่มีคำศัพท์ซ่อนอยู่) */
+function composable(run: string): boolean {
+  const ok: boolean[] = new Array(run.length + 1).fill(false);
+  ok[0] = true;
+  for (let i = 1; i <= run.length; i += 1) {
+    for (const w of THAI_WORDS) {
+      if (w.length <= i && ok[i - w.length] && run.slice(i - w.length, i) === w) {
+        ok[i] = true;
+        break;
+      }
     }
   }
-  let out = '';
-  for (let i = 0; i < run.length; i += 1) {
-    const c = run[i]!;
-    if (keep[i]) out += c;
-    else if (THAI_MARK.test(c)) continue;
-    else out += 'ก';
-  }
-  return out;
+  return ok[run.length]!;
+}
+
+function blank(t: string): string {
+  return [...t]
+    .map((c) => {
+      if (THAI_MARK.test(c)) return '';
+      if (/[ก-๙]/.test(c)) return 'ก';
+      if (/[A-Z]/.test(c)) return 'X';
+      if (/[a-z]/.test(c)) return 'x';
+      if (/\p{L}/u.test(c)) return '?'; // ตัวอักษรนอกไทย/อังกฤษ: ไม่รู้จัก = ปิด
+      return c;
+    })
+    .join('');
+}
+
+function maskToken(t: string): string {
+  return t.replace(/[ก-๙.]+|[A-Za-z]+|\p{L}+/gu, (r) => {
+    if (/^[ก-๙.]+$/.test(r)) {
+      if (!/[ก-๙]/.test(r)) return r; // จุดล้วน
+      return THAI_WORD_SET.has(r) || composable(r) ? r : blank(r);
+    }
+    if (/^[A-Za-z]+$/.test(r)) return LATIN_WORDS.has(r.toLowerCase()) ? r : blank(r);
+    return blank(r);
+  });
 }
 
 function maskWords(line: string): string {
-  // ชื่อที่ตามหลังคำนำหน้า: ปิดทุกคำที่เหลือในบรรทัด (กันชื่อที่บังเอิญตรงคำศัพท์)
-  const tokens = line.split(/(\s+)/);
-  let afterTitle = false;
-  return tokens
+  let hideRest = false;
+  return line
+    .split(/(\s+)/)
     .map((t) => {
       if (/^\s+$/.test(t) || t === '') return t;
-      if (afterTitle) return t.replace(/[ก-๙]+/g, (r) => 'ก'.repeat(r.replace(/[ัิ-ฺ็-๎]/g, '').length)).replace(/[A-Za-z]/g, (l) => (l === l.toUpperCase() ? 'X' : 'x'));
-      const isTitle = TITLE_RE.test(t.replace(/[^A-Za-zก-๙.]/g, ''));
-      const masked = t
-        .replace(/[ก-๙.]+/g, (r) => (/[ก-๙]/.test(r) ? maskThaiRun(r) : r))
-        .replace(/[A-Za-z]+/g, (w) => (LATIN_WORDS.has(w.toLowerCase()) ? w : [...w].map((l) => (l === l.toUpperCase() ? 'X' : 'x')).join('')));
-      if (isTitle) afterTitle = true;
-      return masked;
+      if (hideRest) return blank(t);
+      const bare = t.replace(/[:：]+$/, '');
+      if (PARTY_LABEL.test(bare)) {
+        hideRest = true;
+        return maskToken(t);
+      }
+      // คำนำหน้า (แยกคำหรือติดชื่อ): คงคำนำหน้า ปิดส่วนที่เหลือของคำและคำถัดไปทั้งบรรทัด
+      const title = TITLE_START.exec(t.replace(/[^A-Za-zก-๙.]/g, ''));
+      if (title) {
+        hideRest = true;
+        const at = t.toLowerCase().indexOf(title[0].toLowerCase());
+        return at === 0 ? t.slice(0, title[0].length) + blank(t.slice(title[0].length)) : blank(t);
+      }
+      return maskToken(t);
     })
     .join('');
 }

@@ -33,6 +33,24 @@ describe('maskSlipText (เครื่องมือเก็บตัวอ�
     expect(out).toContain('To:');
     expect(out.split('\n')[1]).toBe('KBANK Xxxxxxx');
   });
+  it('เลขท้ายบัญชีที่ขึ้นต้น 20/25 ติดตัวอักษรไม่หลุด (ปีคงไว้เฉพาะหลังชื่อเดือน)', () => {
+    for (const l of ['xxx-x-x2045-x', 'acct x2569', 'ref: A2569B', 'No.2031', 'KBank 2024']) {
+      expect(maskSlipText(l)).not.toMatch(/2045|2569|2031|2024/);
+    }
+  });
+  it('ชื่อที่ตรงหรือมีคำศัพท์ซ่อนอยู่ไม่หลุด · หลังป้ายผู้รับ/ผู้โอนปิดทั้งบรรทัด', () => {
+    expect(maskSlipText('วรรณาถึง')).toBe('กกกกกกก');
+    expect(maskSlipText('ชำระศรี')).not.toContain('ชำระ');
+    const a = maskSlipText('ผู้รับ สมศรี ออมสิน');
+    expect(a).toBe('ผู้รับ กกกก กกกกก');
+    expect(maskSlipText('To: May Plus')).toBe('To: Xxx Xxxx');
+    expect(maskSlipText('นายสมชาย ออมสิน')).toBe('นาย' + 'กกกกก' + ' กกกกก');
+    expect(maskSlipText('โอนเงินสำเร็จ')).toBe('โอนเงินสำเร็จ');
+  });
+  it('เลขต่างระบบและอักษรนอกไทย/อังกฤษถูกปิด', () => {
+    const out = maskSlipText('１２３４ १२३४ 王');
+    expect(out).not.toMatch(/１２３４|१२३४|王/);
+  });
   it('จำนวนบรรทัดคงเดิม และข้อความว่างไม่พัง', () => {
     expect(maskSlipText('')).toBe('');
     expect(maskSlipText('a\n\nb\r\nc').split('\n')).toHaveLength(4);
