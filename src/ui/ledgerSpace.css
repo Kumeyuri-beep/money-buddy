@@ -509,7 +509,10 @@
   .ls-page .ledger-tx { position: relative; min-height: 60px; align-items: center; }
   .ls-page .ledger-tx .tx-actions .btn[aria-label^='แก้ไข'] { position: static; }
   .ls-page .ledger-tx .tx-actions .btn[aria-label^='แก้ไข']::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
-  .ls-page .ledger-tx .tx-actions .btn[aria-label^='ลบ'] { position: relative; z-index: 1; min-height: 44px; }
+  .ls-page .ledger-tx .tx-actions .btn:not([aria-label^='แก้ไข']) { position: relative; z-index: 1; min-height: 44px; }
+  .ls-page .ledger-tx:has(.btn[aria-label^='แก้ไข']:focus-visible) { outline: 2px solid var(--ls-accent, var(--gold)); outline-offset: -2px; border-radius: 12px; }
+  .ls-page .ledger-tx:has(.btn[aria-label^='แก้ไข']:active) { background: var(--ov-8); border-radius: 12px; }
+  .ls-page .ls-side * { animation: none !important; } /* มือถือ: ไม่มีแอนิเมชันในแท็บกลุ่มดาว */
   .ls-page .day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .ls-page .ls-day-net { display: inline; font-size: 14px; font-weight: 600; white-space: nowrap; }
   .ls-page .ls-day-net.pos { color: var(--income); }
