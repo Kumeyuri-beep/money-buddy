@@ -1865,4 +1865,11 @@ select { font: inherit; }
   .hv-row2 { grid-template-columns: minmax(0, 1fr); }
   .hv-keep { grid-template-columns: minmax(0, 1fr); }
   .hv-more { margin-top: 4px; }
+  .hv-more-title { color: var(--hv-text); } /* มือถือมีออโรราอยู่หลังหัวข้อ: ใช้สีเข้มให้ผ่าน AA */
+  /* ตาม design-critic: ยอดเงินไม่หักกลางเลข · ป้ายมาก/น้อยสุดไม่ล้นคอลัมน์แท่ง · แท่งที่เลือกมีกรอบ */
+  .hv-mid { font-size: clamp(16px, 5vw, 19px); overflow-wrap: normal; white-space: nowrap; }
+  .hv-chip-pre { display: none; }
+  .hv-chip { padding: 2px 4px 0; font-size: 10.5px; }
+  .hv-keep .summary-value { white-space: normal; overflow-wrap: anywhere; }
+  .hv-bar-col[data-pinned] .hv-bar-btn { border-color: var(--hv-text); }
 }
