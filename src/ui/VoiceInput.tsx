@@ -30,6 +30,8 @@ export function VoiceInput({ onApply }: Props) {
   const edited = useRef(false);
   const token = useRef(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const textRef = useRef<HTMLInputElement>(null);
+  const panelId = `${titleId}-panel`;
 
   const stopAll = useCallback(() => {
     listener.current?.abort();
@@ -104,11 +106,17 @@ export function VoiceInput({ onApply }: Props) {
       e.preventDefault();
       if (phaseRef.current === 'closed') void open();
       else if (phaseRef.current === 'listening') listener.current?.stop();
+      else if (phaseRef.current === 'review' && textRef.current?.value.trim()) return; // กำลังตรวจ/แก้ข้อความ ไม่ปิดทิ้ง
       else close();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open, close]);
+
+  // ฟังจบแล้ว ย้ายโฟกัสไปช่องข้อความให้แก้ต่อได้ทันที
+  useEffect(() => {
+    if (phase === 'review') textRef.current?.focus();
+  }, [phase]);
 
   const install = async () => {
     setInstalling(true);
@@ -142,6 +150,7 @@ export function VoiceInput({ onApply }: Props) {
         ref={triggerRef}
         className="btn btn-small voice-btn"
         aria-expanded={phase !== 'closed'}
+        aria-controls={phase !== 'closed' ? panelId : undefined}
         aria-keyshortcuts="Alt+M"
         title="พูดแล้วเติมฟอร์มให้ตรวจ (Alt+M)"
         onClick={() => (phase === 'closed' ? void open() : close())}
@@ -152,11 +161,24 @@ export function VoiceInput({ onApply }: Props) {
         พูดจด
       </button>
       {phase !== 'closed' && (
-        <div className="voice-panel" role="group" aria-labelledby={titleId}>
+        <div
+          id={panelId}
+          className="voice-panel"
+          role="group"
+          aria-labelledby={titleId}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              // Esc ปิดเฉพาะแผงไมค์ ไม่ปิดทั้งหน้าต่าง (ข้อมูลที่กรอกไว้ไม่หาย)
+              e.preventDefault();
+              e.stopPropagation();
+              close();
+            }
+          }}
+        >
           <p id={titleId} className="voice-title">
             พูดจดรายการ <span className="muted">เช่น "กาแฟ หกสิบห้า"</span>
           </p>
-          <p className="sr-only" role="status">
+          <p className="voice-status" role="status">
             {status}
           </p>
 
@@ -191,6 +213,7 @@ export function VoiceInput({ onApply }: Props) {
                 <label htmlFor={`${titleId}-text`}>ข้อความที่ได้ยิน (แก้ได้)</label>
                 <input
                   id={`${titleId}-text`}
+                  ref={textRef}
                   type="text"
                   autoComplete="off"
                   value={text}
@@ -223,7 +246,7 @@ export function VoiceInput({ onApply }: Props) {
             )}
             {phase === 'review' && (
               <>
-                <button type="button" className="btn btn-small btn-primary" disabled={text.trim() === ''} aria-disabled={text.trim() === ''} onClick={apply}>
+                <button type="button" className="btn btn-small btn-primary" disabled={text.trim() === ''} onClick={apply}>
                   ใช้ข้อความนี้
                 </button>
                 <button type="button" className="btn btn-small" onClick={() => (mode === 'local' ? listen('local') : setPhase('choose'))}>

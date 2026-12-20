@@ -197,6 +197,29 @@ test.describe('พูดจด', () => {
     expect((await pageContrastFailures(page)).failures).toEqual([]);
   });
 
+  test('ฟังอยู่เห็นสถานะ · Esc ปิดเฉพาะแผงไมค์ ไม่ปิดหน้าต่าง · ฟังจบโฟกัสไปช่องข้อความ · Alt+M ไม่ทิ้งข้อความที่กำลังแก้', async ({ page }) => {
+    await fake(page, { hang: true });
+    const dlg = await openDialog(page);
+    await dlg.getByRole('button', { name: /พูดจด/ }).click();
+    await expect(dlg.getByText('กำลังฟัง… พูดได้เลย')).toBeVisible();
+    await dlg.locator('#entry-memo').fill('ของที่กรอกไว้');
+    await dlg.getByRole('button', { name: 'หยุดฟัง' }).focus();
+    await page.keyboard.press('Escape');
+    await expect(dlg.getByRole('group', { name: /พูดจดรายการ/ })).toHaveCount(0);
+    await expect(dlg).toBeVisible();
+    await expect(dlg.locator('#entry-memo')).toHaveValue('ของที่กรอกไว้');
+  });
+
+  test('ฟังจบ: โฟกัสไปช่องข้อความ · Alt+M ตอนมีข้อความไม่ปิดแผง', async ({ page }) => {
+    await fake(page);
+    const dlg = await openDialog(page);
+    await dlg.getByRole('button', { name: /พูดจด/ }).click();
+    const box = dlg.getByLabel('ข้อความที่ได้ยิน (แก้ได้)');
+    await expect(box).toBeFocused();
+    await page.keyboard.press('Alt+KeyM');
+    await expect(box).toHaveValue('กาแฟ หกสิบห้า');
+  });
+
   test('ตัวหนังสือและปุ่มในแผนพูดจดอ่านออก (ปุ่มสูงอย่างน้อย 44px)', async ({ page }) => {
     await fake(page);
     const dlg = await openDialog(page);

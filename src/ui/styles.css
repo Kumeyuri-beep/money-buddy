@@ -1768,3 +1768,5 @@ select { font: inherit; }
 .voice-actions .btn-small, .voice-warn .btn-small, .voice-row .btn-small { min-height: 44px; }
 .voice-btn { min-height: 44px; }
 .voice-mode { font-size: 13px; }
+.voice-status { font-weight: 600; }
+.voice-status:empty { display: none; }
