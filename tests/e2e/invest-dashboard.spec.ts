@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './helpers/test';
 import { pageContrastFailures } from './helpers/contrast';
 import { obscured, openHarness, overflowing, watch } from './helpers/layoutChecks';
-import { openDesktopView } from './helpers/nav';
+import { openDesktopView, openMobileView } from './helpers/nav';
 
 /**
  * แท็บ "แดชบอร์ด" ของโหมดพอร์ต (ลูกน้อง 1): ทดสอบบน harness (ที่เก็บในเครื่อง ยังไม่มีข้อมูลลงทุน) จึงตรวจ empty state ของทุกการ์ด การจัดวาง ปุ่ม ฿/USD ปุ่มสลับสัดส่วน contrast ไม่ล้นจอ
@@ -16,11 +16,7 @@ const WIDTHS = [
 
 async function openDashboard(page: Page, mobile: boolean): Promise<void> {
   if (mobile) {
-    await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: 'พอร์ต', exact: true }).first().click();
-    await expect(dialog).toBeHidden();
+    await openMobileView(page, 'พอร์ต');
   } else {
     await openDesktopView(page, 'พอร์ตการลงทุน');
   }

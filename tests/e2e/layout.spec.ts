@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './helpers/test';
-import { openDesktopView } from './helpers/nav';
+import { openDesktopView, openMobileView } from './helpers/nav';
 
 /**
  * เทสต์หน้าจอ: ไม่มีอะไรล้นจอ · ปุ่ม/ช่องกรอกไม่ถูกบัง · ไม่มี error ใน console · ไม่มีคำขอออกนอกเครื่อง
@@ -50,11 +50,7 @@ async function openHarness(page: Page): Promise<void> {
 async function openView(page: Page, view: (typeof VIEWS)[number], mobile: boolean): Promise<void> {
   if (view.id === 'today') return;
   if (mobile) {
-    await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: view.mobile, exact: true }).first().click();
-    await expect(dialog).toBeHidden();
+    await openMobileView(page, view.mobile);
   } else {
     await openDesktopView(page, view.desktop);
   }
@@ -136,10 +132,10 @@ for (const w of WIDTHS) {
     }
 
     if (w.mobile) {
-      test('เมนู pop up: เปิดแล้วไม่ล้นจอ ทุกรายการกดได้ ไม่มี error', async ({ page }) => {
+      test('แผ่น "เพิ่มเติม" + แถบล่าง: เปิดแล้วไม่ล้นจอ ทุกรายการกดได้ ไม่มี error', async ({ page }) => {
         const seen = watch(page);
         await openHarness(page);
-        await page.getByRole('button', { name: 'เมนู', exact: true }).click();
+        await page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('button', { name: 'เพิ่มเติม', exact: true }).click();
         const dialog = page.getByRole('dialog');
         await expect(dialog).toBeVisible();
         await page.waitForTimeout(400); // รอแอนิเมชันเลื่อนขึ้น
@@ -159,10 +155,10 @@ for (const w of WIDTHS) {
   });
 }
 
-test('จอคอม (1280): ไม่มีปุ่มเมนูลอยของมือถือ', async ({ page }) => {
+test('จอคอม (1280): ไม่มีแถบเมนูล่างของมือถือ', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openHarness(page);
-  await expect(page.getByRole('button', { name: 'เมนู', exact: true })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'เพิ่มเติม', exact: true })).toBeHidden();
 });
 
 /** ตัวตรวจต้องจับของเสียได้จริง (กันเทสต์ผ่านเปล่าๆ เพราะตัวตรวจหละหลวม) */

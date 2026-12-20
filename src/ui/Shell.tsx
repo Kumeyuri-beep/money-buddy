@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { BrandInput } from '../app/brandEdit';
 import type { BrandSettings, MenuNames } from '../domain/bills/brandSettings';
 import { Drawer, type DrawerGroup } from './Drawer';
-import { MobileMenu } from './MobileMenu';
+import { MobileNav } from './MobileNav';
 
 export type ViewId = 'today' | 'ledger' | 'bills' | 'account' | 'averaging' | 'portfolio' | 'retirement' | 'tax';
 
@@ -50,16 +50,18 @@ const NAV_TOOLS: NavItem[] = [
   { id: 'account', label: 'โปรไฟล์', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
 ];
 
-/** เมนูมือถือ (ปุ่มลอย → bottom sheet 3 คอลัมน์ 8 รายการ · "วางแผนเกษียณ" เป็นรายการที่ 7 ตามเจ้าของ 12 พ.ย. 2569 · "ภาษี" เป็นรายการที่ 8 เฟส 1 ภาษี): เฉพาะหน้าที่มีจริง ใช้ไอคอนชุดเดียวกับแถบข้าง */
-const NAV_BOTTOM: { id: ViewId; short: string; icon: string }[] = [
+/** แถบล่างมือถือ (mobile-v1): 3 แท็บ + ปุ่ม + + "เพิ่มเติม" · รายการใน "เพิ่มเติม" ตรงกับ Drawer บนคอม (พอร์ต/ถัวเฉลี่ยพักไว้) */
+const NAV_TABS: { id: ViewId; short: string; icon: string }[] = [
   { id: 'today', short: 'ภาพรวม', icon: NAV_MAIN[0]!.icon },
   { id: 'ledger', short: 'รายการ', icon: NAV_MAIN[1]!.icon },
   { id: 'bills', short: 'บิลและเป้า', icon: NAV_MAIN[2]!.icon },
-  { id: 'portfolio', short: 'พอร์ต', icon: NAV_MAIN[3]!.icon },
-  { id: 'averaging', short: 'ถัวเฉลี่ย', icon: NAV_TOOLS[2]!.icon },
-  { id: 'account', short: 'โปรไฟล์', icon: NAV_TOOLS[3]!.icon },
-  { id: 'retirement', short: 'แผนเกษียณ', icon: NAV_TOOLS[0]!.icon },
-  { id: 'tax', short: 'ภาษี', icon: NAV_TOOLS[1]!.icon },
+];
+const NAV_MORE: { id: ViewId; label: string; icon: string; paused?: boolean }[] = [
+  { id: 'retirement', label: 'แผนเกษียณ', icon: NAV_TOOLS[0]!.icon },
+  { id: 'tax', label: 'ภาษี', icon: NAV_TOOLS[1]!.icon },
+  { id: 'portfolio', label: 'พอร์ต', icon: NAV_MAIN[3]!.icon, paused: true },
+  { id: 'averaging', label: 'ถัวเฉลี่ย', icon: NAV_TOOLS[2]!.icon, paused: true },
+  { id: 'account', label: 'โปรไฟล์และการตั้งค่า', icon: NAV_TOOLS[3]!.icon },
 ];
 
 function Icon({ path }: { path: string }) {
@@ -190,11 +192,13 @@ export function Shell({ children, showNav = true, current = 'today', onNavigate,
       </main>
 
       {showNav && (
-        <MobileMenu
-          items={NAV_BOTTOM.map(({ id, short, icon }) => ({ id, label: short, icon }))}
+        <MobileNav
+          tabs={NAV_TABS.map(({ id, short, icon }) => ({ id, label: menuNames?.[id as keyof MenuNames] ?? short, icon }))}
+          more={NAV_MORE}
           current={current}
           onSelect={(id) => onNavigate?.(id)}
-          primaryAction={onAdd ? { label: 'เพิ่มรายการ', icon: 'M12 5v14M5 12h14', onSelect: onAdd } : undefined}
+          onAdd={onAdd}
+          onSignOut={onSignOut}
         />
       )}
     </div>

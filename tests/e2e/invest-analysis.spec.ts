@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './helpers/test';
 import { goInvest } from './helpers/investNav';
-import { openDesktopView } from './helpers/nav';
+import { openDesktopView, openMobileView } from './helpers/nav';
 import { obscured, openHarness, overflowing, watch } from './helpers/layoutChecks';
 
 /**
@@ -17,11 +17,7 @@ const WIDTHS = [
 
 async function openAnalysis(page: Page, mobile: boolean): Promise<void> {
   if (mobile) {
-    await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: 'พอร์ต', exact: true }).first().click();
-    await expect(dialog).toBeHidden();
+    await openMobileView(page, 'พอร์ต');
   } else {
     await openDesktopView(page, 'พอร์ตการลงทุน');
   }

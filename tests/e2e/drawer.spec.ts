@@ -202,12 +202,9 @@ test.describe('ต่ำกว่า 1024px: ไม่มี Drawer ไม่ม
       // ไม่เคยเลือกธีม = ตามเครื่อง (สว่าง) เหมือนเดิม
       expect(await themeAttr(page)).toBeNull();
       expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(238, 241, 248)');
-      if (w >= 721) {
-        await expect(page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('button', { name: 'โปรไฟล์' })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'เพิ่มรายการ' })).toBeVisible();
-      } else {
-        await expect(page.getByRole('button', { name: 'เมนู', exact: true })).toBeVisible();
-      }
+      // <1024px: เมนูอยู่ที่แถบล่าง (mobile-v1) ไม่ใช่แถบข้าง
+      await expect(page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('button', { name: 'เพิ่มเติม', exact: true })).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('button', { name: 'เพิ่มรายการ', exact: true })).toBeVisible();
     });
   }
   test('1024px มี Drawer พอดี เนื้อหาไม่ซ้อน', async ({ page }) => {

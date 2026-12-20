@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './helpers/test';
-import { openDesktopView } from './helpers/nav';
+import { openDesktopView, openMobileView } from './helpers/nav';
 
 /**
  * พื้นหลังออโรรา + กระจกโปร่งแสง (14 พ.ย. 2569 · docs/decisions/2026-11-14-aurora-liquid-glass.md)
@@ -33,10 +33,7 @@ async function openApp(page: Page): Promise<void> {
 async function openView(page: Page, view: (typeof VIEWS)[number], mobile: boolean): Promise<void> {
   if (view.id === 'today') return;
   if (mobile) {
-    await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByRole('button', { name: view.mobile, exact: true }).first().click();
-    await expect(dialog).toBeHidden();
+    await openMobileView(page, view.mobile);
   } else {
     await openDesktopView(page, view.desktop);
   }

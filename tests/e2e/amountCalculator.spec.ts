@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './helpers/test';
 import { pageContrastFailures } from './helpers/contrast';
-import { openDesktopView } from './helpers/nav';
+import { openDesktopView, openMobileAdd } from './helpers/nav';
 
 /** คิดเลขในช่องจำนวนเงิน (R32) บนคอม · ข้อมูลสมมติจาก harness */
 async function openAdd(page: Page, theme: 'dark' | 'light'): Promise<void> {
@@ -78,8 +78,7 @@ for (const width of [360, 390]) {
     test('พิมพ์ตัวเลขปกติ ช่องผลว่างไม่กินที่', async ({ page }) => {
       await page.route((url) => !/^(localhost|127.0.0.1)$/.test(url.hostname), (route) => route.abort());
       await page.goto('/harness.html?seed=1');
-      await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-      await page.getByRole('dialog').getByRole('button', { name: /เพิ่มรายการ/ }).first().click();
+      await openMobileAdd(page);
       const amount = page.locator('#entry-amount');
       await amount.fill('120');
       await expect(page.locator('output.amount-result')).toHaveCSS('position', 'absolute');

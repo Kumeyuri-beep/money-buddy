@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>แผ่นเพิ่มรายการ (มือถือ)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.scrim{position:absolute;inset:0;background:rgba(3,3,10,.55);animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0}}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:92%;overflow-y:auto;box-sizing:border-box;padding:8px 16px 28px;border-radius:28px 28px 0 0;background:linear-gradient(160deg,rgba(40,36,58,.92),rgba(18,16,28,.96));-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-top:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 -20px 60px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:14px;animation:up .32s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(100%)}}
+.seg{display:flex;padding:3px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.seg button{flex:1 1 0;min-height:40px;border:0;border-radius:11px;background:none;color:#A1A1AA;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed="true"]{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#F4F4F5;font:inherit;font-size:12px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:rgba(196,181,253,.85);background:rgba(139,92,246,.25)}
+.tool{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#E4E4E7;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.fld{box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);color:#F4F4F5;font:inherit;font-size:16px;padding:0 12px}
+.amt{width:100%;box-sizing:border-box;border:0;border-bottom:2px solid rgba(255,255,255,.14);background:none;font-size:40px;font-weight:700;text-align:center;padding:4px 0 8px;outline:none}
+.amt.voice{border-bottom:2px dashed #FB923C}
+.mic{position:relative;width:72px;height:72px;border-radius:50%;background:radial-gradient(circle,#A78BFA,#7C3AED);display:flex;align-items:center;justify-content:center;color:#fff}
+.mic::before,.mic::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(167,139,250,.7);animation:pulse 1.6s ease-out infinite}
+.mic::after{animation-delay:.8s}
+@keyframes pulse{to{transform:scale(1.9);opacity:0}}
+@media(prefers-reduced-motion:reduce){.sheet,.scrim{animation:none}.mic::before,.mic::after{animation:none;opacity:.4}}
+</style>
+</helmet>
+<div style="position: absolute; inset: 0; font-family: 'IBM Plex Sans Thai', system-ui, sans-serif; color: #F4F4F5">
+<div class="scrim" onClick="{{ close }}"></div>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="{{ title }}">
+<div style="align-self: center; width: 40px; height: 5px; border-radius: 99px; background: rgba(255,255,255,.3)"></div>
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">{{ title }}</h2>
+<button onClick="{{ close }}" aria-label="ปิด" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: #fff; font-size: 20px; cursor: pointer">✕</button>
+</div>
+<div class="seg" role="group" aria-label="ประเภท"><sc-for list="{{ kinds }}" as="k" hint-placeholder-count="3"><button type="button" aria-pressed="{{ k.on }}" onClick="{{ k.pick }}">{{ k.label }}</button></sc-for></div>
+
+<sc-if value="{{ listening }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 10px 0" aria-live="polite">
+<div class="mic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></div>
+<span style="font-size: 14px; color: #C4B5FD">กำลังฟัง… พูดเช่น "กาแฟ หกสิบห้า"</span>
+<span style="min-height: 24px; font-size: 18px; font-weight: 600">{{ heard }}</span>
+<span style="font-size: 12px; color: #A1A1AA; text-align: center">ฟังในเครื่อง · ถ้าเครื่องไม่มีภาษาไทย จะเตือนก่อนส่งเสียงออก</span>
+<button onClick="{{ stopMic }}" class="tool" style="flex: 0 0 auto; padding: 0 20px">หยุดฟัง</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ notListening }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<input class="{{ amtClass }}" style="{{ amtStyle }}" inputmode="decimal" placeholder="0.00" value="{{ amt }}" onInput="{{ onAmt }}" aria-label="จำนวนเงิน">
+<sc-if value="{{ voiceTag }}" hint-placeholder-val="{{ false }}"><span style="align-self: center; font-size: 12px; color: #FDBA74; border: 1px dashed #FB923C; border-radius: 99px; padding: 2px 10px">ได้จากเสียง ตรวจก่อนบันทึก</span></sc-if>
+<span style="align-self: center; font-size: 12px; color: #71717A">พิมพ์สูตรได้ เช่น 120+45</span>
+</div>
+<div style="display: flex; gap: 10px">
+<button class="tool" onClick="{{ startMic }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C4B5FD" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>พูดจด</button>
+<button class="tool"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C4B5FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path></svg>สลิป / กล้อง</button>
+</div>
+<sc-if value="{{ isTransfer }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px"><span style="color: #A1A1AA">จาก</span><select class="fld" style="flex: 1; min-width: 0" aria-label="โอนจากกระเป๋า"><option>KBank</option><option>เงินสด</option></select><span style="color: #A1A1AA">ไป</span><select class="fld" style="flex: 1; min-width: 0" aria-label="โอนไปกระเป๋า"><option>บัญชีออมทรัพย์</option><option>KBank</option></select></div>
+</sc-if>
+<sc-if value="{{ notTransfer }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ chips }}" as="c" hint-placeholder-count="6"><button type="button" class="chip" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}"><span style="{{ c.box }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ c.icon }}"></path></svg></span>{{ c.label }}</button></sc-for></div>
+<div style="display: flex; gap: 8px"><select class="fld" style="flex: 1; min-width: 0" aria-label="กระเป๋า"><option>KBank</option><option>เงินสด</option><option>บัตรเครดิต</option></select><button class="fld" style="flex: 0 0 auto; cursor: pointer">วันนี้ ▾</button></div>
+</sc-if>
+<input class="fld" placeholder="บันทึกช่วยจำ" value="{{ memo }}" onInput="{{ onMemo }}" aria-label="บันทึกช่วยจำ">
+<sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 13px; color: #FCA5A5">{{ err }}</span></sc-if>
+<button onClick="{{ save }}" style="min-height: 52px; border: 1px solid rgba(255,255,255,.35); border-radius: 16px; background: linear-gradient(180deg, rgba(167,139,250,.95), rgba(124,58,237,.9)); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 10px 30px rgba(124,58,237,.45)">บันทึก</button>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"onClose":{"editor":null},"onSave":{"editor":null},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { kind: 'exp', cat: 'อาหาร', amt: '', memo: '', voice: false, listening: false, heard: '', err: '' };
+  componentWillUnmount() { clearTimeout(this._t1); clearTimeout(this._t2); }
+  startMic = () => {
+    this.setState({ listening: true, heard: '' });
+    this._t1 = setTimeout(() => this.setState({ heard: 'กาแฟ หก…' }), 700);
+    this._t2 = setTimeout(() => this.setState({ listening: false, heard: '', memo: 'กาแฟ', amt: '65.00', cat: 'อาหาร', kind: 'exp', voice: true, err: '' }), 1700);
+  };
+  stopMic = () => { clearTimeout(this._t1); clearTimeout(this._t2); this.setState({ listening: false }); };
+  close = () => { if (this.props.onClose) this.props.onClose(); };
+  save = () => {
+    const s = this.state.amt.replace(/,/g, '').trim();
+    if (!/^\d+(\.\d{1,2})?$/.test(s) || Number(s) <= 0) { this.setState({ err: 'ใส่จำนวนเงินก่อนบันทึก' }); return; }
+    const [b, f = ''] = s.split('.');
+    const satang = Number(b) * 100 + Number((f + '00').slice(0, 2));
+    if (this.props.onSave) this.props.onSave({ kind: this.state.kind, cat: this.state.kind === 'tr' ? 'โอน' : this.state.cat, memo: this.state.memo || this.state.cat, satang });
+  };
+  renderVals() {
+    const st = this.state;
+    const I = {
+      'อาหาร': 'M7 3v8a2 2 0 0 0 2 2v8M11 3v8M3 3v6a4 4 0 0 0 4 4M17 3c-2 2-2 6 0 8v10',
+      'เดินทาง': 'M5 16l1.5-6h11L19 16M4 16h16v3H4zM7 19v2M17 19v2',
+      'บิล': 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6',
+      'บันเทิง': 'M5 4l14 8-14 8z',
+      'ช้อปปิ้ง': 'M5 7h14l-1 13H6zM9 7a3 3 0 0 1 6 0',
+      'เงินเดือน': 'M3 8h18v12H3zM8 8V5h8v3',
+      'รายได้พิเศษ': 'M17 7L7 17M7 9v8h8',
+      'อื่นๆ': 'M5 12h.01M12 12h.01M19 12h.01'
+    };
+    const CC = { 'อาหาร': '255, 159, 90', 'ช้อปปิ้ง': '244, 114, 182', 'บิล': '45, 212, 191', 'เดินทาง': '96, 165, 250', 'บันเทิง': '167, 139, 250', 'อื่นๆ': '161, 161, 170', 'เงินเดือน': '108, 182, 255', 'รายได้พิเศษ': '52, 211, 153' };
+    const KC = { exp: '#FF9F5A', inc: '#6CB6FF', tr: '#B8B3CC' };
+    const CH = st.kind === 'inc' ? ['เงินเดือน', 'รายได้พิเศษ', 'อื่นๆ'] : ['อาหาร', 'ช้อปปิ้ง', 'บิล', 'เดินทาง', 'บันเทิง', 'อื่นๆ'];
+    const kinds = [['exp', 'รายจ่าย'], ['inc', 'รายรับ'], ['tr', 'ย้ายเงิน']].map(([id, label]) => ({ label, on: st.kind === id ? 'true' : 'false',
+      pick: () => this.setState({ kind: id, cat: id === 'inc' ? 'เงินเดือน' : 'อาหาร' }) }));
+    const chips = CH.map((c) => ({ label: c, icon: I[c], on: st.cat === c ? 'true' : 'false', pick: () => this.setState({ cat: c }),
+      box: 'width: 30px; height: 30px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: rgba(' + CC[c] + ', .16); color: rgb(' + CC[c] + ')' }));
+    return {
+      title: 'เพิ่มรายการ', kinds, chips, amt: st.amt, memo: st.memo, heard: st.heard, err: st.err, hasErr: !!st.err,
+      listening: st.listening, notListening: !st.listening, voiceTag: st.voice, isTransfer: st.kind === 'tr', notTransfer: st.kind !== 'tr',
+      amtClass: 'amt mono' + (st.voice ? ' voice' : ''), amtStyle: 'color: ' + KC[st.kind],
+      onAmt: (e) => this.setState({ amt: e.target.value, voice: false, err: '' }),
+      onMemo: (e) => this.setState({ memo: e.target.value }),
+      startMic: this.startMic, stopMic: this.stopMic, close: this.close, save: this.save
+    };
+  }
+}
+</script>
+</body>
+</html>

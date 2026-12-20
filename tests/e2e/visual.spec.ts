@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openDesktopView } from './helpers/nav';
+import { openDesktopView, openMobileView, openMobileAdd } from './helpers/nav';
 
 /**
  * เครื่องมือเทียบภาพก่อน/หลังแก้ CSS (โหมดสว่าง เฟส 1+): รันเมื่อตั้ง VISUAL=1 เท่านั้น (ไม่รันใน CI และไม่ใช่ส่วนของ `npm run e2e` ปกติ)
@@ -57,10 +57,7 @@ async function prepare(page: Page): Promise<void> {
 async function openView(page: Page, view: (typeof VIEWS)[number], mobile: boolean): Promise<void> {
   if (view.id === 'today') return;
   if (mobile) {
-    await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByRole('button', { name: view.mobile, exact: true }).first().click();
-    await expect(dialog).toBeHidden();
+    await openMobileView(page, view.mobile);
   } else {
     await openDesktopView(page, view.desktop);
   }
@@ -82,7 +79,7 @@ for (const w of WIDTHS) {
     if (w.mobile) {
       test('เมนู pop up', async ({ page }) => {
         await prepare(page);
-        await page.getByRole('button', { name: 'เมนู', exact: true }).click();
+        await page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('button', { name: 'เพิ่มเติม', exact: true }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
         await page.waitForTimeout(600);
         await settle(page);
@@ -100,8 +97,7 @@ for (const w of WIDTHS.filter((x) => x.width !== 390)) {
     test('dialog เพิ่มรายการ', async ({ page }) => {
       await prepare(page);
       if (w.mobile) {
-        await page.getByRole('button', { name: 'เมนู', exact: true }).click();
-        await page.getByRole('dialog').getByRole('button', { name: /เพิ่มรายการ/ }).first().click();
+        await openMobileAdd(page);
       } else {
         await page.getByRole('button', { name: /เพิ่มรายการ/ }).first().click();
       }
