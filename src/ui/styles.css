@@ -1753,3 +1753,20 @@ select { font: inherit; }
   .hv-bar-col[data-pinned] .hv-bar-btn { border-color: CanvasText; }
   .hv-chip { border: 1px solid CanvasText; }
 }
+
+/* พูดจด (R34): ปุ่มไมค์ + แผงในหน้าต่างเพิ่มรายการ · ทึบ ไม่ใช้กระจก */
+.voice { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.voice-btn { display: inline-flex; align-items: center; gap: 8px; }
+.voice-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.voice-panel { align-self: stretch; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--ov-20); background: var(--surface-dialog); font-size: 14px; }
+.voice-panel p { margin: 0; }
+.voice-title { font-weight: 600; }
+.voice-warn { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--warn-border); background: var(--warn-bg); color: var(--warn); }
+.voice-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.voice-row p { flex: 1 1 240px; }
+.voice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.voice-actions .btn-small, .voice-warn .btn-small, .voice-row .btn-small { min-height: 44px; }
+.voice-btn { min-height: 44px; }
+.voice-mode { font-size: 13px; }
+.voice-status { font-weight: 600; }
+.voice-status:empty { display: none; }
