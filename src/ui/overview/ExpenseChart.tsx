@@ -32,6 +32,8 @@ export function ExpenseChart({ accounts, entries, month, today }: ExpenseChartPr
   // Esc ซ่อน tooltip ของแท่งนั้นได้แม้ไม่ได้ปักหมุด (WCAG 1.4.13) · ล้างเมื่อออกจากแท่ง
   const [dismissed, setDismissed] = useState<string | null>(null);
 
+  const pickedBar = view?.bars.find((b) => b.month === pinned) ?? null;
+
   if (view === null) return <p className="hv-note">ยอดสูงเกินกว่าจะแสดงกราฟได้</p>;
 
   return (
@@ -54,6 +56,7 @@ export function ExpenseChart({ accounts, entries, month, today }: ExpenseChartPr
                 type="button"
                 className="hv-bar-btn"
                 aria-label={full}
+                aria-pressed={pinned === bar.month}
                 onClick={() => {
                   setDismissed(null);
                   setPinned(pinned === bar.month ? null : bar.month);
@@ -95,6 +98,18 @@ export function ExpenseChart({ accounts, entries, month, today }: ExpenseChartPr
           );
         })}
       </ul>
+      {/* มือถือ (<1024px): แตะแท่ง = ข้อความสรุปใต้กราฟ (แทน tooltip ลอย · ซ่อนบนคอมด้วย CSS) */}
+      <p className="hv-pick num" aria-live="polite">
+        {pickedBar ? (
+          <>
+            <b>{pickedBar.monthLabel}</b> · {pickedBar.lines.join(' · ')}
+          </>
+        ) : view.bars.some((b) => b.isUnfinished) ? (
+          'เดือนนี้ยังไม่จบ จึงไม่นับในค่าเฉลี่ยและป้ายมาก/น้อยสุด'
+        ) : (
+          'แตะแท่งเพื่อดูรายละเอียดของเดือนนั้น'
+        )}
+      </p>
       {view.averageText ? <p className="hv-note num">{view.averageText}</p> : null}
     </div>
   );

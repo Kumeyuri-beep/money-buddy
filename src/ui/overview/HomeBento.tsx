@@ -7,6 +7,7 @@ import type { FinanceSettings } from '../../domain/bills/settings';
 import type { Account, Entry } from '../../domain/ledger/types';
 import { formatBaht, satang } from '../../domain/money/satang';
 import { cardGlowHandlers } from '../useCardGlow';
+import { useDesktop } from '../useDesktop';
 import { CashFlowSankey } from './CashFlowSankey';
 import { ExpenseChart } from './ExpenseChart';
 import { RecentEntries } from './RecentEntries';
@@ -64,6 +65,7 @@ const ARROW_OUT = 'M7 17 17 7M9 7h8v8';
  * ตัวเลขทุกตัวมาจาก src/app/homeBento.ts (เรียก domain เท่านั้น ไม่มีสูตรเงินในคอมโพเนนต์) · กราฟรายจ่าย 6 เดือนตามกฎ R31 (ExpenseChart)
  */
 export function HomeBento({ accounts, entries, settings, today, onAdd, onOpenLedger, onOpenBills, cashFlowView, onCashFlowView }: HomeBentoProps) {
+  const desktop = useDesktop();
   const bounds = useMemo(() => homeMonthBounds(entries, today), [entries, today]);
   const [picked, setPicked] = useState<string | null>(null);
   const month = picked !== null && picked >= bounds.min && picked <= bounds.max ? picked : bounds.max;
@@ -207,7 +209,7 @@ export function HomeBento({ accounts, entries, settings, today, onAdd, onOpenLed
             entries={entries}
             today={today}
             month={month}
-            hoverDetails
+            hoverDetails={desktop}
             headingLevel={3}
             title={isCurrent ? 'เงินเข้า-ออกเดือนนี้' : `เงินเข้า-ออก${monthLabel}`}
             view={cashFlowView}

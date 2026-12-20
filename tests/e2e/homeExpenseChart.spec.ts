@@ -122,14 +122,26 @@ for (const scheme of ['dark', 'light'] as const) {
 }
 
 for (const w of [360, 390]) {
-  test.describe(`ต่ำกว่า 1024px (${w}px): ไม่มีกราฟ (มือถือไม่เปลี่ยน)`, () => {
+  test.describe(`ต่ำกว่า 1024px (${w}px): กราฟ 6 เดือนแบบแตะ`, () => {
     test.use({ viewport: { width: w, height: 800 }, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
     test(`${w}px`, async ({ page }) => {
       await page.route((url) => !/^(localhost|127\.0\.0\.1)$/.test(url.hostname), (route) => route.abort());
       await page.clock.setFixedTime(new Date('2026-11-20T03:00:00Z'));
       await page.goto('/harness.html?seed=1');
       await expect(page.getByText('ข้าวมันไก่').first()).toBeVisible({ timeout: 20_000 });
-      await expect(page.locator('.hv-chart')).toHaveCount(0);
+      await expect(page.locator('.hv-chart')).toBeVisible();
+      await expect(page.locator('.hv-chart-switch')).toBeHidden(); // ไม่มีสวิตช์ "แสดงตัวเลข" บนมือถือ
+      const pick = page.locator('.hv-pick');
+      await expect(pick).toContainText('เดือนนี้ยังไม่จบ');
+      const first = page.locator('.hv-bar-btn').first();
+      expect((await first.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+      await first.click();
+      await expect(first).toHaveAttribute('aria-pressed', 'true');
+      await expect(pick).not.toContainText('เดือนนี้ยังไม่จบ');
+      await first.click(); // แตะซ้ำ = เลิกเลือก
+      await expect(first).toHaveAttribute('aria-pressed', 'false');
+      await expect(pick).toContainText('เดือนนี้ยังไม่จบ');
+      await expect(page.locator('.hv-bar-tip').first()).toBeHidden();
     });
   });
 }

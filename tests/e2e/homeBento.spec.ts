@@ -195,16 +195,19 @@ test.describe('ลดการเคลื่อนไหว 1280px', () => {
 for (const width of [360, 390]) {
   test.describe(`มือถือ ${width}px ไม่เปลี่ยน`, () => {
     test.use({ viewport: { width, height: 800 }, locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
-    test('ไม่มี Bento · การ์ดสรุปเดิมยังอยู่ · Cash flow แบบเดิม', async ({ page }) => {
+    test('มือถือ: Bento ชุดเดียวกับคอมแต่คอลัมน์เดียว · ไม่มีเอฟเฟกต์เมาส์ · ออโรราคงอยู่ · Cash flow แบบมือถือเดิม', async ({ page }) => {
       await open(page);
-      await expect(page.locator('section.hv-home')).toHaveCount(0);
-      expect(await page.locator('article.glass.card').count()).toBeGreaterThan(1);
-      await expect(page.locator('.sankey-hint, .sankey-switch')).toHaveCount(0);
-      await expect(page.locator('h2#sankey-title')).toBeAttached();
-      // มือถือ: ออโรรา แผงเครื่องมือ และการ์ดสรุปครบชุดยังอยู่เหมือนเดิม
+      await expect(page.locator('section.hv-home')).toHaveCount(1);
+      const cols = await page.locator('.hv-grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+      expect(cols).toBe(2); // รายรับ/รายจ่ายคู่กัน · คงเหลือและงบเต็มความกว้าง
+      await expect(page.locator('.hv-balance')).toBeVisible();
+      expect(await page.locator('.hv-balance').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+      await expect(page.locator('.hv-spot').first()).toBeHidden();
+      await expect(page.locator('.sankey-hint')).toHaveCount(0); // โหมดเดิมของมือถือ (ไม่มีรายละเอียดตามเมาส์)
+      await expect(page.locator('h3#sankey-title')).toBeAttached();
       await expect(page.locator('.aurora')).toBeAttached();
       expect(await page.locator('.aurora').evaluate((el) => getComputedStyle(el).display)).not.toBe('none');
-      await expect(page.getByRole('heading', { name: 'เครื่องมือวางแผน' })).toBeAttached();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     });
   });
 }

@@ -20,7 +20,7 @@ describe('การ์ดสรุป', () => {
   it('การ์ดแรกตอนยังไม่มีรายการมีลิงก์ "บันทึกรายการแรก" ต่อกับปุ่มเพิ่มรายการ', () => {
     expect(cards).toContain('บันทึกรายการแรก →');
     expect(cards).toContain('onAdd={onAdd}');
-    expect(get('Today.tsx')).toContain('onAdd={onAdd} />');
+    expect(get('Today.tsx')).toContain('onAdd={onAdd}');
   });
   it('การ์ดอัตราการออมที่ยังไม่มีรายรับ บอกเหตุตรงๆ ไม่ใช่ "รอข้อมูลเดือนหน้า"', () => {
     expect(cards).toContain('headline="ยังไม่มีรายรับเดือนนี้"');

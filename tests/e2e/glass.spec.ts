@@ -118,7 +118,10 @@ for (const theme of ['dark', 'light'] as const) {
         test('เลื่อนหน้าด้วยนิ้ว (ไม่ใช่แตะ) ไม่มีคลื่นแสง · การ์ดที่ลอยเองมีแค่ 3 ใบแรก', async ({ page }) => {
           await openApp(page);
           const names = await page.evaluate(() => Array.from(document.querySelectorAll('article.glass.card')).map((el) => getComputedStyle(el, '::after').animationName));
-          expect(names.filter((n) => n === 'fx-drift').length).toBe(Math.min(3, names.length));
+          // ภาพรวม v2 บนมือถือ (mobile-v1): การ์ดกระจกแท้เหลือเฉพาะส่วน "เงินที่มีและบิลที่จะถึง" · ลอยเองไม่เกิน 3 ใบ
+          const drifting = names.filter((n) => n === 'fx-drift').length;
+          expect(drifting).toBeGreaterThan(0);
+          expect(drifting).toBeLessThanOrEqual(3);
           const card = page.locator('article.glass.card').first();
           await card.scrollIntoViewIfNeeded();
           const b = (await card.boundingBox())!;
