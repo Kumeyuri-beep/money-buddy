@@ -113,11 +113,11 @@ test.describe('พูดจด', () => {
     await expect(page.getByText('บันทึกแล้ว: กาแฟ').first()).toBeVisible();
   });
 
-  test('ไม่มีภาษาไทยในเครื่อง: ต้องขึ้นข้อความส่งเสียงไป Google/Microsoft ก่อน และยังไม่เริ่มฟังจนกว่าจะกดยืนยัน', async ({ page }) => {
+  test('ไม่มีภาษาไทยในเครื่อง: ต้องขึ้นข้อความส่งเสียงไปเซิร์ฟเวอร์ผู้ผลิตเบราว์เซอร์ก่อน และยังไม่เริ่มฟังจนกว่าจะกดยืนยัน', async ({ page }) => {
     await fake(page, { available: 'unavailable' });
     const dlg = await openDialog(page);
     await dlg.getByRole('button', { name: /พูดจด/ }).click();
-    await expect(dlg.getByText(/เสียงจะถูกส่งไป Google หรือ Microsoft/).first()).toBeVisible();
+    await expect(dlg.getByText(/เสียงจะถูกส่งไปเซิร์ฟเวอร์ของผู้ผลิตเบราว์เซอร์ \(เช่น Google, Microsoft หรือ Apple\)/).first()).toBeVisible();
     expect((await speech(page)).starts).toHaveLength(0);
     await dlg.getByRole('button', { name: /เริ่มพูด \(ส่งเสียงไปบริการของเบราว์เซอร์\)/ }).click();
     await expect(dlg.getByLabel('ข้อความที่ได้ยิน (แก้ได้)')).toHaveValue('กาแฟ หกสิบห้า');
