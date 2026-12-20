@@ -51,6 +51,12 @@ describe('maskSlipText (เครื่องมือเก็บตัวอ�
     const out = maskSlipText('１２３４ १२३४ 王');
     expect(out).not.toMatch(/１２３４|१२३४|王/);
   });
+  it('ป้ายติดชื่อ/โคลอน และชื่อที่ตรงคำศัพท์หลังคำที่ไม่รู้จัก ไม่หลุด', () => {
+    for (const l of ['ถึงสมชาย ออมสิน', 'ผู้รับ:สมชาย ออมสิน', 'สมศรี ออมสิน', 'Payee: Somchai Next', 'To:May Plus']) {
+      expect(maskSlipText(l)).not.toMatch(/ออมสิน|Next|May|Plus|สมชาย|Somchai/);
+    }
+    expect(maskSlipText('\u00011234')).not.toContain('1234');
+  });
   it('จำนวนบรรทัดคงเดิม และข้อความว่างไม่พัง', () => {
     expect(maskSlipText('')).toBe('');
     expect(maskSlipText('a\n\nb\r\nc').split('\n')).toHaveLength(4);

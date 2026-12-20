@@ -116,6 +116,12 @@ function maskWords(line: string): string {
         hideRest = true;
         return maskToken(t);
       }
+      // ป้ายผู้รับ/ผู้โอนที่ติดกับชื่อหรือโคลอน ("ผู้รับ:สมชาย", "ถึงสมชาย"): คงป้าย ปิดที่เหลือทั้งบรรทัด
+      const glued = /^(ผู้รับเงิน|ผู้รับ|ผู้โอน|ไปยัง|ไปที่|ถึง|จาก|to|from)(.+)$/i.exec(t);
+      if (glued && !THAI_WORD_SET.has(t) && !composable(t)) {
+        hideRest = true;
+        return glued[1] + blank(glued[2]!);
+      }
       // คำนำหน้า (แยกคำหรือติดชื่อ): คงคำนำหน้า ปิดส่วนที่เหลือของคำและคำถัดไปทั้งบรรทัด
       const title = TITLE_START.exec(t.replace(/[^A-Za-zก-๙.]/g, ''));
       if (title) {
@@ -123,7 +129,9 @@ function maskWords(line: string): string {
         const at = t.toLowerCase().indexOf(title[0].toLowerCase());
         return at === 0 ? t.slice(0, title[0].length) + blank(t.slice(title[0].length)) : blank(t);
       }
-      return maskToken(t);
+      const m = maskToken(t);
+      if (m !== t) hideRest = true; // เจอคำที่ไม่รู้จัก (น่าจะเป็นชื่อ) → ปิดทุกคำที่ตามมาในบรรทัด
+      return m;
     })
     .join('');
 }
@@ -132,6 +140,7 @@ function maskWords(line: string): string {
 export function maskSlipText(text: string): string {
   return text
     .replace(/\r/g, '')
+    .replace(/(?![\n\t])\p{Cc}/gu, "")
     .split('\n')
     .map((line) => maskWords(maskDigits(line)))
     .join('\n');
